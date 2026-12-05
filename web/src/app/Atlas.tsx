@@ -212,7 +212,7 @@ export function Atlas({ lang, route }: { lang: Lang; route: string }) {
           )}
         </aside>
       </div>
-      <SiteFooter lang={lang} />
+      <SiteFooter lang={lang} page="atlas" />
     </div>
   )
 }

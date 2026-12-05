@@ -43,6 +43,8 @@ import { MiniBar } from './app/MiniBar'
 import { PartyStrip, ResultBar } from './app/PartyStrip'
 import { TimelinePortrait } from './app/TimelinePortrait'
 import { OptimizerDialog } from './app/OptimizerDialog'
+import { answerTour, readTour } from './app/tourState'
+import { TourAsk } from './app/Tour'
 
 const ELE_COLOR: Record<string, string> = {
   pyro: '#d9573f', hydro: '#2f7fc4', electro: '#8b5bd0', cryo: '#4fa9c2', anemo: '#2f9e80', geo: '#c28a1e', dendro: '#6f9a24', physical: '#7a8396',
@@ -152,10 +154,17 @@ export default function App() {
   // last slot when the team is full)
   const { lib, save: saveLib } = useLibrary()
   // first visit (no team in the link, none this session, never answered): any character, or my own? (spec §4.4)
+  // Before it, whether to show the interface tour (app/Tour.tsx, Max 5 Dec 2026); a click outside either leaves it for
+  // the next visit
   const [askFirst, setAskFirst] = useState(false)
+  const [askTour, setAskTour] = useState(false)
   useEffect(() => {
     if (OPENED_WITH_TEAM || sessionStorage.getItem('firstAsked')) return
-    loadMeta().then((m) => { if (!m.settings.firstVisitDone) setAskFirst(true) }, () => {})
+    loadMeta().then((m) => {
+      if (m.settings.firstVisitDone) return
+      if (!readTour().asked && !sessionStorage.getItem('tourAsked')) setAskTour(true)
+      setAskFirst(true)
+    }, () => {})
   }, [])
   // a click outside the first-visit question closes it for this session without an answer: it comes back next time
   const firstBackdrop = useBackdropClose(() => { setAskFirst(false); sessionStorage.setItem('firstAsked', '1') })
@@ -609,14 +618,15 @@ export default function App() {
         onActions={(a) => setState((s) => ({ ...s, team: { ...s.team, gcsimActions: a, gcsimFor: teamSig, script: s.team.gcsimFor === teamSig ? s.team.script : undefined } }))}
         onScript={(sc) => setState((s) => ({ ...s, team: { ...s.team, script: sc, gcsimFor: teamSig, gcsimActions: s.team.gcsimFor === teamSig ? s.team.gcsimActions : undefined } }))} />}
 
-      <SiteFooter lang={lang} />
+      <SiteFooter lang={lang} page="calc" />
       {narrow && res.sim && !resultsSeen && (
         <ResultBar lang={lang} value={res.sim.total / perRot} sig={teamSig} total={fmtShort(res.sim.total / perRot, lang)} dps={fmtInt(res.sim.dps, lang)}
           parts={team.members.map((m, i) => ({ color: ELE_COLOR[getCharacter(m.key).element], share: shareOf(i) ?? 0 }))}
           onOpen={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
       )}
 
-      {askFirst && (
+      {askTour && <TourAsk lang={lang} onAnswer={(yes) => { answerTour(yes); setAskTour(false) }} onLater={() => { sessionStorage.setItem('tourAsked', '1'); setAskTour(false) }} />}
+      {askFirst && !askTour && (
         <div className="import-dialog first-visit" role="dialog" aria-modal="true" {...firstBackdrop}>
           <div className="import-box">
             <h3>{lang === 'ru' ? 'Что будем считать?' : 'What shall we calculate?'}</h3>
