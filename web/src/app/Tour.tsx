@@ -289,8 +289,8 @@ export function TourAsk({ lang, onAnswer, onLater }: { lang: Lang; onAnswer: (ye
   const ru = lang === 'ru'
   return (
     <TourDialog lang={lang} onClose={onLater} label={ru ? 'Обучение' : 'Tour'}
-      title={ru ? 'Впервые здесь?' : 'First time here?'} text={ru ? 'Провести по интерфейсу?' : 'Shall I walk you through the interface?'}
-      no={ru ? 'Сам разберусь' : 'I’ll manage'} yes={ru ? 'Давай' : 'Show me'} onNo={() => onAnswer(false)} onYes={() => onAnswer(true)} />
+      title={ru ? 'Впервые здесь?' : 'First time here?'} text={ru ? 'Провести по интерфейсу?' : 'A walk through the interface?'}
+      no={ru ? 'Пропустить' : 'Skip'} yes={ru ? 'Провести' : 'Start'} onNo={() => onAnswer(false)} onYes={() => onAnswer(true)} />
   )
 }
 

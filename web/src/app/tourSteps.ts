@@ -20,13 +20,13 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       at: ['.preset-pick'],
       title: { en: 'Team', ru: 'Отряд' },
-      text: { en: 'A ready team, one you saved, or a new one from scratch.', ru: 'Готовый состав, сохранённый тобой или новый с нуля.' },
+      text: { en: 'Ready teams, saved ones, or a new one from scratch.', ru: 'Готовые составы, сохранённые отряды или новый с нуля.' },
       go: { label: { en: 'Pick a team', ru: 'Выбрать отряд' }, click: '.preset-pick .isel-btn' },
     },
     {
       at: ['.party-strip'], only: 'narrow',
       title: { en: 'Members', ru: 'Состав' },
-      text: { en: 'A tap opens that member’s card; the bar under the portrait is their share of the damage.', ru: 'Тап открывает карточку персонажа; полоска под портретом — его доля урона.' },
+      text: { en: 'A tap opens a member’s card; the bar under the portrait is their share of the damage.', ru: 'Тап открывает карточку персонажа; полоска под портретом — его доля урона.' },
     },
     {
       scope: '.party .member', at: ['.member-head', '.levels', '.gear-row'],
@@ -38,7 +38,7 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
       scope: '.party .member', at: ['.mode-switch', '.mode-switch + *'],
       title: { en: 'Stats', ru: 'Характеристики' },
       text: { en: 'Numbers from the character screen in the game, the KQM standard, or a build from Allogenes.', ru: 'Цифры с экрана персонажа в игре, стандарт KQM или сборка из Аллогенов.' },
-      go: { label: { en: 'Type my numbers', ru: 'Ввести свои цифры' }, click: '.party .member .screen-grid input' },
+      go: { label: { en: 'Enter in-game numbers', ru: 'Ввести цифры из игры' }, click: '.party .member .screen-grid input' },
     },
     {
       at: ['.results .results-head', '.results .actions'], only: 'wide',
@@ -60,26 +60,26 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       scope: '.tlp', at: ['.tlp-heads', '.tlp-ruler'], only: 'narrow',
       title: { en: 'Rotation', ru: 'Ротация' },
-      text: { en: 'Slide along the time ruler: the panel below reads out each moment.', ru: 'Веди по шкале времени: панель снизу покажет, что происходит в каждый момент.' },
+      text: { en: 'Hits and buffs second by second; the panel below reads out the moment picked on the ruler.', ru: 'Удары и баффы по секундам; панель снизу показывает момент, выбранный на шкале.' },
     },
     {
       scope: '.gcsim-panel', at: ['.actions-head', '.actions-edit', '.row'], only: 'wide',
-      title: { en: 'Simulation', ru: 'Симуляция' },
-      text: { en: 'Put the actions in order and run them through gcsim, right in your browser.', ru: 'Выстрой действия по порядку и прогони их через gcsim прямо в браузере.' },
+      title: { en: 'Action order', ru: 'Порядок действий' },
+      text: { en: 'The team’s actions in order: gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Действия отряда по порядку: gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
       // (the phone's action list is long: the frame goes round its last line, where actions are added, and the button)
       scope: '.gcsim-panel', at: ['.actions-edit li.add:last-child', '.row'], only: 'narrow',
-      title: { en: 'Simulation', ru: 'Симуляция' },
-      text: { en: 'Add actions above and run the rotation through gcsim, right in your browser.', ru: 'Добавь действия выше и прогони ротацию через gcsim прямо в браузере.' },
+      title: { en: 'Action order', ru: 'Порядок действий' },
+      text: { en: 'Actions are added above; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Действия добавляются выше; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
       at: ['.main-nav'],
       title: { en: 'Sections', ru: 'Разделы' },
-      text: { en: 'Alchemy: one hit in detail. Allogenes: your own characters. Atlas: everything in the game.', ru: 'Алхимия — один удар во всех деталях. Аллогены — твои персонажи. Атлас — всё из игры.' },
-      go: { label: { en: 'My characters', ru: 'Мои персонажи' }, href: '#/library' },
+      text: { en: 'Alchemy: one hit in detail. Allogenes: characters and gear from an account. Atlas: everything in the game.', ru: 'Алхимия — один удар во всех деталях. Аллогены — персонажи и снаряжение с аккаунта. Атлас — всё из игры.' },
+      go: { label: { en: 'Open Allogenes', ru: 'Открыть Аллогены' }, href: '#/library' },
     },
   ],
   alchemy: [
@@ -128,14 +128,14 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
   library: [
     {
       at: ['.lib-io'], only: 'wide',
-      title: { en: 'Your account', ru: 'Твой аккаунт' },
-      text: { en: 'From a GOOD file, your in-game showcase by UID, Akasha or a GO database.', ru: 'Из файла GOOD, витрины в игре по UID, Akasha или базы GO.' },
+      title: { en: 'Account', ru: 'Аккаунт' },
+      text: { en: 'From a GOOD file, the in-game showcase by UID, Akasha or a GO database.', ru: 'Из файла GOOD, витрины в игре по UID, Akasha или базы GO.' },
       go: { label: { en: 'By UID', ru: 'По UID' }, click: '.lib-io .lib-enka' },
     },
     {
       at: ['.lib-io-btn'], only: 'narrow',
-      title: { en: 'Your account', ru: 'Твой аккаунт' },
-      text: { en: 'From a GOOD file, your in-game showcase by UID, Akasha or a GO database.', ru: 'Из файла GOOD, витрины в игре по UID, Akasha или базы GO.' },
+      title: { en: 'Account', ru: 'Аккаунт' },
+      text: { en: 'From a GOOD file, the in-game showcase by UID, Akasha or a GO database.', ru: 'Из файла GOOD, витрины в игре по UID, Akasha или базы GO.' },
       go: { label: { en: 'Import', ru: 'Импортировать' }, click: '.lib-io-btn' },
     },
     {
@@ -146,7 +146,7 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       at: ['.lib-io .lib-transfer'], only: 'wide',
       title: { en: 'Another device', ru: 'Другое устройство' },
-      text: { en: 'The whole library on your phone or PC by a short code, no file.', ru: 'Вся библиотека на телефоне или ПК по короткому коду, без файла.' },
+      text: { en: 'The whole library on another phone or PC by a short code, no file.', ru: 'Вся библиотека на другом телефоне или ПК по короткому коду, без файла.' },
       go: { label: { en: 'Transfer', ru: 'Перенести' }, click: '.lib-io .lib-transfer' },
     },
   ],
@@ -160,7 +160,7 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       at: ['.atlas-side .acard-title'],
       title: { en: 'Compare', ru: 'Сравнение' },
-      text: { en: 'Put a second one of the same kind beside this one.', ru: 'Поставь рядом второй предмет того же вида.' },
+      text: { en: 'A second one of the same kind beside this one.', ru: 'Второй предмет того же вида рядом с этим.' },
       go: { label: { en: 'Compare', ru: 'Сравнить' }, click: '.atlas-side .acard-action' },
     },
   ],
