@@ -2,6 +2,8 @@
 // selectors (inside the first visible match of `scope`, when given). A step whose zone is not on the page (a phone-only
 // strip on a computer, a timeline of a team without a rotation) is passed over. `go` is the offer to use the thing at
 // once: a click on that element (an input gets the focus), or a section to open.
+// A layout change or a new feature updates these steps in the same change (Max, 5 Dec 2026): docs/TOUR.md, checked by
+// tourSteps.test.ts.
 import type { TourPage } from './tourState'
 
 export type Txt = { en: string; ru: string }
