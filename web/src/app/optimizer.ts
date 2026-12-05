@@ -13,9 +13,11 @@ import { artifactsOf } from '../core/library/build'
 import { filterPool } from '../core/optimizer/pieces'
 import type { Job } from '../core/optimizer/job'
 import { rotationOf, toCtx } from './calc'
+import { soloScenario, type SoloError } from './soloScenario'
 import type { TeamState } from './state'
 
-export type Goal = 'team' | 'own'
+/** the team's damage, the member's own share of it, or the member alone on its standard rotation (soloScenario.ts) */
+export type Goal = 'team' | 'own' | 'solo'
 
 export interface OptSettings {
   goal: Goal
@@ -104,6 +106,8 @@ export interface Prepared {
   pool: LibArt[]
   /** the weapons tried (job.weapons), with the library weapon each came from */
   weapons?: { input: WeaponInput; id?: string }[]
+  /** the scenario is the member alone (job.member is 0 there, not its place in the team) */
+  solo?: boolean
 }
 
 /** the library's weapons the member can hold, one per kind, refinement and level, rarest first (16 at most), and the
@@ -138,8 +142,20 @@ export function prepareJob(t: TeamState | Fixed, member: number, lib: Library, s
     if (!r) return 'noRotation'
     base = r.rotation; units = r.units
   }
-  const rotation = s.goal === 'own' ? ownOnly(base, member) : base
-  const pool = poolOf(ctx.members, member, lib, s)
+  return jobFor(ctx, s.goal === 'own' ? ownOnly(base, member) : base, units, member, ctx.members, lib, s, lang)
+}
+
+/** «Сам по себе»: the member alone on its standard rotation (a gcsim run, so it takes a moment); the pool still leaves
+ * the teammates' pieces alone when asked */
+export async function prepareSolo(t: TeamState, member: number, lib: Library, s: OptSettings, lang: Lang): Promise<Prepared | PrepareError | SoloError> {
+  const ctx0 = toCtx(t)
+  const r = await soloScenario(ctx0.members[member], ctx0.enemy)
+  if (typeof r === 'string') return r
+  return jobFor(r.ctx, r.rotation, undefined, 0, ctx0.members, lib, s, lang, member)
+}
+
+function jobFor(ctx: TeamCtx, rotation: Rotation, units: Job['units'], member: number, poolMembers: MemberInput[], lib: Library, s: OptSettings, lang: Lang, poolMember = member): Prepared | PrepareError {
+  const pool = poolOf(poolMembers, poolMember, lib, s)
   if (!SLOTS.every((slot) => pool.some((a) => a.slotKey === slot))) return 'noPieces'
   const m = ctx.members[member]
   const er = erTarget(m, s)
@@ -156,7 +172,7 @@ export function prepareJob(t: TeamState | Fixed, member: number, lib: Library, s
     // (the member's own library build, when all five of its pieces are in the pool: the list starts no worse than it)
     seed: (() => { const b = m.buildId ? lib.builds.find((x) => x.id === m.buildId) : undefined; const ids = b ? SLOTS.map((sl) => b.arts[sl]) : []; return ids.length === 5 && ids.every((id) => id && pool.some((a) => a.id === id)) ? ids as string[] : undefined })(),
   }
-  return { job, ctx, rotation, current: sim.total, er, erBase, pool, weapons: job.weapons ? weapons : undefined }
+  return { job, ctx, rotation, current: sim.total, er, erBase, pool, weapons: job.weapons ? weapons : undefined, solo: poolMember !== member || ctx.members.length === 1 && poolMembers.length > 1 }
 }
 
 /** the member wearing a found build (Mine mode, a draft: no library build behind it yet), with its weapon */
