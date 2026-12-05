@@ -236,8 +236,8 @@
   enemies: [rockfondrifthound, rockfondrifthoundwhelp, thundercravenrifthound, thundercravenrifthoundwhelp]
   name: { en: Rifthound Elemental Devourer, ru: Пожиратель элементов у гончих Разрыва }
   short:
-    en: Hitting a Rifthound with its own element fills its Fury. When full it enters Elemental Devourer, hits harder, but its RES to that element falls from 25% to −40%.
-    ru: Удары по гончей её собственным элементом заполняют ярость. Заполнив её, гончая становится Пожирателем элементов: бьёт сильнее, но сопротивление к этому элементу падает с 25% до −40%.
+    en: 'Hitting a Rifthound with its own element fills its Fury. When full it enters Elemental Devourer and hits harder, but its RES to that element falls: from 25% to −40% for a Rifthound, from 20% to −10% for a Whelp.'
+    ru: 'Удары по гончей её собственным элементом заполняют ярость. С полной яростью она впадает в состояние Пожирателя элементов и бьёт сильнее, но её сопротивление к этому элементу падает: у гончей с 25% до −40%, у щенка с 20% до −10%.'
   body:
     en: |
       So a Geo team against Rockfond Rifthounds enrages them on purpose and then deals extra damage. Their attacks also apply [[corrosion]].

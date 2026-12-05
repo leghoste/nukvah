@@ -74,7 +74,7 @@
       Typical patterns:
       - **Shielded or armored**: RES goes up, often by +60% to +200% ([[res-high]]).
       - **Stunned or paralyzed** after the shield breaks: RES drops, sometimes far below zero. Whopperflowers lose 25% to all when stunned; the Legatus Golem goes to −70%.
-      - **Elemental states**: Rifthounds in Elemental Devourer drop to −40% against their own element.
+      - **Elemental states**: Rifthounds in Elemental Devourer drop to −40% against their own element, Rifthound Whelps to −10%.
       - **Phases**: some bosses gain huge RES while charging an attack (Solitary Suanni, Iniquitous Baptist rings, +200%).
 
       So damage dealt during the vulnerable window counts for much more, and the calculator's single RES number only describes the starting state. What triggers each state is described in that enemy's own mechanics entries, linked from its card.
@@ -82,7 +82,7 @@
       Типичные случаи:
       - **В щите или броне**: сопротивление растёт, часто на 60–200% ([[res-high|высокое сопротивление]]).
       - **В оглушении или параличе** после поломки щита: сопротивление падает, иногда глубоко ниже нуля. Попрыгуньи в оглушении теряют 25% ко всему; Легат големов уходит в −70%.
-      - **Элементальные состояния**: гончие Разрыва в состоянии Пожирателя элементов падают до −40% к своему элементу.
+      - **Элементальные состояния**: гончие Разрыва в состоянии Пожирателя элементов падают до −40% к своему элементу, щенки Разрыва до −10%.
       - **Фазы**: некоторые боссы на время зарядки атаки получают огромное сопротивление (Суаньни-отшельник, кольца Чудовищного крестителя, +200%).
 
       Поэтому урон, нанесённый в окно уязвимости, весит намного больше, а одно число сопротивления в калькуляторе описывает только начальное состояние. Что именно запускает состояния у конкретного врага, сказано в его собственных статьях о механиках, они открываются из его карточки.
