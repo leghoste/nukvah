@@ -41,7 +41,7 @@ export function Shell({ lang, current, title, children }: { lang: Lang; current:
       <main className={`page page-${current}`}>
         {children}
       </main>
-      <SiteFooter lang={lang} />
+      <SiteFooter lang={lang} page={current} />
     </div>
   )
 }

@@ -20,6 +20,8 @@ Repository:
 - `web/` — the site. `web/src/core` is the damage engine, `web/src/data` holds generated game data.
 - `tools/` — scripts that extract data from Genshin Optimizer into our JSON.
 - `reference/` — the original Python model; it produces golden numbers the TS core is tested against.
+- `docs/` — runbooks: game patch updates (UPDATING.md), the interface tour that every layout change or new feature
+  updates too (TOUR.md), gcsim notes.
 
 Data and formula logic are derived from [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer) (MIT); rotations are checked against [gcsim](https://github.com/genshinsim/gcsim).
 

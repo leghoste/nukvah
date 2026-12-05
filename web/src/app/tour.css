@@ -1,0 +1,73 @@
+/* The interface tour (app/Tour.tsx): a light veil with a hole, a dashed gold frame round the zone, a parchment card
+   with a slate title band pointing at it, and the step arrows in a pill at the bottom right corner. Over everything on
+   the page (the phone's top bar, the result bar), under the sheets; aside (the reader is using a zone) or under an open
+   window, the pill alone stays, beneath the windows. */
+.tour-veil { position: fixed; inset: 0; z-index: 90; background: rgba(12, 9, 28, .34); animation: ui-fade .2s linear; }
+.tour-frame { position: fixed; z-index: 91; pointer-events: none; box-sizing: border-box; border: 2px dashed var(--gold-hi); border-radius: 12px;
+  box-shadow: 0 0 0 1.5px rgba(19, 16, 39, .62), inset 0 0 0 1.5px rgba(19, 16, 39, .5), 0 0 26px 2px rgba(243, 223, 174, .32);
+  animation: tour-frame-in .26s var(--ease-out); }
+.tour-frame.moving { transition: left .32s var(--ease-out), top .32s var(--ease-out), width .32s var(--ease-out), height .32s var(--ease-out); }
+@keyframes tour-frame-in { from { opacity: 0; transform: scale(1.025); } }
+
+.tour-card { position: fixed; z-index: 92; width: min(330px, calc(100vw - 24px)); box-sizing: border-box; padding: 0 16px 14px; border-radius: 12px;
+  color: var(--ink); background: linear-gradient(180deg, var(--parch-hi), var(--parch) 85%); cursor: default;
+  box-shadow: 0 0 0 1px rgba(243, 223, 174, .55), 0 0 0 4px rgba(19, 16, 39, .32), 0 18px 44px rgba(4, 2, 14, .62);
+  animation: tour-card-in .24s var(--ease-out); }
+@keyframes tour-card-in { from { opacity: 0; transform: translateY(6px); } }
+.tour-card.side-above { animation-name: tour-card-in-up; }
+@keyframes tour-card-in-up { from { opacity: 0; transform: translateY(-6px); } }
+.tour-title { display: block; margin: 0 -16px 10px; padding: 9px 16px 9px; border-radius: 12px 12px 0 0; font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.2; color: #fff;
+  background: linear-gradient(135deg, #40376a, var(--slate)); box-shadow: inset 0 -1px 0 rgba(243, 223, 174, .3), inset 0 0 0 1px rgba(243, 223, 174, .16); }
+.tour-title::before { content: '✦'; margin-right: 9px; color: var(--gold); font-size: .8em; vertical-align: 1px; }
+.tour-card p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+button.tour-go { margin-top: 12px; padding: 8px 18px; font-size: 14.5px; box-shadow: 0 2px 8px rgba(40, 30, 70, .25); }
+/* the card's pointer at the zone, on the edge that faces it (the title band's colour on top, the parchment's elsewhere) */
+.tour-card::before { content: ''; position: absolute; width: 13px; height: 13px; transform: rotate(45deg); pointer-events: none; }
+.tour-card.side-below::before { top: -6px; left: calc(var(--arrow) - 6.5px); background: #3d3466; box-shadow: -1px -1px 0 rgba(243, 223, 174, .55); }
+.tour-card.side-above::before { bottom: -6px; left: calc(var(--arrow) - 6.5px); background: var(--parch); box-shadow: 1px 1px 0 rgba(243, 223, 174, .55); }
+.tour-card.side-right::before { left: -6px; top: calc(var(--arrow) - 6.5px); background: var(--parch); box-shadow: -1px 1px 0 rgba(243, 223, 174, .55); }
+.tour-card.side-left::before { right: -6px; top: calc(var(--arrow) - 6.5px); background: var(--parch); box-shadow: 1px -1px 0 rgba(243, 223, 174, .55); }
+.tour-card.side-over::before { display: none; }
+
+/* the steps: back, one dot per step (the current one long, the seen ones brighter), next (a tick on the last one) */
+.tour-pill { position: fixed; right: 20px; bottom: 20px; z-index: 39; display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px;
+  background: linear-gradient(135deg, #40376a, var(--slate)); box-shadow: 0 0 0 1px rgba(243, 223, 174, .45), 0 10px 28px rgba(4, 2, 14, .55);
+  animation: tour-pill-in .3s var(--ease-out); }
+.tour-pill.over { z-index: 93; }
+@keyframes tour-pill-in { from { opacity: 0; transform: translateY(10px); } }
+button.tour-arrow { width: 34px; height: 34px; padding: 0 0 2px; display: inline-grid; place-items: center; font-size: 22px; font-weight: 500; line-height: 1;
+  color: var(--gold-hi); background: rgba(243, 236, 220, .07); border: 1px solid rgba(243, 223, 174, .32); }
+button.tour-arrow:hover:not(:disabled) { background: rgba(243, 236, 220, .16); border-color: var(--gold-hi); }
+button.tour-arrow.end { padding: 0; font-size: 16px; color: var(--slate); background: var(--gold-hi); border-color: var(--gold-hi); }
+button.tour-arrow.end:hover:not(:disabled) { background: #fff; border-color: #fff; }
+.tour-dots { display: flex; align-items: center; gap: 6px; padding: 0 3px; }
+button.tour-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(243, 223, 174, .28); transition: width .2s var(--ease-out), background-color .2s; }
+button.tour-dot.seen { background: rgba(243, 223, 174, .6); }
+button.tour-dot.on { width: 20px; background: var(--gold-hi); }
+button.tour-dot:hover:not(:disabled) { background: var(--gold-hi); border: 0; }
+button.tour-dot:active:not(:disabled) { transform: none; }
+
+/* the first-visit question and "Reset the tour?" in the footer: Nahida over a parchment card */
+.tour-ask { position: relative; width: min(380px, 92vw); box-sizing: border-box; padding: 14px 22px 18px; border-radius: 12px; text-align: center; color: var(--ink);
+  background: linear-gradient(180deg, var(--parch-hi), var(--parch) 75%); box-shadow: 0 0 0 1px rgba(243, 223, 174, .35), 0 18px 50px rgba(4, 2, 14, .7);
+  animation: ui-pop .22s var(--ease-out); }
+.tour-ask-art { display: block; width: min(176px, 50vw); height: auto; margin: 0 auto 2px; filter: drop-shadow(0 6px 10px rgba(53, 48, 73, .2)); }
+.tour-ask h3 { margin: 0 0 6px; font-family: var(--display); font-size: 23px; color: var(--slate); }
+.tour-ask p { margin: 0 0 16px; font-size: 15px; color: var(--ink-2); }
+.tour-ask-buttons { display: flex; gap: 10px; justify-content: center; }
+.tour-ask-buttons button { min-width: 128px; padding: 9px 18px; font-size: 15px; }
+
+/* the footer's "Help", beside the Discord invitation */
+.foot-start { display: flex; align-items: center; gap: 10px; justify-self: start; }
+button.foot-help { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 7px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14.5px; white-space: nowrap;
+  color: var(--gold-hi); border: 1px solid rgba(243, 223, 174, .35); background: rgba(243, 236, 220, .05); }
+button.foot-help:hover:not(:disabled) { background: rgba(243, 236, 220, .12); border-color: var(--gold-hi); color: var(--gold-hi); }
+.foot-help-q { width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 50%; font-family: var(--display); font-size: 15px; font-weight: 700; line-height: 1;
+  color: var(--slate); background: var(--gold-hi); }
+
+@media (max-width: 760px) {
+  .tour-pill { right: 10px; bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .tour-card { padding: 0 14px 13px; }
+  .tour-title { margin: 0 -14px 9px; padding: 8px 14px; font-size: 19px; }
+  .foot-start { justify-self: center; flex-wrap: wrap; justify-content: center; }
+}

@@ -162,11 +162,11 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
         {narrow ? <button className="lib-io-btn" disabled={!lib} onClick={() => setIoOpen(true)}>{t('Import and export', 'Импорт и экспорт')}</button> : (
         <div className="lib-io">
         <button disabled={!lib} title={t('A GOOD file: Genshin Optimizer, Inventory Kamera, Irminsul...', 'Файл GOOD: Genshin Optimizer, Inventory Kamera, Irminsul и др.')} onClick={() => fileRef.current?.click()}>{t('Import account (GOOD)', 'Импорт аккаунта (GOOD)')}</button>
-        {ENKA_PROXY && <button className="ghost on-dark" disabled={!lib} title={t('Your in-game showcase (up to 12 characters with their gear), through Enka', 'Витрина из игры (до 12 персонажей с экипировкой), через Enka')} onClick={() => setEnka({ uid: localStorage.getItem('akashaUid') ?? '', busy: false })}>{t('By UID (Enka)', 'По UID (Enka)')}</button>}
+        {ENKA_PROXY && <button className="ghost on-dark lib-enka" disabled={!lib} title={t('Your in-game showcase (up to 12 characters with their gear), through Enka', 'Витрина из игры (до 12 персонажей с экипировкой), через Enka')} onClick={() => setEnka({ uid: localStorage.getItem('akashaUid') ?? '', busy: false })}>{t('By UID (Enka)', 'По UID (Enka)')}</button>}
         <button className="ghost on-dark" disabled={!lib} title={t('Your showcased characters with their builds, from akasha.cv', 'Персонажи из витрины со сборками, с akasha.cv')} onClick={() => setAkasha(true)}>{t('From Akasha', 'Из Akasha')}</button>
         <button className="ghost on-dark" disabled={!lib} title={t('Your whole Genshin Optimizer database, as it is in GO', 'Вся база Genshin Optimizer, как она есть в GO')} onClick={() => setGoOpen(true)}>{t('From GO', 'Из GO')}</button>
         <button className="ghost on-dark" disabled={!lib || (!lib.chars.length && !savedTeams.length)} onClick={exportFile}>{t('Export', 'Экспорт')}</button>
-        <button className="ghost on-dark" title={t('To or from your other device (phone, PC) by a short code or a QR code, without a file', 'На другое устройство или с него (телефон, ПК) по короткому коду или QR-коду, без файла')} onClick={() => setTransfer({})}>{t('Transfer data', 'Перенести данные')}</button>
+        <button className="ghost on-dark lib-transfer" title={t('To or from your other device (phone, PC) by a short code or a QR code, without a file', 'На другое устройство или с него (телефон, ПК) по короткому коду или QR-коду, без файла')} onClick={() => setTransfer({})}>{t('Transfer data', 'Перенести данные')}</button>
         </div>
         )}
       </div>

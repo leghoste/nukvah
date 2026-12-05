@@ -1,14 +1,18 @@
 // The site's footer, the same under every section: the Discord invitation on the left, the version and the least the
 // law and the licences need in sight in the middle (copyright, no affiliation, the source code as AGPL §13 asks, and
-// "Details" for the legal page, pages/Legal.tsx), the way to report a problem on the right.
+// "Details" for the legal page, pages/Legal.tsx), the way to report a problem on the right. "Help" beside the Discord
+// button starts the interface tour over (app/Tour.tsx), and the section's tour itself is drawn from here.
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Lang } from '../core/engine/types'
 import { Divider } from './Brand'
 import { askFirst } from './backdrop'
 import { DiscordMark } from './marks'
+import { SECTIONS } from './MainNav'
 import { VIA, reportVia } from './messengers'
 import { ReportRedirect } from './ReportRedirect'
+import { tourPageOf } from './tourState'
+import { Tour, TourReset } from './Tour'
 
 import site from '../data/site.json'
 
@@ -19,8 +23,10 @@ const DISCORD_INVITE = site.discord.invite
 
 const X = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
 
-export function SiteFooter({ lang }: { lang: Lang }) {
+export function SiteFooter({ lang, page }: { lang: Lang; /** the section (MainNav's ids), for its tour */ page: string }) {
   const ru = lang === 'ru'
+  const tour = tourPageOf(page)
+  const [helping, setHelping] = useState(false)
   // a short notice over the page's bottom, gone by itself
   const [notice, setNotice] = useState<string | null>(null)
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4200); return () => clearTimeout(t) }, [notice])
@@ -35,9 +41,12 @@ export function SiteFooter({ lang }: { lang: Lang }) {
     <footer className="site-foot">
       <Divider />
       <div className="site-foot-row">
-        {DISCORD_INVITE
-          ? <a className="foot-discord" href={DISCORD_INVITE} target="_blank" rel="noreferrer">{join}</a>
-          : <button type="button" className="foot-discord" onClick={asleep}>{join}</button>}
+        <div className="foot-start">
+          {DISCORD_INVITE
+            ? <a className="foot-discord" href={DISCORD_INVITE} target="_blank" rel="noreferrer">{join}</a>
+            : <button type="button" className="foot-discord" onClick={asleep}>{join}</button>}
+          <button type="button" className="foot-help" onClick={() => setHelping(true)}><span className="foot-help-q" aria-hidden="true">?</span>{ru ? 'Справка' : 'Help'}</button>
+        </div>
         <div className="foot-legal">
           <p className="foot-version" title={ru ? 'Версия сайта' : 'Site version'}>Nukvah Beta {__APP_VERSION__}</p>
           <p className="foot-license">
@@ -50,6 +59,9 @@ export function SiteFooter({ lang }: { lang: Lang }) {
         <p className="foot-report">{ru ? 'Нашёл ошибку? ' : 'Found a problem? '}<a href={via.url} target="_blank" rel="noreferrer" title={`${via.name}: ${via.tag}`} onClick={askFirst(() => setAsking(true))}>{tell}</a></p>
       </div>
       {asking && <ReportRedirect lang={lang} onClose={() => setAsking(false)} />}
+      {/* (a section without a tour of its own sends the reader to the calculator's, the first one) */}
+      {helping && <TourReset lang={lang} onClose={() => setHelping(false)} onDone={() => { setHelping(false); if (!tour) location.hash = SECTIONS[0].href() }} />}
+      {tour && <Tour key={tour} page={tour} lang={lang} />}
       {notice && createPortal(<div className="site-notice" role="status" aria-live="polite" key={notice}>{notice}</div>, document.body)}
     </footer>
   )
