@@ -43,6 +43,13 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
       go: { label: { en: 'Enter in-game numbers', ru: 'Ввести цифры из игры' }, click: '.party .member .screen-grid input' },
     },
     {
+      // (the button is there once Allogenes has a library: App.tsx passes onOptimize then)
+      scope: '.party .member', at: ['.to-optimizer'],
+      title: { en: 'Build finder', ru: 'Подбор сборки' },
+      text: { en: 'The best artifacts from Allogenes for this character: for the team’s damage, the character’s own, or the character alone.', ru: 'Лучшие артефакты из Аллогенов для этого персонажа: под урон отряда, свой урон или персонажа отдельно.' },
+      go: { label: { en: 'Find a build', ru: 'Подобрать' }, click: '.party .member .to-optimizer' },
+    },
+    {
       at: ['.results .results-head', '.results .actions'], only: 'wide',
       title: { en: 'Team damage', ru: 'Урон отряда' },
       text: { en: 'Per rotation and per second; below, who dealt it and with what.', ru: 'За ротацию и в секунду; ниже — кто и чем его нанёс.' },
