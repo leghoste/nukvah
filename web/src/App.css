@@ -521,7 +521,8 @@ html { scrollbar-gutter: stable; }
 .atlas-side-actions { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 8px; }
 .atlas-side-actions .btn { color: var(--parch); text-decoration: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--slate-2); font-size: 13px; font-weight: 600; }
 .atlas-side-actions .btn:hover, .atlas-side-actions .btn.on { background: var(--parch); color: var(--ink); }
-.atlas-side .hint-line { color: var(--parch); }
+/* only a line straight on the night sky: inside a card (parchment) this colour made the text vanish */
+.atlas-side > .hint-line { color: var(--parch); }
 .atlas-grid a.on { outline: 2px solid var(--gold); }
 .atlas-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .atlas-pair .atlas-card { padding: 14px 16px; }
