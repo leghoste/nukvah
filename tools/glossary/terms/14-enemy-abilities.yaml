@@ -105,14 +105,14 @@
   body:
     en: |
       - **Specters**: big single hits. A hit worth 18.75–31.25% of Max HP adds 20% Fury, 56.25% or more fills it at once.
-      - **Rifthounds**: hits of their own element; full Fury puts them into Elemental Devourer, stronger but with −40% RES to that element.
+      - **Rifthounds**: hits of their own element; full Fury puts them into Elemental Devourer, stronger but with RES to that element down to −40% (Whelps: −10%).
       - **Raiden boss**: fills over time and on hits taken by you, then turns into Baleful Shadowlord with a shield.
       - **Jadeplume Terrorshroom**: Electro hits and Quicken/Aggravate/Spread fill it, Pyro empties it.
 
       With Fury, not only how much damage you deal matters, but also *how*: many small hits never enrage a Specter.
     ru: |
       - **Призраки**: крупные одиночные удары. Удар на 18,75–31,25% макс. HP даёт 20% ярости, от 56,25% шкала заполняется сразу.
-      - **Гончие Разрыва**: удары их собственным элементом; полная ярость переводит их в Пожирателя элементов, сильнее, но с −40% сопротивления к этому элементу.
+      - **Гончие Разрыва**: удары их собственным элементом; полная ярость переводит их в состояние Пожирателя элементов: они сильнее, но сопротивление к этому элементу падает до −40% (у щенков до −10%).
       - **Босс Райдэн**: заполняется со временем и от её попаданий по отряду, затем она переходит в состояние «Baleful Shadowlord» со щитом.
       - **Пернатый плесенник**: электро удары и Стимуляция/Обострение/Разрастание заполняют, пиро опустошает.
 

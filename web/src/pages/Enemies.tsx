@@ -144,6 +144,9 @@ function EnemyCard({ e, form, lang }: { e: GalleryEnemy; form?: EnemyForm; lang:
   const state = e.states?.[si]
   const res: Res = state ? state.res : (v.res as Res)
   const stateName = (i: number) => { const s = e.states![i]; return `${s.table ? `${s.table[lang]}: ` : ''}${s.state[lang]}` }
+  // where the numbers of the other states come from: on the state picker's tooltip, not as a line under the grid that
+  // came and went with the state and moved everything below it (5 Dec, Max on the Rifthound Whelp card)
+  const statesNote = GALLERY_NOTES.states?.[lang] ?? t('The calculator counts with the game data\'s numbers; other states are from the wiki.', 'Калькулятор считает по числам из данных игры; остальные состояния взяты с вики.')
   // hand the enemy to the calculator: its last team (kept for the tab) gets this target, level and HP
   const test = () => {
     const saved = sessionStorage.getItem('calcHash')
@@ -195,7 +198,7 @@ function EnemyCard({ e, form, lang }: { e: GalleryEnemy; form?: EnemyForm; lang:
             <h3 className="csec">{t('Resistances', 'Сопротивления')}</h3>
             {e.states && e.states.length > 1 && <GlossLink id={STATES_ENTRY} lang={lang} className="gloss-q">?</GlossLink>}
             {e.states && e.states.length > 1 && (
-              <select aria-label={t('State', 'Состояние')} value={si} onChange={(ev) => setSi(+ev.target.value)}>
+              <select aria-label={t('State', 'Состояние')} title={e.states.some((s) => s.data) ? statesNote : undefined} value={si} onChange={(ev) => setSi(+ev.target.value)}>
                 {e.states.map((_, i) => <option key={i} value={i}>{stateName(i)}</option>)}
               </select>
             )}
@@ -212,7 +215,6 @@ function EnemyCard({ e, form, lang }: { e: GalleryEnemy; form?: EnemyForm; lang:
               )
             })}
           </div>
-          {state && !state.data && e.states!.some((s) => s.data) && <p className="hint-line">{GALLERY_NOTES.states?.[lang] ?? t('The calculator counts with the game data\'s numbers; other states are from the wiki.', 'Калькулятор считает по числам из данных игры; остальные состояния взяты с вики.')}</p>}
         </section>
 
         {(e.shields?.length || e.abilities?.length) ? (

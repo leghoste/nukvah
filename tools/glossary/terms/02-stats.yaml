@@ -227,9 +227,13 @@
     en: |
       Because one CRIT Rate roll is worth two CRIT DMG rolls in percentage, doubling CR puts both on one scale. A maxed artifact with 40 CV has about six crit rolls; 50+ is considered excellent. Sites like Akasha rank players by CV.
 
+      In Allogenes the CV of a build counts all five pieces with their main stats: a crit circlet adds 62.2 at 5★ +20, whether it is 31.1% CRIT Rate or 62.2% CRIT DMG.
+
       It is a rough measure: an EM or ER-hungry character can be better served by an artifact with lower CV, and CV ignores the crit ratio. The calculator itself uses the full crit formula.
     ru: |
       Ролл шанса крита в процентах вдвое меньше ролла крит. урона, поэтому удвоенный шанс ставит их на одну шкалу. Прокачанный артефакт с 40 КМ это примерно шесть крит-роллов; 50+ считается отличным. Сайты вроде Akasha ранжируют игроков по критмассе.
+
+      В «Аллогенах» КМ сборки считается по всем пяти артефактам вместе с основными статами: крит-корона 5★ +20 добавляет 62,2, будь то 31,1% шанса крита или 62,2% крит. урона.
 
       Мера грубая: персонажу, которому нужны МС или ВЭ, артефакт с меньшей критмассой может подойти лучше, и КМ не видит соотношения шанса и урона. Калькулятор считает по полной формуле крита.
   example:

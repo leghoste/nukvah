@@ -188,6 +188,10 @@ def res_rows(st, gaps):
     return rows
 
 
+# the wiki's stat-table notes have no Russian text; the card shows a note in RU as soon as it is in this map
+NOTE_RU = {'Gains 120% RES to absorbed element.': 'Получает +120% сопротивления к поглощённому элементу.'}
+
+
 def stat_block(st, label, gaps):
     ht, at = st.get('hp_type', '1'), st.get('atk_type', '1')
     if ht not in HP_CURVE:
@@ -201,7 +205,7 @@ def stat_block(st, label, gaps):
         out['states'] = rows
     note = st.get('note')
     if note and not st.get('hide_notes'):
-        out['note'] = {'en': clean(note), 'ru': None}
+        out['note'] = {'en': clean(note), 'ru': NOTE_RU.get(clean(note))}
     return out
 
 
