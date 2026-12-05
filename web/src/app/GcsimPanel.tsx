@@ -24,6 +24,7 @@ import { rotationFromGcsim, type GcsimTimeline } from '../core/presets/gcsim'
 import { simulate, type Rotation } from '../core/engine/rotation'
 import { gcsimErrorText } from '../core/gcsim/errors'
 import gcsimActions from '../data/gcsimActions.json'
+import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
 import { rotationAverages, statusWindows } from '../core/presets'
 import type { Conds } from '../core/engine/types'
 
@@ -34,7 +35,7 @@ const ACTS: { a: string; en: string; ru: string }[] = [
   { a: 'aim', en: 'aim', ru: 'прицел' }, { a: 'high_plunge', en: 'plunge', ru: 'падение' }, { a: 'low_plunge', en: 'low plunge', ru: 'низкое падение' },
   { a: 'dash', en: 'dash', ru: 'рывок' }, { a: 'jump', en: 'jump', ru: 'прыжок' },
 ]
-const actLabel = (a: string, lang: Lang) => ACTS.find((x) => x.a === a)?.[lang] ?? a
+const actLabel = (a: string, lang: Lang, key?: string) => (key ? bowForm(key, a)?.short[lang] : undefined) ?? ACTS.find((x) => x.a === a)?.[lang] ?? a
 // what gcsim implements per character (data/gcsimActions.json, written by the action audit): the editor offers only that
 type Caps = { charge: 0 | 1 | 2; aim: 0 | 1; hold: 0 | 1; high: string; low: string }
 const CAPS = (gcsimActions as unknown as { chars: Record<string, Caps> }).chars
@@ -85,6 +86,10 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
   }, [presetScript, keys.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
   // (actions of a member no longer in the team are left out)
   const acts = (actions ?? base).filter((x) => x.member < ctx.members.length)
+  const cons = ctx.members.map((m) => m.constellation)
+  // the form each action takes (Flins's Burst after Spearstorm is his short Burst, a bow's aim by its charge level...)
+  const forms = formsOf(acts, keys, cons)
+  const labelAt = (i: number) => forms[i]?.short[lang] ?? actLabel(acts[i].a, lang, keys[acts[i].member])
   // characters gcsim has no implementation of: such a team is not run (another character in their place would deal its
   // own kit's damage and give its own buffs: the numbers would not be this team's)
   const lacks = unsupported(ctx)
@@ -181,10 +186,26 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
   const labelFor = useMemo(() => (k: string) => statusName(k, lang), [lang])
   const edit = (next: GcsimAction[]) => { onScript(undefined); onActions(next) }
   // appending: gcsim wants a Normal Attack right before the Charged Attack of most melee characters (its N1C)
-  const append = (member: number, a: string) => {
-    const last = acts.at(-1)
-    const needsAttack = a === 'charge' && CAPS[keys[member]]?.charge === 2 && !(last && last.member === member && last.a.startsWith('attack'))
-    edit([...acts, ...(needsAttack ? [{ member, a: 'attack' }] : []), { member, a }])
+  const append = (member: number, a: string | string[]) => {
+    const out = [...acts]
+    for (const x of typeof a === 'string' ? [a] : a) {
+      const last = out.at(-1)
+      const needsAttack = x === 'charge' && CAPS[keys[member]]?.charge === 2 && !(last && last.member === member && last.a.startsWith('attack'))
+      out.push(...(needsAttack ? [{ member, a: 'attack' }] : []), { member, a: x })
+    }
+    edit(out)
+  }
+  // the add menu: E, Q, Normal and Charged Attacks gcsim has for the character (a bow's Charged Attack by its charge
+  // level), then the character's own forms (each adds what it needs first)
+  const menuFor = (k: string) => [
+    ...ACTS.filter((x) => gcsimAllows(k, x.a) && !(x.a === 'aim' && CAPS[k]?.aim)).map((x) => ({ id: x.a, label: x[lang], title: undefined as string | undefined })),
+    ...(CAPS[k]?.aim ? bowOptions(k) : []).map((o) => ({ id: o.id, label: o.label[lang], title: o.title?.[lang] })),
+    ...formOptions(k).map((o) => ({ id: o.id, label: o.label[lang], title: o.title?.[lang] })),
+  ]
+  const addFrom = (member: number, id: string) => {
+    const menu = menuFor(keys[member] ?? '')
+    const pick = menu.some((o) => o.id === id) ? id : 'skill'
+    append(member, isFormOption(pick) ? expandForm(acts, keys, cons, member, pick) : pick)
   }
   // actions of the list gcsim has no implementation of (an old link, a preset edited by hand)
   const refused = script === undefined ? acts.filter((x) => !gcsimAllows(keys[x.member], x.a)) : []
@@ -233,7 +254,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
                       const o = [...acts]; const [x0] = o.splice(from, 1); o.splice(i, 0, x0); edit(o)
                     }}>
                     <img className="side" src={imgUrl('s', keys[x.member])} alt="" width={22} height={22} />
-                    <span className="who">{shortName(c.name[lang])}</span> {actLabel(x.a, lang)}
+                    <span className="who">{shortName(c.name[lang])}</span> <span title={forms[i]?.name[lang]}>{labelAt(i)}</span>
                     <span className="ctl">
                       <button aria-label={t('earlier', 'раньше')} onClick={() => move(i, -1)} disabled={i === 0}>◀</button>
                       <button aria-label={t('later', 'позже')} onClick={() => move(i, 1)} disabled={i === acts.length - 1}>▶</button>
@@ -247,7 +268,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
                 <li key={'q' + i} className="add quick">
                   <img className="side" src={imgUrl('s', k)} alt="" width={22} height={22} />
                   {['skill', 'burst', 'attack:3', chargedOf(k)].filter((a): a is string => !!a).map((a) => (
-                    <button key={a} title={t('append', 'добавить в конец')} onClick={() => append(i, a)}>+{a === 'aim' ? t('CA (aimed)', 'заряж. (прицел)') : actLabel(a, lang)}</button>
+                    <button key={a} title={t('append', 'добавить в конец')} onClick={() => append(i, a)}>+{actLabel(a, lang, k)}</button>
                   ))}
                 </li>
               ))}
@@ -256,9 +277,9 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
                   {keys.map((k, i) => <option key={i} value={i}>{shortName(getCharacter(k).name[lang])}</option>)}
                 </select>
                 <select value={add.a} onChange={(e) => setAdd({ ...add, a: e.target.value })}>
-                  {ACTS.filter((x) => gcsimAllows(keys[add.member] ?? '', x.a)).map((x) => <option key={x.a} value={x.a}>{x[lang]}</option>)}
+                  {menuFor(keys[add.member] ?? '').map((o) => <option key={o.id} value={o.id} title={o.title}>{o.label}</option>)}
                 </select>
-                <button onClick={() => append(add.member, gcsimAllows(keys[add.member] ?? '', add.a) ? add.a : 'skill')}>{t('+ add', '+ добавить')}</button>
+                <button onClick={() => addFrom(add.member, add.a)}>{t('+ add', '+ добавить')}</button>
               </li>
             </ol>
           </div>
@@ -269,7 +290,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
         const to = (j: number) => setChip(j)
         return (
           <Sheet onClose={() => setChip(null)} label={t('Action', 'Действие')} className="act-sheet"
-            title={<><img src={imgUrl('s', keys[x.member])} alt="" width={30} height={30} /><b>{c.name[lang]} · {actLabel(x.a, lang)}</b><small>{chip + 1} / {acts.length}</small></>}>
+            title={<><img src={imgUrl('s', keys[x.member])} alt="" width={30} height={30} /><b>{c.name[lang]} · {labelAt(chip)}</b><small>{chip + 1} / {acts.length}</small></>}>
             <div className="act-moves">
               <button disabled={chip === 0} onClick={() => { move(chip, -1); to(chip - 1) }}>◀ {t('Earlier', 'Раньше')}</button>
               <button disabled={chip === acts.length - 1} onClick={() => { move(chip, 1); to(chip + 1) }}>{t('Later', 'Позже')} ▶</button>
@@ -279,7 +300,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
           </Sheet>
         )
       })()}
-      {refused.length > 0 && <p className="warn">{t('gcsim has no such action', 'В gcsim нет такого действия')}: {[...new Set(refused.map((x) => `${getCharacter(keys[x.member]).name[lang]} — ${actLabel(x.a, lang)}${x.a === 'charge' && CAPS[keys[x.member]]?.aim ? t(' (a bow’s Charged Attack is “aim”)', ' (заряженная атака лучника — «прицел»)') : ''}`))].join('; ')}.</p>}
+      {refused.length > 0 && <p className="warn">{t('gcsim has no such action', 'В gcsim нет такого действия')}: {[...new Set(refused.map((x) => `${getCharacter(keys[x.member]).name[lang]} — ${actLabel(x.a, lang, keys[x.member])}${x.a === 'charge' && CAPS[keys[x.member]]?.aim ? t(' (a bow’s Charged Attack is “aim”)', ' (заряженная атака лучника — «прицел»)') : ''}`))].join('; ')}.</p>}
       <div className="row">
         <button className="primary" onClick={go} disabled={state === 'loading' || !cfg}>{state === 'loading' ? t('Running…', 'Считаю…') : live ? t('Run again', 'Пересчитать') : t('Run simulation', 'Запустить симуляцию')}</button>
         {err && <span className="warn" title={err}>{gcsimErrorText(err, lang)}</span>}
@@ -300,7 +321,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
             <ul className="waits">
               {waits.map((w, i) => (
                 <li key={i} className={w.done ? '' : 'warn'}>
-                  {getCharacter(keys[w.c]).name[lang]} {actLabel(w.action, lang)} · {(w.f / 60).toFixed(1)} {t('s', 'с')}: {w.done
+                  {getCharacter(keys[w.c]).name[lang]} {actLabel(w.action, lang, keys[w.c])} · {(w.f / 60).toFixed(1)} {t('s', 'с')}: {w.done
                     ? t(`waited ${(w.frames / 60).toFixed(1)} s for its ${w.reason === 'energy' ? 'Energy' : 'cooldown'}`, `ждал ${(w.frames / 60).toFixed(1)} с (${w.reason === 'energy' ? 'не хватало энергии' : 'откат'})`)
                     : t(`never ready (${w.reason === 'energy' ? 'not enough Energy' : 'cooldown'}): the rest of the script did not run`, `так и не стал готов (${w.reason === 'energy' ? 'не хватило энергии' : 'откат'}): дальше скрипт не выполнялся`)}
                 </li>

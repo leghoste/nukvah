@@ -57,7 +57,8 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   // Durin's A4: ten Primordial Fusion stacks a Burst, one a dragon attack; the attacks after them deal plain damage
   Durin: {
     retry: { 'Durin.a4Stack': [true, false] },
-    status: [on('durin-c6', 'Durin.c6DefDown', 'any', true), ...['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro'].map((e) => on(`durin-c2-${e}`, `Durin.c2_${e}`))],
+    // (the Burst's form: Dark while Denial of Darkness, his last Transmutation, holds; gcsim durin/skill.go)
+    status: [on('denial-of-darkness', 'Durin.darkForm'), on('durin-c6', 'Durin.c6DefDown', 'any', true), ...['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro'].map((e) => on(`durin-c2-${e}`, `Durin.c2_${e}`))],
     // (C1: gcsim logs each hit that spent a stack of Cycle of Enlightenment, with the amount: his ATK as it lands, which
     // keeps Bennett's field for its 2s after he leaves it)
     timed: (q, _i, _hp, _n, m) => ({
