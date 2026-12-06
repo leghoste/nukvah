@@ -59,8 +59,9 @@ export function SiteFooter({ lang, page }: { lang: Lang; /** the section (MainNa
         <p className="foot-report">{ru ? 'Нашёл ошибку? ' : 'Found a problem? '}<a href={via.url} target="_blank" rel="noreferrer" title={`${via.name}: ${via.tag}`} onClick={askFirst(() => setAsking(true))}>{tell}</a></p>
       </div>
       {asking && <ReportRedirect lang={lang} onClose={() => setAsking(false)} />}
-      {/* (a section without a tour of its own sends the reader to the calculator's, the first one) */}
-      {helping && <TourReset lang={lang} onClose={() => setHelping(false)} onDone={() => { setHelping(false); if (!tour) location.hash = SECTIONS[0].href() }} />}
+      {/* the tour starts over on its start tab, the calculator, from the top, wherever Help was pressed (Max, 6 Dec 2026:
+          from the Glossary it had shown nothing); the other sections' tours follow when the reader gets there */}
+      {helping && <TourReset lang={lang} onClose={() => setHelping(false)} onDone={() => { setHelping(false); if (tour !== 'calc') location.hash = SECTIONS[0].href(); scrollTo(0, 0) }} />}
       {tour && <Tour key={tour} page={tour} lang={lang} />}
       {notice && createPortal(<div className="site-notice" role="status" aria-live="polite" key={notice}>{notice}</div>, document.body)}
     </footer>

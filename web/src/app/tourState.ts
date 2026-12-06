@@ -32,8 +32,14 @@ function write(s: Saved) {
 
 /** the answer to the first-visit question */
 export const answerTour = (on: boolean) => write({ asked: true, on, at: {} })
-/** "Help" in the footer: every section's tour from its first step */
-export const restartTour = () => { write({ asked: true, on: true, at: {} }); dispatchEvent(new Event(RESTART_EVENT)) }
+/** "Help" in the footer: every section's tour from its first step. The mark in this tab's session tells the calculator,
+ * when it opens next, that the tour starts there (an empty team gets the default one: App.tsx) */
+export const TOUR_FRESH = 'tourFresh'
+export const restartTour = () => {
+  write({ asked: true, on: true, at: {} })
+  sessionStorage.setItem(TOUR_FRESH, '1')
+  dispatchEvent(new Event(RESTART_EVENT))
+}
 /** where this section's tour stands (the step to show next) */
 export const setTourAt = (page: TourPage, step: number) => { const s = readTour(); write({ ...s, at: { ...s.at, [page]: step } }) }
 

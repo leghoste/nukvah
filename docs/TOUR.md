@@ -14,7 +14,9 @@ an old flow is a bug.
 - `web/src/app/Tour.tsx`: the overlay (veil, dashed frame, card, step arrows), the first-visit question and the
   footer's «Сбросить обучение?».
 - `web/src/app/tourState.ts`: the state in `localStorage['tour']`; `web/src/app/tour.css`: the look.
-- `web/src/app/SiteFooter.tsx` draws the tour of the section it is given (`page`), and holds the Help button.
+- `web/src/app/SiteFooter.tsx` draws the tour of the section it is given (`page`), and holds the Help button. Help
+  resets every section's tour and opens the start tab, the calculator, from the top, wherever it was pressed; an empty
+  team is replaced by the first-visit one there (`App.tsx`, `TOUR_FRESH`), so the steps have something to frame.
 
 ## When the site changes
 
