@@ -97,18 +97,29 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
     return (calcAt.get(k) ?? 0) <= 1
   }
   // (several hits on the frame and the proc logged its sum: the hit whose flat DMG is that sum, unless none is)
+  // (another addition logged after it on the same hit, as Shenhe's Quill after Vodyanitsa's Lead Vocal, starts from that
+  // sum: the hit's flat DMG is where the chain ends)
+  const endOf = (k: string, x: number) => { let y = x; for (let n = 0; n < 8; n++) { const nx = chain.get(k)?.find((c) => nearFl(c.before, y) && c.sum !== y); if (!nx) break; y = nx.sum } return y }
+  // (and what it added to the hit that took it: procTook, read right after)
+  const procTook = new Map<string, number>()
   const tookProc = (k: string, name: string, fl: number) => {
-    const sums = procSum.get(k)?.get(name)
-    if (!sums?.length || (calcAt.get(k) ?? 0) <= 1 || !sums.some((x) => calcFl.get(k)?.some((f) => nearFl(f, x)))) return true
-    const i = sums.findIndex((x) => nearFl(fl, x))
+    const sums = procSum.get(k)?.get(name), adds = procAdd.get(k)?.get(name)
+    if (!sums?.length || (calcAt.get(k) ?? 0) <= 1 || !sums.some((x) => calcFl.get(k)?.some((f) => nearFl(f, endOf(k, x))))) { if (adds?.length) procTook.set(`${k}|${name}`, adds[0]); return true }
+    const i = sums.findIndex((x) => nearFl(fl, endOf(k, x)))
     if (i < 0) return false
     sums.splice(i, 1)
+    const a = adds?.splice(i, 1)[0]
+    if (a !== undefined) procTook.set(`${k}|${name}`, a)
     return true
   }
   // any other "<Name> proc dmg add" (Escoffier's C2 Cold Dishes): the hits it was added to list "proc:<name>"
   const procs = new Map<string, string[]>()
   // (what a proc that logs the hit's flat DMG before it and its addition adds up to, by frame and name)
   const procSum = new Map<string, Map<string, number[]>>()
+  const procAdd = new Map<string, Map<string, number[]>>()
+  // (every logged addition with its "before", the excluded ones too: what a sum continues into)
+  const chain = new Map<string, { before: number; sum: number }[]>()
+  for (const e of logs) { const L = e.logs as { before?: number; addition?: number }; if (/ proc dmg add$/.test(e.msg) && typeof L.before === 'number' && typeof L.addition === 'number') { const k = `${e.frame}|${e.char_index}`; chain.set(k, [...(chain.get(k) ?? []), { before: L.before, sum: L.before + L.addition }]) } }
   const dawn = new Map<string, number>()
   // (Durin C1's addition to a hit that is flat damage already, a Salon Member's: taken back out of it, as the row has none)
   const cycle = new Map<string, number[]>()
@@ -117,7 +128,7 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
   // Mizuki C1: what it added to a Swirl (from her EM as the mark was placed)
   const mizC1 = new Map<string, number[]>()
   for (const e of logs) if (e.msg === 'mizuki c1 proc') { const k = `${e.frame}|${e.char_index}`; mizC1.set(k, [...(mizC1.get(k) ?? []), Number((e.logs as { addition?: number }).addition) || 0]) }
-  for (const e of logs) { const m = /^(.+) proc dmg add$/.exec(e.msg) ?? /^(layla c4) adding damage$/.exec(e.msg) ?? /^(charlotte c4) adding dmg%$/.exec(e.msg); if (m && !/^(Illuga Song|Shenhe Quill|Citlali C1|Xianyun A4|foliarincision)$/.test(m[1])) { const k = `${e.frame}|${e.char_index}`, nm = `proc:${m[1].toLowerCase().replace(/ /g, '-')}`; procs.set(k, [...(procs.get(k) ?? []), nm]) ; { const L = e.logs as { before?: number; addition?: number }; if (typeof L.before === 'number' && typeof L.addition === 'number') { const by = procSum.get(k) ?? new Map<string, number[]>(); by.set(nm, [...(by.get(nm) ?? []), L.before + L.addition]); procSum.set(k, by) } } const d = (e.logs as { damage_added?: number }).damage_added; if (m[1] === 'layla c4' && d) dawn.set(k, d); const ad = (e.logs as { addition?: number }).addition; if (m[1] === 'Durin C1' && ad) cycle.set(k, [...(cycle.get(k) ?? []), ad]); if (m[1] === 'Nicole c4' && ad) blessing.set(k, [...(blessing.get(k) ?? []), ad]) } }
+  for (const e of logs) { const m = /^(.+) proc dmg add$/.exec(e.msg) ?? /^(layla c4) adding damage$/.exec(e.msg) ?? /^(charlotte c4) adding dmg%$/.exec(e.msg); if (m && !/^(Illuga Song|Shenhe Quill|Citlali C1|Xianyun A4|foliarincision)$/.test(m[1])) { const k = `${e.frame}|${e.char_index}`, nm = `proc:${m[1].toLowerCase().replace(/ /g, '-')}`; procs.set(k, [...(procs.get(k) ?? []), nm]) ; { const L = e.logs as { before?: number; addition?: number }; if (typeof L.before === 'number' && typeof L.addition === 'number') { const by = procSum.get(k) ?? new Map<string, number[]>(); by.set(nm, [...(by.get(nm) ?? []), L.before + L.addition]); procSum.set(k, by); const ad = procAdd.get(k) ?? new Map<string, number[]>(); ad.set(nm, [...(ad.get(nm) ?? []), L.addition]); procAdd.set(k, ad) } } const d = (e.logs as { damage_added?: number }).damage_added; if (m[1] === 'layla c4' && d) dawn.set(k, d); const ad = (e.logs as { addition?: number }).addition; if (m[1] === 'Durin C1' && ad) cycle.set(k, [...(cycle.get(k) ?? []), ad]); if (m[1] === 'Nicole c4' && ad) blessing.set(k, [...(blessing.get(k) ?? []), ad]) } }
   // Crit DMG a constellation writes into one attack's snapshot ("c6 adding crit dmg", Chasca's Fatal Rounds): the hits
   // whose calc has that Crit DMG list "proc:c6-crit"
   const critAdds = new Map<number, number[]>()
@@ -214,7 +225,7 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
       }
       if (info?.off.length) h.off = info.off
       if (info) h.mods = quill.has(`${e.frame}|${e.char_index}`) ? [...info.mods, 'shenhe-quill'] : info.mods
-      { const pk = `${e.frame}|${e.char_index}`, pl = procs.get(pk); if (info && pl?.length) { /* (Dawn Star's addition is on the Normal/Charged hit, not on a Shooting Star of the same frame) */ const u = [...new Set(pl)].filter((x) => (x !== 'proc:layla-c4' || (h.fl ?? 0) >= (dawn.get(pk) ?? 0) - 1) && tookProc(pk, x, Number(L.flat_dmg) || 0)); h.mods = [...h.mods!, ...u]; if (u.includes('proc:nicole-c4')) { const amt = blessing.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:nicole-c4': { amt } } } if (u.includes('proc:durin-c1')) { const amt = cycle.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:durin-c1': { amt } }; if (amt && h.fl && h.fl > amt && !(L.talent as number)) h.fl -= amt } const rest = [...pl]; for (const x of u) rest.splice(rest.indexOf(x), 1); procs.set(pk, rest) } }
+      { const pk = `${e.frame}|${e.char_index}`, pl = procs.get(pk); if (info && pl?.length && !/^lunar/.test(abil)) { /* (a Lunar reaction's own hit takes none: procs on its frame belong to the parts of another being worked out) */ /* (Dawn Star's addition is on the Normal/Charged hit, not on a Shooting Star of the same frame) */ const u = [...new Set(pl)].filter((x) => (x !== 'proc:layla-c4' || (h.fl ?? 0) >= (dawn.get(pk) ?? 0) - 1) && tookProc(pk, x, Number(L.flat_dmg) || 0)); h.mods = [...h.mods!, ...u]; for (const x of u) { const a = procTook.get(`${pk}|${x}`); procTook.delete(`${pk}|${x}`); if (a !== undefined && x !== 'proc:nicole-c4' && x !== 'proc:durin-c1') h.modStats = { ...h.modStats, [x]: { amt: a } } } if (u.includes('proc:nicole-c4')) { const amt = blessing.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:nicole-c4': { amt } } } if (u.includes('proc:durin-c1')) { const amt = cycle.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:durin-c1': { amt } }; if (amt && h.fl && h.fl > amt && !(L.talent as number)) h.fl -= amt } const rest = [...pl]; for (const x of u) rest.splice(rest.indexOf(x), 1); procs.set(pk, rest) } }
       // (DEF the hit ignores: Nicole's C6 gives it by the state of the moment the hit lands)
       if (info && (L.ignore_def as number) > 0) h.mods = [...h.mods!, `ign:${+(L.ignore_def as number).toFixed(3)}`]
       if (info && critAdds.get(e.char_index)?.some((x) => Math.abs(x - (L.cd as number)) < 1e-6)) h.mods = [...h.mods!, 'proc:c6-crit']
@@ -246,8 +257,12 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
       // (a Stellar Swirl hit lands 3 frames after its contributors are logged, its vortex's Detonation on their frame;
       // both are logged as "stellar swirl contributor N")
       const ck = /^Stellar Swirl/.test(abil) ? 'stellar swirl' : abil, back = ck === 'stellar swirl' ? 3 : 60
-      let lc = contrib.get(`${e.frame}|${ck}`)
-      if (!lc && /^(lunar|stellar)/.test(ck)) for (let f = e.frame - 1; f >= e.frame - back && !lc; f--) lc = contrib.get(`${f}|${ck}`)
+      let lc = contrib.get(`${e.frame}|${ck}`), lcAt = e.frame
+      // (a Lunar reaction names the frame its parts were worked out on: its source frame, when another reaction's parts
+      // were logged in between)
+      const lsrc = Number((L as { source_frame?: number }).source_frame)
+      if (!lc && /^lunar/.test(ck) && Number.isFinite(lsrc) && contrib.get(`${lsrc}|${ck}`)) { lc = contrib.get(`${lsrc}|${ck}`); lcAt = lsrc }
+      if (!lc && /^(lunar|stellar)/.test(ck)) for (let f = e.frame - 1; f >= e.frame - back && !lc; f--) { lc = contrib.get(`${f}|${ck}`); lcAt = f }
       if (/^(lunar|stellar)/.test(ck)) for (let f = e.frame; f >= e.frame - back; f--) {
         const rs = rolled.get(`${f}|${ck}|${(L as { target?: number }).target ?? 0}`) ?? rolled.get(`${f}|${ck}|1`) ?? rolled.get(`${f}|${ck}|0`)
         const r = rs && (rs.length > 1 ? rs.shift() : rs[0])
@@ -262,6 +277,16 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
         break
       }
       if (lc) h.contrib = lc
+      // (a Lunar reaction's parts: what a proc added to each contributor's part, logged on that contributor as the parts
+      // are worked out, as Linnea's C1 Field Catalog)
+      if (lc && /^lunar/.test(ck)) {
+        const ci = Object.fromEntries(lc.map((c) => {
+          const k = `${lcAt}|${c}`, pl = procs.get(k) ?? [], st: Record<string, Record<string, number>> = {}
+          for (const x of new Set(pl)) { const a = procAdd.get(k)?.get(x)?.[0]; if (a !== undefined) st[x] = { amt: a } }
+          return [c, Object.keys(st).length ? { modStats: { ...(h.modStats?.['ascendant-gleam'] ? { 'ascendant-gleam': h.modStats['ascendant-gleam'] } : {}), ...st } } : undefined]
+        }).filter(([, v]) => v))
+        if (Object.keys(ci).length) h.contribInfo = Object.fromEntries(lc.map((c) => [c, ci[c] ?? { modStats: h.modStats?.['ascendant-gleam'] ? { 'ascendant-gleam': h.modStats['ascendant-gleam'] } : {} }]))
+      }
       if (lc && ck === 'stellar swirl') for (let f = e.frame; f >= e.frame - back; f--) {
         const ci = Object.fromEntries(lc.map((c) => [c, sswInfo.get(`${f}|${c}`)]).filter(([, v]) => v))
         if (Object.keys(ci).length) { h.contribInfo = ci; break }

@@ -127,6 +127,7 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
 const ECP = ['skill', 'charge', 'high_plunge']
 const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
+  Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'],
   Flins: (c) => (c >= 1
     ? ['skill', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:3', 'skill', 'burst', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4']
     : ['skill', 'attack', 'skill', 'burst', 'attack:4', 'dash', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:5']),

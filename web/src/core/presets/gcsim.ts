@@ -33,7 +33,7 @@ import wanderer from './fixtures/gcsim-wanderer.json'
 export interface Fixture {
   note: string
   /** mv: gcsim talent multiplier; HP-scaling hits have mv 0 and their scaled part in fl (flat), with the hitter's hp */
-  hits: { f: number; c: number; a: number; e: number; mv: number; avg: number; amp: string; abil: string; fl?: number; hp?: number; off?: string[]; snap?: number; src?: number; sa?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; contrib?: number[]; /** Stellar Swirl: what gcsim lists for each contributor's part (stat modifiers, reaction bonuses) */ contribInfo?: Record<number, { mods: string[]; modStats: Record<string, Record<string, number>> }> }[]
+  hits: { f: number; c: number; a: number; e: number; mv: number; avg: number; amp: string; abil: string; fl?: number; hp?: number; off?: string[]; snap?: number; src?: number; sa?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; contrib?: number[]; /** Stellar Swirl: what gcsim lists for each contributor's part (stat modifiers, reaction bonuses); a Lunar reaction: what procs added to each part */ contribInfo?: Record<number, { mods?: string[]; modStats: Record<string, Record<string, number>> }> }[]
   /** a: on-field character (older fixtures leave it out: the triggering character is assumed on field) */
   /** crit: gcsim gave the reaction a CRIT Rate (a fresh run's log; absent in older samples) */
   trans: { f: number; c: number; a?: number; r: string; ele: string; avg: number; crit?: boolean; /** an addition gcsim names in the reaction's hit ("(Mizuki C1)") */ proc?: string; procAdd?: number; /** reaction bonuses gcsim listed for it, by modifier name */ rb?: Record<string, number> }[]
@@ -772,6 +772,9 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     return any
   }
   // frame and on-field character whose conditions a hit uses (snapshot rules)
+  // (the character on the field as the hit lands, where its buffs are read in another's state without a snapshot
+  // time: a hit built while its own character was on the field; set effects timed by the field read it)
+  const fieldOf = (ev: Fixture['hits'][number], w: { f: number; a: number }) => (w.f >= ev.f - 1 && w.a !== ev.a && ev.a !== undefined ? { field: ev.a } : {})
   const when = (ev: Fixture['hits'][number]): { f: number; a: number } => {
     // a hit whose snapshot frame the fixture names (e.g. Lyney's Pyrotechnic Strike: when its Grin-Malkin Hat appeared)
     if (ev.snap !== undefined) return { f: ev.snap + 1, a: ev.a }
@@ -829,7 +832,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
       const conds = condsAt(w.f, ev.c, w.a, { e: ELE[ev.e], fl: ev.fl, hp: ev.hp, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats }, ev.f)
       // (amplified like any hit: Klee's Charged Attack with a spark may Vaporize)
       const amp = (ev.amp || undefined) as AmpOrCatalyze | undefined
-      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: named.hit, conds, active: w.a, ...(amp ? { reaction: amp } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${named.hit}${amp ? `+${amp}` : ''}` })
+      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: named.hit, conds, active: w.a, ...fieldOf(ev, w), ...(amp ? { reaction: amp } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${named.hit}${amp ? `+${amp}` : ''}` })
       continue
     }
     const amp = (ev.amp || undefined) as AmpOrCatalyze | undefined
@@ -858,7 +861,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // rows split into unequal parts (Hu Tao's "Fatal Rainscreen 0" / "1") still match as a group below
     if (found) {
       const hit = found.h
-      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: hit.id, conds, active: w.a, reaction: amp, share: found.share, ...(found.element ? { element: found.element } : {}), ...(w.f < ev.f - 1 || (ev.src !== undefined && (amp === 'aggravate' || amp === 'spread')) ? { ...(w.f < ev.f - 1 ? { snap: (w.f - 1) / 60 } : {}), ...(amp === 'aggravate' || amp === 'spread' ? { live: { conds: condsAt(ev.f, ev.c, ev.a, { e: ELE[ev.e], fl: ev.fl, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats, liveRead: true }, ev.f), active: ev.a } } : {}) } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${hit.id}${found.share ? ' (part)' : ''}${amp ? `+${amp}` : ''}` })
+      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: hit.id, conds, active: w.a, ...fieldOf(ev, w), reaction: amp, share: found.share, ...(found.element ? { element: found.element } : {}), ...(w.f < ev.f - 1 || (ev.src !== undefined && (amp === 'aggravate' || amp === 'spread')) ? { ...(w.f < ev.f - 1 ? { snap: (w.f - 1) / 60 } : {}), ...(amp === 'aggravate' || amp === 'spread' ? { live: { conds: condsAt(ev.f, ev.c, ev.a, { e: ELE[ev.e], fl: ev.fl, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats, liveRead: true }, ev.f), active: ev.a } } : {}) } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${hit.id}${found.share ? ' (part)' : ''}${amp ? `+${amp}` : ''}` })
       continue
     }
     // split parts differ only in their last number: "Fatal Rainscreen 0"/"1", "Ravaging Confession (Hit 1)"/"(Hit 2)"
@@ -896,9 +899,12 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // (a Stellar Swirl contributor's part has its own list in gcsim's log)
     const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods, modStats: ci.modStats } : hit0 }
     const hit = hitOf(g.c)
+    // (a Lunar reaction's parts are worked out on its source frame and land some frames later: the state of that frame,
+    // as a Burst's buff that ended in between still counted)
+    const at = g.r !== 'stellarswirl' && g.r !== 'stellardetonation' && g.ev.src !== undefined && g.ev.src >= 0 && g.ev.src < g.f ? g.ev.src + 1 : g.f
     // (the reaction is credited to its trigger, who need not be among those whose parts count: at least the first of them)
-    const condsBy = Object.fromEntries(g.contrib.filter((i) => i !== g.c || g.ev.contribInfo).map((i) => [i, condsAt(g.f, i, g.a, hitOf(i))]))
-    matches.push({ event: { t: g.f / 60, reaction: g.r, ...(g.mult !== undefined ? { mult: g.mult } : {}), contributors: g.contrib, count: 1, owner: g.c, conds: condsAt(g.f, g.c, g.a, hit), ...(Object.keys(condsBy).length ? { condsBy } : {}), active: g.a }, gcsim: g.avg, label: `${key(g.c)}.${g.r}` })
+    const condsBy = Object.fromEntries(g.contrib.filter((i) => i !== g.c || g.ev.contribInfo).map((i) => [i, condsAt(at, i, g.a, hitOf(i))]))
+    matches.push({ event: { t: g.f / 60, reaction: g.r, ...(g.mult !== undefined ? { mult: g.mult } : {}), contributors: g.contrib, count: 1, owner: g.c, conds: condsAt(at, g.c, g.a, hit), ...(Object.keys(condsBy).length ? { condsBy } : {}), active: g.a }, gcsim: g.avg, label: `${key(g.c)}.${g.r}` })
   }
   // a transformative reaction is logged without modifiers: its owner's gear effects are read off that character's own
   // hits. The first hit built within 2s after it comes first (what the reaction itself set off, as Gilded Dreams' EM,

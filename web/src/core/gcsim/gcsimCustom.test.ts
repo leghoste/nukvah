@@ -105,3 +105,53 @@ describe.skipIf(!have)('Stellar teams with their gear, looped as the rotation pa
     }, 120000)
   }
 })
+
+// Artifact sets on one character with the same stats, gcsim against this engine and the build optimizer (Max, 6 Dec
+// 2026: the optimizer put an off-set build above Flins's Night of the Sky's Unveiling). What a set adds must match
+// gcsim's: Night of the Sky's Unveiling's Intent only after Lunar reactions while the holder is on the field (none for
+// Flins alone: his Burst's Lunar-Charged DMG triggers nothing), Aubade of Morningstar and Moon for the first 3s on the
+// field, Gilded Dreams' uptime the same in the optimizer as in the calculator.
+import { SetScenario } from '../optimizer/scenario'
+import { condsForSets } from '../optimizer/job'
+import { currentReal, vectorOf } from '../optimizer/compile'
+const SET_CASES: { name: string; others: MemberInput[]; script: string }[] = (() => {
+  const T = { auto: 10, skill: 10, burst: 10 }
+  const ineffa: MemberInput = { key: 'Ineffa', level: 90, constellation: 0, talents: T, weapon: { key: 'Deathmatch', level: 90, refinement: 1 }, artifacts: { sets: { AubadeOfMorningstarAndMoon: 4 }, sands: 'atk_', goblet: 'atk_', circlet: 'critRate_', liquid: { critRate_: 8, critDMG_: 8, atk_: 4 } } }
+  const columbina: MemberInput = { key: 'Columbina', level: 90, constellation: 0, talents: T, weapon: { key: 'PrototypeAmber', level: 90, refinement: 5 }, artifacts: { sets: { SilkenMoonsSerenade: 4 }, sands: 'enerRech_', goblet: 'hp_', circlet: 'critRate_', liquid: { critRate_: 8, critDMG_: 8, hp_: 4 } } }
+  const sucrose: MemberInput = { key: 'Sucrose', level: 90, constellation: 0, talents: T, weapon: { key: 'SacrificialFragments', level: 90, refinement: 3 }, artifacts: { sets: { ViridescentVenerer: 4 }, sands: 'eleMas', goblet: 'eleMas', circlet: 'eleMas', liquid: { eleMas: 8, enerRech_: 6, critRate_: 6 } } }
+  const fischl: MemberInput = { key: 'Fischl', level: 90, constellation: 6, talents: T, weapon: { key: 'TheStringless', level: 90, refinement: 5 }, artifacts: { sets: { GoldenTroupe: 4 }, sands: 'atk_', goblet: 'electro_dmg_', circlet: 'critRate_', liquid: { critRate_: 8, critDMG_: 8, atk_: 4 } } }
+  const xingqiu: MemberInput = { key: 'Xingqiu', level: 90, constellation: 6, talents: T, weapon: { key: 'SacrificialSword', level: 90, refinement: 5 }, artifacts: { sets: { NoblesseOblige: 4 }, sands: 'atk_', goblet: 'hydro_dmg_', circlet: 'critRate_', liquid: { critRate_: 8, critDMG_: 8, atk_: 4 } } }
+  const combo = 'flins skill, skill, attack, burst, attack:4, attack:5, skill, burst, attack;'
+  return [
+    { name: 'Ascendant Gleam', others: [ineffa, columbina, sucrose], script: `ineffa skill, burst; columbina burst, skill; sucrose burst, attack; ${combo} sucrose attack, skill;` },
+    { name: 'Nascent Gleam', others: [fischl, xingqiu, sucrose], script: `fischl skill; xingqiu skill, burst; sucrose skill, attack; ${combo}` },
+    { name: 'alone', others: [], script: 'flins skill, burst, attack:3, attack:3, attack:3;' },
+  ]
+})()
+const SETS: Record<string, number>[] = [{ NightOfTheSkysUnveiling: 4 }, { AubadeOfMorningstarAndMoon: 4 }, { GildedDreams: 4 }, { GladiatorsFinale: 2, ShimenawasReminiscence: 2 }, {}]
+describe.skipIf(!have)('artifact sets on Flins: what each adds, against gcsim', () => {
+  for (const c of SET_CASES) {
+    it(`${c.name}: within 0.3% of gcsim's difference, optimizer equal to the calculator`, async () => {
+      await load()
+      const g = globalThis as unknown as G
+      const flins = (sets: Record<string, number>): MemberInput => ({ key: 'Flins', level: 90, constellation: 0, talents: { auto: 10, skill: 10, burst: 10 }, weapon: { key: 'BloodsoakedRuins', level: 90, refinement: 1 }, artifacts: { sets, sands: 'atk_', goblet: 'atk_', circlet: 'critDMG_', liquid: { critRate_: 10, critDMG_: 6, atk_: 4 } } })
+      const teamOf = (sets: Record<string, number>): TeamCtx => ({ members: [flins(sets), ...c.others], active: 0, conds: {}, enemy: { level: 100, res: 0.1 } })
+      const run = (t: TeamCtx) => { const r = JSON.parse(g.sample!(gcsimConfig(t, c.script, { duration: 40 }).replace('swap_delay=12', 'swap_delay=12 ignore_burst_energy=true'), '1')); expect(r.error).toBeUndefined(); return r }
+      const base = teamOf(SETS[0])
+      const fx = fixtureFromLogs(run(base))
+      const sp = specFor(base), gear = gearTimed(base), chars = charTimed(base)
+      const rot = rotationFromGcsim({ fixture: fx, team: () => base, conds: {}, script: '', ...sp, timed: (q) => ({ ...sp.timed!(q), ...gear(q), ...chars(q) }) }).rotation
+      const sc = new SetScenario(base, rot, 0, SETS.flatMap((s) => Object.keys(s)), { condsFor: condsForSets({ team: base, rotation: rot, member: 0 }) })
+      const rows = SETS.map((sets) => {
+        const t = teamOf(sets), f = fixtureFromLogs(run(t))
+        const eng = simulate(t, rot).total
+        return { sets, eng, opt: sc.exact(sets, vectorOf(currentReal(t, 0), sc.keys)), gc: f.hits.reduce((a, h) => a + h.avg, 0) + f.trans.reduce((a, h) => a + h.avg, 0) }
+      })
+      const none = rows[rows.length - 1]
+      for (const r of rows) {
+        expect(Math.abs(r.opt / r.eng - 1), `${JSON.stringify(r.sets)} optimizer vs calculator`).toBeLessThan(1e-9)
+        expect(Math.abs(r.eng / none.eng - r.gc / none.gc), `${JSON.stringify(r.sets)}: engine +${((r.eng / none.eng - 1) * 100).toFixed(2)}%, gcsim +${((r.gc / none.gc - 1) * 100).toFixed(2)}%`).toBeLessThan(0.003)
+      }
+    }, 120000)
+  }
+})

@@ -73,6 +73,8 @@ export const SET_PASSIVES: Record<string, { 2?: Buff[]; 4?: Buff[] }> = {
     4: [
       {
         id: 'nsu4', label: t('Gleaming Moon: Intent (CRIT Rate)', 'Сияющая луна: намерение (шанс крита)'), target: 'self',
+        // (on a rotation its uptime comes from the rotation's Lunar reactions while the holder is on the field:
+        // engine/rotation.ts timedSets; the toggle stays for single hits and the player's own choice)
         cond: { id: 'nsuIntent', label: t('On field after a Lunar reaction (4s)', 'На поле после лунной реакции (4 с)'), kind: 'toggle', default: true },
         value: (c) => ({ critRate_: c.tally.moonsign >= 2 ? 0.3 : 0.15 }),
       },
@@ -97,8 +99,10 @@ export const SET_PASSIVES: Record<string, { 2?: Buff[]; 4?: Buff[] }> = {
     2: [{ id: 'aubade2', label: t('2pc: EM +80', '2 шт.: МС +80'), target: 'self', value: () => ({ eleMas: 80 }) }],
     4: [{
       id: 'aubade4', label: t('Off-field Lunar Reaction DMG', 'Урон лунных реакций вне поля'), target: 'self',
-      cond: { id: 'aubadeOffField', label: t('Off-field (not active for 3s)', 'Вне поля'), kind: 'toggle', default: true },
-      value: (c) => (c.team.active === c.owner ? {} : allLunar('_dmg_', 0.2 + (c.tally.moonsign >= 2 ? 0.4 : 0))),
+      cond: { id: 'aubadeOffField', label: t('Off-field (and first 3s on field)', 'Вне поля (и первые 3 с на поле)'), kind: 'toggle', default: true },
+      // (on the field the bonus stays for the first 3s, "This effect will disappear after the equipping character is
+      // active for 3s": a rotation marks those moments as aubadeGrace, engine/rotation.ts timedSets)
+      value: (c) => (c.team.active === c.owner && !c.cond('aubadeGrace') ? {} : allLunar('_dmg_', 0.2 + (c.tally.moonsign >= 2 ? 0.4 : 0))),
     }],
   },
 }

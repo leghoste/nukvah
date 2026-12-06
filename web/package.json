@@ -1,7 +1,7 @@
 {
   "name": "nukvah",
   "private": true,
-  "version": "0.14.6",
+  "version": "0.14.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
