@@ -85,6 +85,13 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
+      // (Max, 6 Dec 2026: Share gives a choice between the team's picture and its link)
+      at: ['.share-btn'],
+      title: { en: 'Share', ru: 'Поделиться' },
+      text: { en: 'A link to this team, or a picture: damage, builds, damage chart, rotation and a QR code that opens the team here.', ru: 'Ссылка на этот отряд или картинка: урон, сборки, график урона, ротация и QR-код, который открывает отряд здесь.' },
+      go: { label: { en: 'Share', ru: 'Поделиться' }, click: '.share-btn' },
+    },
+    {
       at: ['.main-nav'],
       title: { en: 'Sections', ru: 'Разделы' },
       text: { en: 'Alchemy: one hit in detail. Allogenes: characters and gear from an account. Atlas: everything in the game.', ru: 'Алхимия — один удар во всех деталях. Аллогены — персонажи и снаряжение с аккаунта. Атлас — всё из игры.' },
