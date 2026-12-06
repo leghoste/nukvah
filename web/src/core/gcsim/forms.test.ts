@@ -51,6 +51,12 @@ describe('forms of moves', () => {
     // characters added to the site's gcsim in 0.14.7
     expect(shorts(seq(0, 'charge', 'skill', 'charge', 'charge', 'charge', 'charge'), ['Nefer'])).toEqual([undefined, undefined, 'CA: Phantasm Performance', 'CA: Phantasm Performance', 'CA: Phantasm Performance', undefined])
     expect(shorts(seq(0, 'burst', 'skill', 'burst'), ['Vodyanitsa'])).toEqual([undefined, undefined, 'Q (Song of Ages Past)'])
+    // characters added in 0.14.9 and 0.14.10 (their gcsim patches)
+    expect(shorts(seq(0, 'skill', 'skill', 'skill', 'attack', 'charge', 'attack', 'charge', 'skill', 'skill', 'skill'), ['Vesna'])).toEqual([undefined, 'E: Windborne Lv1', 'E: Windborne Lv2', undefined, undefined, undefined, undefined, 'E: Windborne Lv3', 'E: Windborne Lv3', 'E: Windborne Lv3'])
+    expect(shorts(seq(0, 'skill', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack:3', 'skill'), ['Lohen'])).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'E: Etched Into Bone and Soul'])
+    expect(shorts(seq(0, 'skill', 'skill', 'skill', 'skill', 'burst', 'skill'), ['Linnea'])).toEqual([undefined, 'E: press 2', 'E: press 3', 'E: Million Ton Crush', undefined, undefined])
+    expect(expandForm([], ['Linnea'], [0], 0, 'skill#crush')).toEqual(['skill', 'skill', 'skill', 'skill'])
+    expect(shorts(seq(0, 'skill', 'attack', 'skill', 'attack:2', 'skill'), ['Kachina'])).toEqual(['E: Twirly alone', undefined, 'E: riding', 'N2 riding', 'E: dismount'])
   })
   it('bows: the Charged Attack by charge level, with each character’s own shots', () => {
     expect(bowForm('Fischl', 'aim')?.name?.en).toBe('Fully-Charged Aimed Shot')

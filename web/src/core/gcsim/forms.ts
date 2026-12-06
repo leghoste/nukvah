@@ -75,6 +75,13 @@ const F = {
   tighnariWreath: f('Wreath Arrow', 'стрела-венец', 'Wreath Arrow', 'Стрела-венец'),
   neferPhantasm: f('CA: Phantasm Performance', 'заряж.: Игра химер', 'Phantasm Performance (Charged Attack in Shadow Dance, with Verdant Dew)', 'Игра химер (заряженная атака в Танце теней, при запасе росы)'),
   vodyanitsaSongQ: f('Q (Song of Ages Past)', 'Q (Песнь былых веков)', 'Koda: Sink With Thee in Song of Ages Past (more DMG)', 'Кода: Вместе в пучину в Песни былых веков (больше урона)'),
+  vesnaSword: (lv: number) => f(`E: Windborne Lv${lv}`, `E: Меч ветров ${lv} ур.`, `Windborne Sword Lv. ${lv} (a Sword Essence)`, `Меч реющих ветров ${lv} ур. (1 Сущность клинка)`),
+  lohenEtch: f('E: Etched Into Bone and Soul', 'E: Врезано в кость', 'Etched Into Bone and Soul (at 100 Joy in Masterstroke)', 'Врезано в кость и сердце (при 100 радости в Мастерском ходе)'),
+  linneaCrush: f('E: Million Ton Crush', 'E: Мегатонный молот', 'Lumi Million Ton Crush (the fourth press in a row)', 'Мегатонный молот Луми (четвёртое нажатие подряд)'),
+  linneaRecast: (n: number) => f(`E: press ${n}`, `E: нажатие ${n}`, 'Pressed again within 0.6 s: the fourth press in a row is Lumi’s Million Ton Crush', 'Повторное нажатие в пределах 0,6 с: четвёртое подряд даёт Мегатонный молот Луми'),
+  kachinaAlone: f('E: Twirly alone', 'E: Турбовихрь сам', 'Turbo Twirly on its own (Independent)', 'Турбовихрь отдельно'),
+  kachinaRide: f('E: riding', 'E: верхом', 'Kachina rides Turbo Twirly (Mounted)', 'Качина верхом на Турбовихре'),
+  kachinaOff: f('E: dismount', 'E: спешиться', 'Off Turbo Twirly: it goes on alone', 'Слезть с Турбовихря: он продолжает сам'),
   yelanBarb: f('Breakthrough Barb', 'прорывная стрела', 'Breakthrough Barb', 'Прорывная стрела'),
   chascaFire: f('Multitarget Fire', 'огонь по целям', 'Multitarget Fire', 'Огонь по множеству целей'),
 }
@@ -99,7 +106,6 @@ const RULES: Record<string, Rule> = {
   Odette: recastRule(1, 'skillRecastFrames'),
   Dehya: recastRule(1, 'skillRecastFrames'),
   Chiori: recastRule(1),
-  Vesna: recastRule(Infinity),
   HuTao: stateRule('skill', { attack: 'ppAttackFrames', charge: 'ppChargeFrames' }),
   Mavuika: stateRule('burst', { attack: 'bikeAttackFrames', charge: 'bikeChargeFrames', chargeFinal: 'bikeChargeFinalFrames' }),
   Clorinde: stateRule('skill', { attack: 'skillAttackFrames', burst: 'burstSkillStateFrames', skill: 'skillDashFrames' }),
@@ -242,6 +248,78 @@ const RULES: Record<string, Rule> = {
       if (isBurst(a) && s.song) return F.vodyanitsaSongQ
       return undefined
     },
+  },
+  // Armed for Action after The Art of Victory (2 Sword Essence): each Skill then is a Windborne Sword, Lv1, Lv2,
+  // then Lv3 (three times, C1 four; the first Lv3 at C1 free), each for an Essence; Wind Pinions from her attacks while
+  // Armed (N3, N6, Charged Attacks and plunges 2, other hits 1; 6 make an Essence), the Burst +1 Essence
+  // (gcsim patch tools/gcsim-patches/0006-vesna.patch)
+  Vesna: {
+    init: () => ({ armed: false, ess: 0, pin: 0, uses: 0, lv3: 0, free: false, hit: 0 }),
+    step: (s, a, cons) => {
+      const b = a.replace(/[:[].*$/, '')
+      const gain = (n: number) => { if (!s.armed) return; s.pin = +s.pin + n; while (+s.pin >= 6) { s.pin = +s.pin - 6; s.ess = +s.ess + 1 } }
+      if (b !== 'attack') s.hit = 0
+      if (isSkill(a)) {
+        if (!s.armed) { s.armed = true; s.ess = 2; s.pin = 0; s.uses = 0; s.lv3 = 0; s.free = cons >= 1; return undefined }
+        const lv = Math.min(3, +s.uses + 1)
+        if (lv === 3 && s.free) s.free = false; else s.ess = +s.ess - 1
+        s.uses = +s.uses + 1
+        if (lv === 3) { s.lv3 = +s.lv3 + 1; if (+s.lv3 >= (cons >= 1 ? 4 : 3)) s.armed = false }
+        return w(F.vesnaSword(lv), { cd: null })
+      }
+      if (b === 'attack') {
+        const n = Math.max(1, +(a.match(/^attack:(\d+)/)?.[1] ?? 1))
+        for (let k = 0; k < n; k++) { const h = +s.hit % 6; gain(h === 2 || h === 5 ? 2 : 1); s.hit = h + 1 }
+        return undefined
+      }
+      if (b === 'charge' || b === 'high_plunge' || b === 'low_plunge') { gain(2); return undefined }
+      if (isBurst(a) && s.armed) s.ess = +s.ess + 1
+      return undefined
+    },
+  },
+  // Masterstroke after Unforeseen Strike: her Normal and Charged Attacks bring Joy (100 after six hits); a Skill at 100
+  // Joy is Etched Into Bone and Soul, three per Masterstroke (C6 four), no cooldown (gcsim patch 0007-lohen.patch)
+  Lohen: {
+    init: () => ({ master: false, joy: 0, etches: 0 }),
+    step: (s, a, cons) => {
+      const b = a.replace(/[:[].*$/, '')
+      if (isSkill(a)) {
+        if (s.master && +s.joy >= 6 && +s.etches < (cons >= 6 ? 4 : 3)) { s.joy = 0; s.etches = +s.etches + 1; return w(F.lohenEtch, { cd: null }) }
+        s.master = true; s.joy = 0; s.etches = 0
+        return undefined
+      }
+      if (s.master && (b === 'attack' || b === 'charge')) s.joy = +s.joy + (b === 'attack' ? Math.max(1, +(a.match(/^attack:(\d+)/)?.[1] ?? 1)) : 1)
+      return undefined
+    },
+  },
+  // the Skill pressed again within 0.6 s three times: the fourth press is Lumi's Million Ton Crush (one press alone
+  // keeps Lumi's Super Power Form); presses after the first have no cooldown (gcsim linnea/skill.go)
+  Linnea: {
+    init: () => ({ presses: 0 }),
+    step: (s, a) => {
+      if (!isSkill(a)) { s.presses = 0; return undefined }
+      s.presses = +s.presses + 1
+      if (+s.presses === 4) { s.presses = 0; return w(F.linneaCrush, { cd: null }) }
+      return +s.presses > 1 ? w(F.linneaRecast(+s.presses), { cd: null }) : undefined
+    },
+    out: (s) => { s.presses = 0 },
+    options: [{ id: 'skill#crush', label: { en: 'E: Million Ton Crush (four presses)', ru: 'E: Мегатонный молот (четыре нажатия)' }, add: (s) => Array(4 - +s.presses).fill('skill') }],
+  },
+  // Turbo Twirly: a tap sends it alone, a hold rides it; a Skill while it is out gets on or off it (a hold: on), no
+  // cooldown; her Normal Attacks while riding are its attacks (gcsim patch 0003-kachina.patch)
+  Kachina: {
+    init: () => ({ out: false, riding: false }),
+    step: (s, a) => {
+      const hold = isHold(a)
+      if (isSkill(a)) {
+        if (!s.out) { s.out = true; s.riding = hold; return hold ? F.kachinaRide : F.kachinaAlone }
+        s.riding = hold ? true : !s.riding
+        return w(s.riding ? F.kachinaRide : F.kachinaOff, { cd: null })
+      }
+      if (isAttack(a) && s.riding) { const n = a.match(/^attack:(\d+)/)?.[1] ?? '1'; return { short: { en: `N${n} riding`, ru: `N${n} верхом` }, name: { en: 'Turbo Twirly’s attacks (Mounted)', ru: 'Атаки Турбовихря с наездницей' } } }
+      return undefined
+    },
+    out: (s) => { s.riding = false },
   },
   // Breakthrough: ready at the start, the next fully charged shot is a Breakthrough Barb (the Skill's hits renew it by
   // a 34% chance each in gcsim yelan/skill.go: not followed here)
