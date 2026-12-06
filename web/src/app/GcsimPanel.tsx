@@ -145,8 +145,9 @@ export function GcsimPanel({ ctx, conds, lang, eleColor, presetScript, timeline,
       try { const m = (passWindow(s) ? measuredFrom(parsed.actions, acts, nextPassStart(s, parsed.endFrame) - parsed.startFrame) : undefined) ?? measuredFrom(parseRun(single, ctx.members.length, 40).actions, acts); setMeasured(m ? { text, m } : null) } catch { setMeasured(null) }
       setMine(engine?.mine ?? null)
       if (engine) {
-        // a team without a preset shows this run as its rotation (totals, breakdowns, chart and timeline)
-        if (!timeline || (ctx.enemy.count ?? 1) > 1) onRotation?.(engine.rotation, engine.windows)
+        // a team without a preset, or with its own list, shows this run as its rotation (totals, breakdowns, chart and timeline)
+        // (a preset's team too once its list or script is the player's own: the page then shows that rotation)
+        if (!timeline || actions !== undefined || script !== undefined || (ctx.enemy.count ?? 1) > 1) onRotation?.(engine.rotation, engine.windows)
         onAverages?.(rotationAverages(engine.rotation))
       }
       await nextPaint()
