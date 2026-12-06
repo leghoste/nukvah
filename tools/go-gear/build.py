@@ -43,7 +43,17 @@ def text(t):
     if en is None:
         return None
     ru = tr(t, 'ru')
-    return {'en': en, 'ru': ru if ru and ru != en else RU.get(en, en)}
+    return {'en': tidy(en), 'ru': tidy(RU_FIX.get(en) or (ru if ru and ru != en else RU.get(en, en)))}
+
+def tidy(s):
+    """GO's texts with doubled spaces, a trailing comma (\"…с Гидро реакцией,\") or a small first letter"""
+    s = re.sub(r'\s+', ' ', s).strip().rstrip(',;').strip()
+    return s[:1].upper() + s[1:]
+
+# GO's Russian that says something else than the English ("После воздействия с Гидро реакцией" for a Hydro Swirl)
+RU_FIX = {'After triggering an Elemental Reaction': 'После элементальной реакции',
+          **{f'After triggering {a} {e} Swirl reaction': f'После Рассеивания {r}'
+             for a, e, r in (('a', 'Hydro', 'Гидро'), ('a', 'Pyro', 'Пиро'), ('a', 'Cryo', 'Крио'), ('an', 'Electro', 'Электро'))}}
 
 def strip(n):
     """keep what evaluation needs: operation, operands, path, value, list, table, accu"""
@@ -123,7 +133,7 @@ def timing(docs_):
 
 TRIGGERS = [
     ('swapOut', r'switching from this character'),
-    ('teamHit', r'party member|nearby party|teammate|\(4pc, 15s\)|nightsoul.s blessing: '),
+    ('teamHit', r'party member|nearby party|teammate|\(4pc, \d+s\)|nightsoul.s blessing: '),
     ('skillOrBurst', r'skill or (an )?ele(mental)?\.? burst|skill/burst'),
     ('burst', r'after using (an )?ele(mental)?\.? burst|after (casting|unleashing) (an )?elemental burst'),
     ('skill', r'after using (an )?ele(mental)?\.? skill'),
@@ -131,6 +141,10 @@ TRIGGERS = [
     ('enemy', r'enemy|opponent'),
     ('hit', r'after (hitting|dealing|an? .*hits?|.*attacks? hit)|hit an opponent|triggering|triggers'),
 ]
+
+# names GO gives badly: a picker label that reads as nothing on its own, a broken Russian translation
+NAMES = {'BlizzardStrayer.state': {'en': 'Enemy affected by Cryo or Frozen', 'ru': 'Враг под Крио или заморожен'},
+         'ThunderingPulse.RuleByThunder': {'en': 'Thunder Emblem stacks', 'ru': 'Стаки Громовой эмблемы'}}
 
 # timings GO's sheet does not show (game text)
 FIXED = {'AThousandBlazingSuns.passive': {'extend': 2, 'extendMax': 6},   # Flamestrider hits extend it by 2s, 6s at most
@@ -189,7 +203,7 @@ def conds(kind, key, v):
         if name is None and 'id:' + cid in RU:
             name = {'en': RU['id:' + cid][0], 'ru': RU['id:' + cid][1]}
         out.append({'id': cid, 'states': states, 'labels': labels if any(labels) else None,
-                    'name': name or {'en': cid, 'ru': cid}, 'team': any(d.get('teamBuff') for d in docs_),
+                    'name': NAMES.get(f'{key}.{cid}') or name or {'en': cid, 'ru': cid}, 'team': any(d.get('teamBuff') for d in docs_),
                     'trigger': trigger(name, states), **timing(docs_), **FIXED.get(f'{key}.{cid}', {})})
     return out
 

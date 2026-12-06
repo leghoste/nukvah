@@ -81,7 +81,7 @@ export const Wriothesley: Kit = extendGeneric(data, {
       value: (c) => (radianceScOn(c) ? { stellarconduct_dmg_: scalar(sp, 'lockedPassive', 3) } : {}) },
     { id: 'c1Luster', label: t('C1 (Radiance): next N5 Stellar-Conduct +50% after Luster', 'C1 (Сияние): следующая N5 Звёздный проводник +50% после Сияния: Морозного кулака в прыжке'), target: 'self', minConst: 1,
       cond: { id: 'c1Luster', label: t('Luster hit in the last 5s', 'Сияние попало за последние 5 с'), kind: 'toggle', default: true }, value: () => ({}) },
-    { id: 'c15Hit', label: t('C1 (Radiance): Luster +50% after an enhanced N5', 'C1 (Сияние): Сияние: Морозный кулак в прыжке +50% после усиленной N5'), target: 'self', minConst: 1,
+    { id: 'c15Hit', label: t('C1 (Radiance): Luster +50% after an enhanced N5', 'C1 (Сияние): Морозный кулак в прыжке +50% после усиленной N5'), target: 'self', minConst: 1,
       cond: { id: 'c15Hit', label: t('Enhanced N5 hit in the last 5s', 'Усиленная N5 попала за последние 5 с'), kind: 'toggle', default: true }, value: () => ({}) },
     { id: 'skill', label: t('Icefang Rush: Enhanced Repelling Fist', 'Рывок ледяного клыка: усиленный кулак'), target: 'self',
       cond: { id: 'skillActive', label: t('In Icefang Rush', 'В рывке ледяного клыка'), kind: 'toggle', default: true }, value: () => ({}) },

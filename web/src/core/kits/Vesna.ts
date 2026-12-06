@@ -37,7 +37,7 @@ export const Vesna: Kit = extendGeneric(data, {
     ...blade('burstSpirit', 'Burst: Spirit Blade', 'Взрыв: клинок духа', 'burst', B[0], B[1]),
   ],
   buffs: [
-    { id: 'radiance', label: t('Radiance: Stellar Swirl', 'Сияние - Звёздное рассеивание'), target: 'self',
+    { id: 'radiance', label: t('Radiance: Stellar Swirl', 'Сияние: Звёздное рассеивание'), target: 'self',
       cond: { id: 'a0StellarRadiance', label: t('After a Stellar Swirl (8s)', 'После Звёздного рассеивания (8 с)'), kind: 'toggle', default: true }, value: () => ({}) },
     { id: 'armed', label: t('Armed for Action: Anemo infusion', 'Боевая готовность: анемо наделение'), target: 'self',
       cond: { id: 'skillArmed', label: t('Armed for Action', 'Боевая готовность'), kind: 'toggle', default: true },

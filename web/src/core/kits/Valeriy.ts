@@ -35,9 +35,9 @@ export const Valeriy: Kit = extendGeneric(data, {
         const lv = talentLevelOf(c.member(c.owner), boosts, 'auto')
         return radiance(c) ? { stellarconduct_dmgInc: at(A[7], lv) * vAtk(c) } : { electro_dmgInc: at(A[6], lv) * vAtk(c) }
       } },
-    { id: 'a0', label: t('Radiance: Stellar-Conduct (in a Polestar Field)', 'Сияние - Звёздный проводник (в Пределе путеводной звезды)'), target: 'self',
+    { id: 'a0', label: t('Radiance: Stellar-Conduct (in a Polestar Field)', 'Сияние: Звёздный проводник (в Пределе путеводной звезды)'), target: 'self',
       cond: { id: 'a0StellarRadianceSc', label: t('In a Polestar Field', 'В Пределе путеводной звезды'), kind: 'toggle', default: true }, value: () => ({}) },
-    { id: 'a4', label: t('A4: Momentum: on-field character Electro (Radiance: Stellar-Conduct) DMG + % of ATK', 'A4: напор: электро (Сияние - Звёздный проводник) урон активного + % атаки'), target: 'active', minAsc: 4,
+    { id: 'a4', label: t('A4: Momentum: on-field character Electro (Radiance: Stellar-Conduct) DMG + % of ATK', 'A4: напор: электро (Сияние: Звёздный проводник) урон активного + % атаки'), target: 'active', minAsc: 4,
       cond: { id: 'a4Momentum', label: t('Momentum', 'Напор'), kind: 'stacks', max: 130, maxFor: momentumCap.maxFor, defaultFor: momentumCap.maxFor },
       value: (c) => {
         if (ascOf(c.member(c.owner)) < 4 || !directive(c)) return {}

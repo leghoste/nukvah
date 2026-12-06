@@ -15,6 +15,7 @@ import { gcsimSample } from '../core/gcsim/runner'
 import { parseRun } from '../core/gcsim/parse'
 import { GCSIM_LACKS, gcsimConfig } from '../core/gcsim/config'
 import type { TeamState } from './state'
+import { tidyText, trackLabel } from './trackLabel'
 
 const REACTION_LABEL = {
   vaporize: { en: 'Vaporize', ru: 'пар' }, melt: { en: 'Melt', ru: 'таяние' },
@@ -274,6 +275,8 @@ export interface CondRow {
   owner: number
   def: CondDef
   label: string
+  /** the name on the rotation timeline: the buff, and the condition only where it adds something (app/trackLabel.ts) */
+  track?: string
   /** set per event by the rotation preset, so the toggle has no effect there */
   byRotation: boolean
   /** default value for this team */
@@ -295,7 +298,11 @@ export function condRows(t: TeamState, lang: Lang, rotation?: Rotation): CondRow
       seen.add(key)
       const def = cappedCond(c, ctx, owner)
       if (!condPickable(def)) continue
-      out.push({ key, owner: key.startsWith('team.') ? -1 : owner, def, label: c === buff.cond ? `${buff.label[lang]}: ${c.label[lang]}` : c.label[lang], byRotation: rotKeys.has(key), dflt: (defaultsOf(t)[key] as number | boolean | undefined) ?? defaultOf(c, ctx, owner) })
+      const label = c === buff.cond ? `${buff.label[lang]}: ${c.label[lang]}` : c.label[lang]
+      // the timeline's name: gear conditions carry the item's name in front of their own words
+      const head = `${buff.label[lang]}: `
+      const track = c === buff.cond ? trackLabel(buff.label[lang], c.label[lang]) : label.startsWith(head) ? trackLabel(buff.label[lang], label.slice(head.length)) : tidyText(label)
+      out.push({ key, owner: key.startsWith('team.') ? -1 : owner, def, label, track, byRotation: rotKeys.has(key), dflt: (defaultsOf(t)[key] as number | boolean | undefined) ?? defaultOf(c, ctx, owner) })
     }
   }
   return out

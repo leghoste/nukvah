@@ -17,6 +17,7 @@ import { parseScript } from '../core/presets/edit'
 import { getCharacter } from '../core/engine/registry'
 import { fmtInt } from './i18n'
 import { RotationTimeline } from './RotationTimeline'
+import type { CondRow } from './calc'
 import { useNarrow } from './narrow'
 import { statusName } from '../core/gcsim/names'
 import { fixtureFromLogs, windowFixture } from '../core/gcsim/fixture'
@@ -33,8 +34,10 @@ import type { Conds } from '../core/engine/types'
 // the action list's editor (picker, timings, pauses) lives in RotationEditor; gcsimAllows stays importable from here
 export { gcsimAllows } from './RotationEditor'
 
-export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRotation, actions, script, onActions, onScript, onAverages, onRotation, onText, onProgress }: {
+export function GcsimPanel({ ctx, conds, lang, eleColor, presetScript, timeline, ownRotation, actions, script, onActions, onScript, onAverages, onRotation, onText, onProgress }: {
   ctx: TeamCtx
+  /** the team's condition rows (app/calc.ts condRows): the names of the timeline's buff rows */
+  conds?: CondRow[]
   /** the run's progress for the rest of the page (null when no run is going) */
   onProgress?: (p: SimProgress | null) => void
   lang: Lang
@@ -219,7 +222,7 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
               ))}
             </ul>
           )}
-          {!narrow && <RotationTimeline team={{ ...ctx, active: run.rotation.active }} rotation={run.rotation} sim={run.sim} conds={[]} lang={lang} eleColor={eleColor} windows={run.windows} labelFor={labelFor}
+          {!narrow && <RotationTimeline team={{ ...ctx, active: run.rotation.active }} rotation={run.rotation} sim={run.sim} conds={conds ?? []} lang={lang} eleColor={eleColor} windows={run.windows} labelFor={labelFor}
             {...(script === undefined ? { actions: run.actions, acts, onActs: edit } : {})} />}
         </div>
       )}

@@ -139,13 +139,13 @@ export const TravelerPyro: Kit = extendGeneric(pyroData, {
   infusion: { element: 'pyro', when: pyroC6 },
   buffs: [
     ...shared(pyroData.skillParam as unknown as SkillParam),
-    { id: 'c1', label: t('C1: on-field DMG +6% (+9% in Nightsoul)', 'C1: урон активного +6% (+9% в Ночной душе)'), target: 'active', minConst: 1,
+    { id: 'c1', label: t('C1: on-field DMG +6% (+9% in Nightsoul)', 'C1: урон активного +6% (+9% в Благословении Ночного духа)'), target: 'active', minConst: 1,
       cond: { id: 'c1SkillActive', label: t('Skill active', 'Навык активен'), kind: 'toggle', default: true },
       // (the extra 9% is for an active character who is in Nightsoul's Blessing: the Traveler with the Skill up, or
       // another member in that state of their own)
       // (a rotation gives what gcsim had on the hit, c1Amount: it reads who is on the field as the hit lands)
       value: (c) => ({ dmg_: typeof c.cond('c1Amount') === 'number' ? c.cond('c1Amount') as number : 0.06 + (c.target === c.owner || num(c.cond('c1Ns')) ? 0.09 : 0) }) },
-    { id: 'c1ns', label: t('C1: active character in Nightsoul’s Blessing', 'C1: активный персонаж в благословении Ночной души'), target: 'self', minConst: 1,
+    { id: 'c1ns', label: t('C1: active character in Nightsoul’s Blessing', 'C1: активный персонаж в Благословении Ночного духа'), target: 'self', minConst: 1,
       cond: { id: 'c1Ns', label: t('Another active character in Nightsoul’s Blessing', 'Другой активный персонаж в благословении'), kind: 'toggle', default: false }, value: () => ({}) },
     { id: 'c4', label: t('C4: Pyro DMG +20% after the Burst', 'C4: пиро урон +20% после взрыва'), target: 'self', minConst: 4,
       cond: { id: 'c4AfterBurst', label: t('After the Burst (9s)', 'После взрыва (9 с)'), kind: 'toggle', default: true }, value: () => ({ pyro_dmg_: 0.2 }) },
