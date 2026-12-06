@@ -1,0 +1,51 @@
+/* One character's builds side by side (app/BuildCompare.tsx): in the character's card and in the «Сравнить» window */
+.cmp { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cmp-scene { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.cmp-scene > span { font-weight: 600; color: var(--ink-2); }
+.cmp-scene select { flex: 1 1 auto; min-width: 0; max-width: 360px; font-size: 13.5px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--parch); color: var(--ink); }
+.cmp-wait { margin: 0; font-size: 13px; color: var(--ink-3); }
+.cmp-err { margin: 0; padding: 10px 12px; border-radius: 9px; background: var(--parch-hi); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--bad); font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+.cmp-cols, .cmp-list li { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) minmax(60px, 140px) 52px 64px; align-items: center; gap: 10px; }
+.cmp-cols { padding: 0 10px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.cmp-cols span:nth-child(1) { grid-column: 1 / 4; }
+.cmp-cols span:nth-child(2) { grid-column: 4 / 6; text-align: right; }
+.cmp-cols span:nth-child(3) { text-align: right; }
+.cmp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cmp-list li { padding: 7px 10px; border-radius: 9px; background: var(--parch-hi); border: 1px solid var(--line); min-width: 0; }
+.cmp-list li.on { border-color: var(--gold-deep); box-shadow: inset 0 0 0 1px var(--gold-deep); background: #fbf7ee; }
+.cmp-rank { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--parch-2); font-weight: 700; font-size: 12px; }
+.cmp-list li.best .cmp-rank { background: var(--slate); color: var(--gold-hi); }
+.cmp-gear { display: flex; align-items: center; gap: 1px; }
+.cmp-gear .tile { margin-right: 4px; }
+.cmp-hole { width: 26px; height: 26px; border-radius: 6px; border: 1px dashed var(--line); }
+.cmp-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cmp-name b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-name small { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-badge { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: rgba(44, 34, 66, .12); color: var(--ink-2); vertical-align: 1px; }
+.cmp-bar { height: 8px; border-radius: 4px; background: var(--parch-2); overflow: hidden; }
+.cmp-bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
+.cmp-list li.best .cmp-bar span { background: linear-gradient(90deg, #4f8a3a, #7cbf5a); }
+.cmp-pct { text-align: right; font-weight: 700; font-size: 13.5px; }
+.cmp-val { text-align: right; font-size: 12.5px; color: var(--ink-2); }
+
+/* the window */
+div.import-dialog > .import-box.cmp-box { width: min(860px, 96vw); max-height: min(86vh, 860px); padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; background: var(--parch); }
+.cmp-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background-size: cover; background-position: 100% 40%; color: #fff; }
+.import-box.cmp-box .cmp-head h2 { margin: 0; flex: 1; min-width: 0; font-family: var(--display); font-size: 20px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-head .x { color: #fff; }
+.cmp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 16px; }
+
+/* phones: the bar goes, the name takes the row */
+@media (max-width: 760px) {
+  .cmp-cols { display: none; }
+  .cmp-list li { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: 'r n p' 'r g v'; row-gap: 4px; }
+  .cmp-rank { grid-area: r; }
+  .cmp-name { grid-area: n; }
+  .cmp-gear { grid-area: g; }
+  .cmp-pct { grid-area: p; }
+  .cmp-val { grid-area: v; }
+  .cmp-bar { display: none; }
+  .cmp-scene { flex-wrap: wrap; }
+  .cmp-scene select { max-width: none; height: auto; font-size: 15px; line-height: 1.3; padding: 8px 10px; }
+}

@@ -160,6 +160,13 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
       text: { en: 'Characters, weapons and artifacts as in the game; builds and teams go to the calculator.', ru: 'Персонажи, оружие и артефакты как в игре; сборки и отряды уходят в калькулятор.' },
     },
     {
+      // (on the Builds tab, when a character has two builds or more)
+      scope: '.build-list li:has(.lib-compare)', at: ['.lib-compare'],
+      title: { en: 'Builds compared', ru: 'Сравнение сборок' },
+      text: { en: 'All builds of one character by damage, in percent of the best.', ru: 'Все сборки одного персонажа по урону, в процентах от лучшей.' },
+      go: { label: { en: 'Compare', ru: 'Сравнить' }, click: '.build-list .lib-compare' },
+    },
+    {
       at: ['.lib-io .lib-transfer'], only: 'wide',
       title: { en: 'Another device', ru: 'Другое устройство' },
       text: { en: 'The whole library on another phone or PC by a short code, no file.', ru: 'Вся библиотека на другом телефоне или ПК по короткому коду, без файла.' },

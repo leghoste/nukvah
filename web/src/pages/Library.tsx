@@ -24,6 +24,7 @@ import { LibChars } from './LibChars'
 import { LibWeapons } from './LibWeapons'
 import { mergeTags, remapTags, tagsForFile } from '../app/artTags'
 import { LibEditor, type Editing } from './LibEditor'
+import { BuildCompareDialog } from '../app/BuildCompare'
 import { AkashaImport, AkashaPick } from '../app/AkashaImport'
 import { GoImport } from '../app/GoImport'
 import { readAkasha, type AkashaExport } from '../core/library/akasha'
@@ -52,6 +53,8 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
   const [fileError, setFileError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
+  // «Сравнить» on a build: its character's builds side by side
+  const [comparing, setComparing] = useState<Build | null>(null)
   const [akasha, setAkasha] = useState(false)
   const [goOpen, setGoOpen] = useState(false)
   const narrow = useNarrow()
@@ -220,6 +223,7 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
           if (fileRest) { await mergeRest(fileRest); setFileRest(null); setTransferState({ got: undefined }) } }} />}
       {transfer && <TransferDialog lang={lang} lib={lib} save={save} code={transfer.code} onClose={() => setTransfer(null)} onMerge={mergeTransfer} />}
 
+      {comparing && lib && <BuildCompareDialog lang={lang} lib={lib} charId={comparing.charId} focus={comparing.id} onClose={() => setComparing(null)} />}
       {editing && lib && <LibEditor lang={lang} lib={lib} editing={editing} onClose={() => setEditing(null)}
         onSave={async (next) => { setEditing(null); await save(next) }} onDelete={async (next) => { setEditing(null); await save(next) }} />}
       <Panel>
@@ -238,7 +242,7 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
         {lib && kind === 'artifacts' && <LibArts lang={lang} lib={lib} save={save} onEdit={(a) => setEditing({ kind: 'art', item: a })} onNew={() => setEditing({ kind: 'art' })}
           onOpenBuild={(b) => { setKind('builds'); setEditing({ kind: 'build', item: b }) }} />}
 
-        {lib && kind === 'builds' && <LibBuilds lang={lang} lib={lib} save={save} onEdit={(b) => setEditing({ kind: 'build', item: b })} onNew={() => setEditing({ kind: 'build' })} onCalc={toCalc} onFind={toFind} />}
+        {lib && kind === 'builds' && <LibBuilds lang={lang} lib={lib} save={save} onEdit={(b) => setEditing({ kind: 'build', item: b })} onNew={() => setEditing({ kind: 'build' })} onCalc={toCalc} onFind={toFind} onCompare={setComparing} />}
 
         {lib && kind === 'teams' && <LibTeams lang={lang} lib={lib} teams={savedTeams} />}
       </Panel>

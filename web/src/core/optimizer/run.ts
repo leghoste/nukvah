@@ -2,6 +2,8 @@
 // job. Their lists are merged as they report; the merged K-th value goes back to all, so each prunes with the best
 // any of them found. A new job or cancel() ends the workers (they are made again, not asked to stop).
 import type { Job, JobResult } from './job'
+import type { Rotation } from '../engine/rotation'
+import type { TeamCtx } from '../engine/types'
 import type { Build } from './search'
 import type { Out } from './worker'
 
@@ -67,6 +69,7 @@ export function runJob(job0: Job, onProgress: (p: RunProgress) => void, W = work
         heard = true
         const m = e.data
         if (m.type === 'error') { cancel(); reject(new Error(m.message)); return }
+        if (m.type === 'evals') return
         last[w] = m.r
         const snap = snapshot()
         if (snap.builds.length >= top) {
@@ -98,5 +101,43 @@ export function runJob(job0: Job, onProgress: (p: RunProgress) => void, W = work
     for (let w = 0; w < W; w++) start(w)
   })
   const cancel = () => { cancelled = true; for (const x of workers) x?.terminate() }
+  return { done, cancel }
+}
+
+/** whole teams' damage over one frozen rotation, the teams dealt out to workers (the whole-team search's exact check of
+ * its candidate combinations: simulate() as the calculator runs it). Results in the teams' order. */
+export function runEvals(teams: TeamCtx[], rotation: Rotation, W = workerCount()): { done: Promise<{ totals: number[]; by: number[][] }>; cancel: () => void } {
+  const n = Math.max(1, Math.min(W, teams.length))
+  const workers: Worker[] = []
+  let cancelled = false
+  const cancel = () => { cancelled = true; for (const x of workers) x?.terminate() }
+  const done = new Promise<{ totals: number[]; by: number[][] }>((resolve, reject) => {
+    if (!teams.length) { resolve({ totals: [], by: [] }); return }
+    const totals: number[] = new Array(teams.length), by: number[][] = new Array(teams.length)
+    let left = n
+    const tries: number[] = new Array(n).fill(0)
+    const start = (w: number) => {
+      const idx = teams.map((_, i) => i).filter((i) => i % n === w)
+      const wk = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+      workers[w] = wk
+      wk.onmessage = (e: MessageEvent<Out>) => {
+        if (cancelled) return
+        const m = e.data
+        if (m.type === 'error') { cancel(); reject(new Error(m.message)); return }
+        if (m.type !== 'evals') return
+        idx.forEach((i, k) => { totals[i] = m.totals[k]; by[i] = m.by[k] })
+        wk.terminate()
+        if (--left === 0) resolve({ totals, by })
+      }
+      wk.onerror = (e) => {
+        if (cancelled) return
+        if (tries[w] < 2) { tries[w]++; wk.terminate(); setTimeout(() => { if (!cancelled) start(w) }, 300 * tries[w]); return }
+        cancel()
+        reject(new Error(e.message || 'optimizer worker failed'))
+      }
+      wk.postMessage({ type: 'eval', teams: idx.map((i) => teams[i]), rotation })
+    }
+    for (let w = 0; w < n; w++) start(w)
+  })
   return { done, cancel }
 }

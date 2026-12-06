@@ -77,8 +77,14 @@ function wornInGame(lib: Library, charKey: string): Set<string> {
   return out
 }
 
-export function poolOf(members: MemberInput[], member: number, lib: Library, s: OptSettings): LibArt[] {
-  const exclude = new Set<string>()
+/** what else stays out of a search's pool: pieces by id, weapons by kind (weaponKind) */
+export interface PoolExtra { exclude?: Set<string>; noWeapons?: Set<string> }
+
+/** a weapon's kind as the whole-team search counts copies: key, refinement, level */
+export const weaponKind = (w: { key: string; refinement: number; level: number }) => `w:${w.key}|${w.refinement}|${w.level}`
+
+export function poolOf(members: MemberInput[], member: number, lib: Library, s: OptSettings, extra?: PoolExtra): LibArt[] {
+  const exclude = new Set<string>(extra?.exclude)
   if (s.keepTeam) for (const id of teammatePieces(members, member, lib).keys()) exclude.add(id)
   if (s.notInGame) for (const id of wornInGame(lib, members[member].key)) exclude.add(id)
   return filterPool(lib.arts, { minLevel: s.minLevel, minRarity: s.minRarity, mains: s.mains, exclude, tagsAny: s.tagsAny, tagsNone: s.tagsNone, lockedOnly: s.lockedOnly })
@@ -133,7 +139,7 @@ export type PrepareError = 'noRotation' | 'noPieces'
 /** a scenario the page already has (Alchemy's single hit) */
 export interface Fixed { ctx: TeamCtx; rotation: Rotation }
 
-export function prepareJob(t: TeamState | Fixed, member: number, lib: Library, s: OptSettings, lang: Lang): Prepared | PrepareError {
+export function prepareJob(t: TeamState | Fixed, member: number, lib: Library, s: OptSettings, lang: Lang, extra?: PoolExtra): Prepared | PrepareError {
   let ctx: TeamCtx, base: Rotation, units: Job['units']
   if ('ctx' in t) { ctx = t.ctx; base = t.rotation }
   else {
@@ -142,7 +148,7 @@ export function prepareJob(t: TeamState | Fixed, member: number, lib: Library, s
     if (!r) return 'noRotation'
     base = r.rotation; units = r.units
   }
-  return jobFor(ctx, s.goal === 'own' ? ownOnly(base, member) : base, units, member, ctx.members, lib, s, lang)
+  return jobFor(ctx, s.goal === 'own' ? ownOnly(base, member) : base, units, member, ctx.members, lib, s, lang, member, extra)
 }
 
 /** «Сам по себе»: the member alone on its standard rotation (a gcsim run, so it takes a moment); the pool still leaves
@@ -154,21 +160,24 @@ export async function prepareSolo(t: TeamState, member: number, lib: Library, s:
   return jobFor(r.ctx, r.rotation, undefined, 0, ctx0.members, lib, s, lang, member)
 }
 
-function jobFor(ctx: TeamCtx, rotation: Rotation, units: Job['units'], member: number, poolMembers: MemberInput[], lib: Library, s: OptSettings, lang: Lang, poolMember = member): Prepared | PrepareError {
-  const pool = poolOf(poolMembers, poolMember, lib, s)
+function jobFor(ctx: TeamCtx, rotation: Rotation, units: Job['units'], member: number, poolMembers: MemberInput[], lib: Library, s: OptSettings, lang: Lang, poolMember = member, extra?: PoolExtra): Prepared | PrepareError {
+  const pool = poolOf(poolMembers, poolMember, lib, s, extra)
   if (!SLOTS.every((slot) => pool.some((a) => a.slotKey === slot))) return 'noPieces'
   const m = ctx.members[member]
   const er = erTarget(m, s)
   const erBase = erOutside(m)
   const sim = simulate(ctx, rotation, lang)
-  const weapons = s.weapon === 'library' ? weaponCandidates(m, lib) : undefined
+  // (the whole-team search leaves out the kinds its other members took every copy of; the held one too, when taken)
+  const free = s.weapon === 'library' ? weaponCandidates(m, lib).filter((w) => !extra?.noWeapons?.has(weaponKind(w.input))) : undefined
+  const weapons = free?.length ? free : undefined
+  const choose = !!weapons && (weapons.length > 1 || weapons[0].input !== m.weapon)
   const job: Job = {
     team: ctx, rotation, member, units, arts: pool, top: 10, budgetMs: s.budget * 1000,
     // (Energy Recharge outside the artifacts: the character's and each weapon's)
     minimums: er !== undefined ? { enerRech_: er } : undefined,
-    outside: er !== undefined ? (weapons && weapons.length > 1 ? weapons.map((w) => ({ enerRech_: erOutside({ ...m, weapon: w.input }) })) : [{ enerRech_: erBase }]) : undefined,
+    outside: er !== undefined ? (choose ? weapons!.map((w) => ({ enerRech_: erOutside({ ...m, weapon: w.input }) })) : [{ enerRech_: erBase }]) : undefined,
     sets4: s.four ? [s.four] : undefined, free: s.four ? false : undefined,
-    weapons: weapons && weapons.length > 1 ? weapons.map((w) => w.input) : undefined,
+    weapons: choose ? weapons!.map((w) => w.input) : undefined,
     // (the member's own library build, when all five of its pieces are in the pool: the list starts no worse than it)
     seed: (() => { const b = m.buildId ? lib.builds.find((x) => x.id === m.buildId) : undefined; const ids = b ? SLOTS.map((sl) => b.arts[sl]) : []; return ids.length === 5 && ids.every((id) => id && pool.some((a) => a.id === id)) ? ids as string[] : undefined })(),
   }
