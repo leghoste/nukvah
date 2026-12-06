@@ -6,6 +6,9 @@ import { zibaiLunarRotation, zibaiLunarTeam } from './zibaiLunar'
 import { editRotation, presetUnits, type Unit } from './edit'
 import buffWindows from '../../data/buffWindows.json'
 import { presetGear } from '../recs'
+import { specFor } from '../gcsim/charSpecs'
+import { teamVesnaPremium, VESNA_SCRIPT } from '../verify/gcsimTeams'
+import vesnaSample from './fixtures/gcsim-vesna.json'
 
 export interface Preset {
   id: string
@@ -41,9 +44,16 @@ function withKqm(name: string, tl0: GcsimTimeline): GcsimTimeline {
   return { ...tl0, team, fixture: loadFixture(raw), timed: (q) => ({ ...tl0.timed?.(q), ...gear(q), ...chars(q) }) }
 }
 
+/** A preset of a team KQM has no guide or rotation for yet: its own sample, gear as its team factory has it (gear effects
+ * per hit from the modifiers gcsim logged), the mapping from each character's spec (core/gcsim/charSpecs.ts) */
+function ownSample(raw: unknown, script: string, team: () => TeamCtx): GcsimTimeline {
+  const t = team(), sp = specFor(t), gear = gearTimed(t), chars = charTimed(t)
+  return { fixture: loadFixture(raw), script, team, conds: {}, ...sp, status: sp.status ?? [], timed: (q) => ({ ...sp.timed?.(q), ...gear(q), ...chars(q) }) }
+}
+
 /** A preset whose rotation is gcsim's sample timeline (built once, on first use). */
-function fromGcsim(tl0: GcsimTimeline, name: string): Pick<Preset, 'members' | 'team' | 'rotation' | 'windows' | 'units' | 'edit' | 'script' | 'timeline'> {
-  const tl = withKqm(name, tl0)
+function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 'members' | 'team' | 'rotation' | 'windows' | 'units' | 'edit' | 'script' | 'timeline'> {
+  const tl = own ? tl0 : withKqm(name, tl0)
   let un: Unit[] | undefined
   let rot: Rotation | undefined
   let win: Record<string, { a: number; b: number }[]> | undefined
@@ -120,6 +130,15 @@ export const PRESETS: Preset[] = [
     // the rotation as a gcsim script (Linnea is not in gcsim, so the page does not run it: the rotation above is this
     // engine's own); Stride is Zibai's Skill pressed again in her mode
     script: 'columbina skill, burst; linnea skill; illuga burst, skill; zibai skill, (attack:4, skill) x4, attack, burst',
+  },
+  {
+    id: 'vesna-stellar-swirl',
+    name: { en: 'Vesna / Faruzan C6 / Odette / Cryo Traveler (gcsim timeline)', ru: 'Весна / Фарузан C6 / Одетта / Крио Путешественник (таймлайн gcsim)' },
+    description: {
+      en: 'Faruzan E Q → Traveler E N1 C Q → Odette E E → Vesna E, N1C E, N1C E, Q, E, N1C E, N1C E: five Windborne Swords in one Armed for Action, 19s. Vesna’s best team and rotation per Prydwen’s guide (“Vesna Premium”, KQM has only an infographic with the same members), with that guide’s gear. Hits, Stellar Swirls and buffs follow a gcsim sample of our build (Vesna is our implementation: frames from Prydwen’s combo clip).',
+      ru: 'Фарузан E Q → Путешественник E N1 C Q → Одетта E E → Весна E, N1C E, N1C E, Q, E, N1C E, N1C E: пять Мечей реющих ветров за одну Боевую готовность, 19 с. Лучший отряд и ротация Весны по гайду Prydwen («Vesna Premium»; у KQM пока только инфографика с теми же персонажами), снаряжение оттуда же. Удары, звёздные рассеивания и баффы взяты из прогона gcsim нашей сборки (Весна в нём наша реализация: кадры из комбо-ролика Prydwen).',
+    },
+    ...fromGcsim(ownSample(vesnaSample, VESNA_SCRIPT, teamVesnaPremium), 'vesna', true),
   },
   {
     id: 'raiden-national',

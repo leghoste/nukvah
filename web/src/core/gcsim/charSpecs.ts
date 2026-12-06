@@ -363,6 +363,9 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
     'Nefer.burstVeilsAbsorbed': [0, 1, 2, 3, 4, 5].find((k) => q.up(`nefer-burst-veils-${k}`, i)) ?? 0,
     'Nefer.veilEm': q.up('nefer-veil-em-buff-c2', i) ? 200 : q.up('nefer-veil-em-buff', i) ? 100 : 0,
   }) },
+  // Vesna (our gcsim patch): Radiance and Armed for Action by her statuses, Disciplinary Action stacks one status each
+  Vesna: { status: [on('radiance-stellar-swirl', 'Vesna.a0StellarRadiance'), on('vesna-armed', 'Vesna.skillArmed')],
+    timed: (q, i) => ({ 'Vesna.a1Stacks': q.count(/^vesna-a1-\d$/, i) }) },
   // C2: the stacks from the CRIT DMG gcsim lists on a beam (40% + 20% each)
   Sandrone: { retry: { 'Sandrone.a1Tactics': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'Sandrone.a1Decoding': [true, false] }, timed: (q, i, _hp, _n, m) => ({
     // (C1 in Decoding mode: on a Stellar hit by the reaction bonuses gcsim lists for it)
@@ -510,7 +513,9 @@ const teamTimed = (q: Query, keys: string[] = []): Conds => {
     // Cryo Resonance CRIT only against a Cryo-affected or Frozen enemy; Geo Resonance as gcsim applies it per hit (its
     // DMG bonus is an attack mod, its Geo RES shred a RES mod, both keyed geo-res)
     // (a hit that consumes the Cryo aura itself, as a Superconduct trigger, is computed without it: gcsim lists the modifier only when it applied)
-    'team.cryoAffected': mods ? mods.includes('pre:cryo-res') : !(q.hit?.off ?? []).includes('cryo-res'),
+    // (a Stellar Swirl part's list has the contributor's stat modifiers only, not its attack modifiers: gcsim's part has
+    // Cryo Resonance's CRIT Rate against the Cryo-swirled enemy)
+    'team.cryoAffected': q.hit?.modStats?.['ssw-crit'] ? q.hit.modStats['ssw-crit'].cr > 0.15 - 1e-6 : mods && !/^Stellar Swirl/.test(q.hit?.abil ?? '') ? mods.includes('pre:cryo-res') : !(q.hit?.off ?? []).includes('cryo-res'),
     'team.geoResonance': mods ? mods.includes('pre:geo-res') : !(q.hit?.off ?? []).includes('geo-res'),
     'team.geoResonanceShred': mods ? mods.includes('res:geo-res') : q.upAtHit('geo-res', -1),
   }

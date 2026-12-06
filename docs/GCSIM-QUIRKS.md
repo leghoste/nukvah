@@ -62,3 +62,8 @@ pairing problems on this engine's side and are kept as a record.
   worked out.
 - Ayaka's Soumetsu snapshots at its first hit (QueueAttack's snapshot delay = burstHitmark), not at the cast its log's
   source frame names; Columbina's Burst bonus (columbina-q-buff) outlasts the domain status by up to its renewal period.
+- Vesna is in our gcsim build (6 Dec, 0.14.9): tools/gcsim-patches/0006-vesna.patch, sources and error bars in
+  docs/GCSIM-VESNA.md; her preset is Prydwen's premium team. Lohen still blocks a run.
+- Stellar Swirl parts (6 Dec): Cryo Resonance per part from gcsim's rolled crit (fixture modStats['ssw-crit']), the
+  Detonation's multiplier from our build's "stellar vortex detonation" log (modStats['ssw-det']), the reaction hit's RES
+  modifiers on every part. Gcsim-only hits (raw) deal nothing against an enemy immune to their element.

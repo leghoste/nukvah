@@ -6,6 +6,7 @@
 // gcsim's gap; a new pair takes the first action's gap corrected by its cancel table (frames.json: cancel into the new
 // next action instead of the old one), and must respect the 1 s swap cooldown and Skill/Burst cooldowns.
 // Energy is not modelled (plan: Bursts are available by cooldown).
+import { gcsimChar } from '../gcsim/config'
 import type { AuraSample, ReactionMark, Rotation, RotationEvent } from '../engine/rotation'
 import { replayAuras, type AuraReaction } from '../engine/aura'
 import type { AmpOrCatalyze } from '../engine/damage'
@@ -38,7 +39,8 @@ export function parseScript(script: string, keys: string[]): { member: number; a
     if (/^wait \d+$/.test(part)) continue
     const sp = part.indexOf(' ')
     const name = part.slice(0, sp).toLowerCase()
-    const member = keys.findIndex((k) => k.toLowerCase().includes(name))
+    // (by key, or by gcsim's name for it: "luminecryo" is TravelerCryo)
+    const member = keys.findIndex((k) => k.toLowerCase().includes(name) || gcsimChar(k) === name)
     if (member < 0) throw new Error(`script: unknown character ${name}`)
     // split on commas outside parentheses
     const items: string[] = []

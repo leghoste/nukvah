@@ -670,7 +670,10 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
       Object.assign(out, tl.timed(q))
     }
     // Cryo Resonance (Crit Rate against enemies with Cryo or Frozen): as gcsim took it for this hit, in any team
-    if (hit?.mods) out['team.cryoAffected'] = hit.mods.includes('pre:cryo-res')
+    // (a Stellar Swirl part lists its contributor's stat modifiers only: Cryo Resonance is an attack modifier that gcsim's
+    // part has against the Cryo-swirled enemy)
+    if (hit?.modStats?.['ssw-crit']) out['team.cryoAffected'] = hit.modStats['ssw-crit'].cr > 0.15 - 1e-6
+    else if (hit?.mods && !/^Stellar Swirl/.test(hit.abil ?? '')) out['team.cryoAffected'] = hit.mods.includes('pre:cryo-res')
     else if (hit?.off?.includes('cryo-res')) out['team.cryoAffected'] = false
     return out
   }
@@ -812,7 +815,8 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     if (ev.abil === 'Stellar Swirl' || ev.abil === 'Stellar Swirl Detonation') {
       const det = ev.abil !== 'Stellar Swirl'
       if (!det && ev.f !== sswAt) { sswStacks = Math.min(6, sswStacks + 1); sswAt = ev.f }
-      lunarHits.push({ f: ev.f, r: det ? 'stellardetonation' : 'stellarswirl', mult: det ? (sswStacks >= 3 ? 3 : 2) : 0.75, c: ev.c, contrib: ev.contrib ?? [ev.c], avg: ev.avg, a: ev.a, ev })
+      // (our build logs the Detonation's own multiplier: a window's first may carry stacks from before it)
+      lunarHits.push({ f: ev.f, r: det ? 'stellardetonation' : 'stellarswirl', mult: det ? ev.modStats?.['ssw-det']?.mult ?? (sswStacks >= 3 ? 3 : 2) : 0.75, c: ev.c, contrib: ev.contrib ?? [ev.c], avg: ev.avg, a: ev.a, ev })
       if (det) sswStacks = 0
       continue
     }
@@ -897,7 +901,11 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     const gleam = g.ev.modStats?.['ascendant-gleam']
     const hit0: Query['hit'] = { e: ELE[g.ev.e], ...(gleam ? { modStats: { 'ascendant-gleam': gleam } } : {}) }
     // (a Stellar Swirl contributor's part has its own list in gcsim's log)
-    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods, modStats: ci.modStats } : hit0 }
+    // (the reaction hit's own RES modifiers, as Viridescent Venerer's Cryo shred on a Detonation, stand for every part:
+    // a part's list has its contributor's stat modifiers only)
+    const resKeys = (g.ev.mods ?? []).filter((x) => x.startsWith('res:')).map((x) => x.slice(4))
+    const resMods = resKeys.flatMap((k) => [k, `res:${k}`]), resStats = Object.fromEntries(resKeys.filter((k) => g.ev.modStats?.[k]).map((k) => [k, g.ev.modStats![k]]))
+    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods ? [...ci.mods, ...resMods] : undefined, modStats: { ...resStats, ...ci.modStats } } : hit0 }
     const hit = hitOf(g.c)
     // (a Lunar reaction's parts are worked out on its source frame and land some frames later: the state of that frame,
     // as a Burst's buff that ended in between still counted)
