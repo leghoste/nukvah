@@ -61,6 +61,11 @@ export const Nahida: Kit = extendGeneric(data, {
     { id: 'c2crit', label: t('C2: Bloom reactions and Burning can crit (20% / 100%)', 'C2: реакции бутонизации и горение критуют (20% / 100%)'), target: 'team', minConst: 2,
       cond: { id: 'c2Marked', label: t('Enemy marked by Seed of Skandha', 'Враг отмечен семенем Скандхи'), kind: 'toggle', default: true },
       value: () => Object.fromEntries(['burning', 'bloom', 'hyperbloom', 'burgeon'].flatMap((r) => [[`${r}_critRate_`, 0.2], [`${r}_critDMG_`, 1]])) },
+    // C2: "The CRIT Rate and CRIT DMG of Lunar-Bloom DMG received are increased by 10% and 20%" (game text; gcsim
+    // nahida-c2-lunarbloom)
+    { id: 'c2lunar', label: t('C2: Lunar-Bloom CRIT Rate +10%, CRIT DMG +20% on marked enemies', 'C2: крит. шанс +10% и крит. урон +20% лунной бутонизации по отмеченным'), target: 'team', minConst: 2,
+      cond: { id: 'c2LunarMarked', label: t('Enemy marked by Seed of Skandha', 'Враг отмечен семенем Скандхи'), kind: 'toggle', default: true },
+      value: () => ({ lunarbloom_critRate_: 0.1, lunarbloom_critDMG_: 0.2 }) },
     // C4: EM +100/120/140/160 with 1/2/3/4+ nearby enemies marked by the Seed of Skandha
     { id: 'c4', label: t('C4: EM by marked enemies', 'C4: МС за отмеченных врагов'), target: 'self', minConst: 4,
       cond: { id: 'c4Marked', label: t('Marked enemies nearby', 'Отмеченных врагов рядом'), kind: 'stacks', max: 4, default: 1 },

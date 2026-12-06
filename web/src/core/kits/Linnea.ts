@@ -27,13 +27,15 @@ export const Linnea: Kit = {
       extra: (c) => {
         const m = c.member(c.owner)
         const out: Record<string, number> = {}
-        if (m.constellation >= 1) {
+        // (a gcsim run gives what Field Catalog added to this very hit: c1Amount, through the c1Team buff)
+        if (m.constellation >= 1 && typeof c.cond('c1Amount') !== 'number') {
           const stacks = Math.min(num(c.cond('c1LumiStacks')), m.constellation >= 6 ? 2 * c1(4) : c1(4))
           const per = m.constellation >= 6 ? c6(2) * c1(5) : c1(5)
           const team = num(c.cond('c1TeamStacks')) ? (m.constellation >= 6 ? c6(1) * c6(2) * c1(3) : c1(3)) : 0
           out[`${LCR}_dmgInc`] = (stacks * per - team) * ownerTotal(c, 'def')
         }
-        if (m.constellation >= 2 && num(c.cond('c2Moondrift'))) out.critDMG_ = scalar(sp, 'constellation2', 2)
+        // C2: "Additionally" the Crush's own CRIT DMG +150%, Moondrift Harmony or not (game text; gcsim the same)
+        if (m.constellation >= 2) out.critDMG_ = scalar(sp, 'constellation2', 2)
         return out
       },
     },
@@ -61,6 +63,8 @@ export const Linnea: Kit = {
       id: 'c1Team', label: t('C1: Field Catalog stacks for the party', 'C1: стаки каталога для отряда'), target: 'team', minConst: 1,
       cond: { id: 'c1TeamStacks', label: t('Field Catalog stack consumed', 'Стак каталога потрачен'), kind: 'toggle', default: false },
       value: (c) => {
+        const amt = c.cond('c1Amount')
+        if (typeof amt === 'number') return { [`${LCR}_dmgInc`]: amt }
         const m = c.member(c.owner)
         const k = m.constellation >= 6 ? c6(1) * c6(2) * c1(3) : c1(3)
         return { [`${LCR}_dmgInc`]: k * ownerTotal(c, 'def') }
@@ -74,7 +78,10 @@ export const Linnea: Kit = {
         return ele === 'hydro' || ele === 'geo' ? { critDMG_: scalar(sp, 'constellation2', 0) } : {}
       },
     },
-    { id: 'c4self', label: t('C4: DEF', 'C4: защита'), target: 'self', minConst: 4, value: () => ({ def_: scalar(sp, 'constellation4', 1) }) },
+    // C4: "within 5s after Moondrift Harmony", for her as for the active character (game text)
+    { id: 'c4self', label: t('C4: DEF', 'C4: защита'), target: 'self', minConst: 4,
+      cond: { id: 'c4Moondrift', label: t('Moondrift Harmony triggered', 'Гармония луноплавов сработала'), kind: 'toggle', default: true },
+      value: () => ({ def_: scalar(sp, 'constellation4', 1) }) },
     {
       id: 'c4active', label: t('C4: active character DEF', 'C4: защита активного'), target: 'active', minConst: 4,
       cond: { id: 'c4Moondrift', label: t('Moondrift Harmony triggered', 'Гармония луноплавов сработала'), kind: 'toggle', default: true },

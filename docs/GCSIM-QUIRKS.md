@@ -52,3 +52,13 @@ pairing problems on this engine's side and are kept as a record.
 - Radiance for gear (4 Dec): GO's `flags.radiance` was read only for Witch's Revelation characters, so the Stellar characters' own Radiance (Mitya, Valeriy, Alyosha: Stellar-Conduct in a Polestar Field; Odette, Sandrone: their state; Vesna: Stellar Swirl) never switched on gear that asks for it (Starsealed Edict's Stellar-Conduct CRIT DMG: Mitya's Stellar hits were -8.1% against gcsim). kits/util.ts radianceOf.
 - Known gap: Sucrose's Stellar Swirl hits in Odette teams are -5..-9% and its vortex Detonation -5..-21% against gcsim (seen with Odette/Keqing/Yae and Mitya/Odette/Diona); small totals, not chased yet.
 - Valeriy is in our gcsim build too (4 Dec, 0.13.6), same patch (renamed 0001-mitya-valeriy.patch); Offensive Directive is logged per hit as "Valeriy Offensive Directive proc dmg add" (the fixture lists it as proc:valeriy-offensive-directive), the Momentum the Mortar consumed as "offensive directive" (counter VM). Lohen, Vesna, Nefer, Linnea, Kachina, Vodyanitsa still block a run.
+- Vodyanitsa, Linnea, Kachina and Nefer are in our gcsim build (6 Dec, 0.14.7): the open gcsim pull requests #3274,
+  #2596, #2697, #3285 as patches 0002-0004, our fixes in 0005 (Vodyanitsa's Burst bonus as a multiplier, Kachina's A1 on
+  herself, Linnea's C2 loop, Nefer's Phantasm EM at the hit, logging for the site). Details, mapping and checks in
+  docs/GCSIM-PORTS.md. Lohen and Vesna still block a run.
+- Proc chains (6 Dec): several "... proc dmg add" on one hit log each its own `before`; the hit's flat DMG is where the
+  chain ends (fixture endOf), so a proc is matched to the right one of several hits on its frame. Each proc's amount is
+  kept on the hit as modStats['proc:<name>'].amt, and on a Lunar reaction's parts (contribInfo) when logged as they are
+  worked out.
+- Ayaka's Soumetsu snapshots at its first hit (QueueAttack's snapshot delay = burstHitmark), not at the cast its log's
+  source frame names; Columbina's Burst bonus (columbina-q-buff) outlasts the domain status by up to its renewal period.

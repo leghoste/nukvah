@@ -119,7 +119,7 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
 /** Characters whose own moves the plain default misses (Mitya's damage is his special Charged Attack after a held
  * Skill: Prydwen's combo hE CA Q CA; Valeriy's Normal Attack right after his Skill is his Mortar, which gives the
  * party Offensive Directive). As the first member / as a support. */
-const MAIN_COMBO: Record<string, string[]> = { Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'] }
+const MAIN_COMBO: Record<string, string[]> = { Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'], Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'] }
 const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
