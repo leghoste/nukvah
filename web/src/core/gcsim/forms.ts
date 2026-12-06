@@ -79,7 +79,27 @@ const F = {
   chascaFire: f('Multitarget Fire', 'огонь по целям', 'Multitarget Fire', 'Огонь по множеству целей'),
 }
 
+/** a Skill pressed again soon after is its recast, without the cooldown (Keqing's Stiletto, Odette's, Vesna's
+ * Windborne): `times` recasts per press (Infinity: until the character leaves the field) */
+function recastRule(times = 1, table?: string): Rule {
+  return {
+    init: () => ({ left: 0 }),
+    step: (s, a) => {
+      if (!isSkill(a)) return undefined
+      if (+s.left > 0) { s.left = +s.left - 1; return w(undefined, { cd: null, ...(table ? { table } : {}) }) }
+      s.left = times
+      return undefined
+    },
+    out: (s) => { s.left = 0 },
+  }
+}
+
 const RULES: Record<string, Rule> = {
+  Keqing: recastRule(1, 'skillRecastFrames'),
+  Odette: recastRule(1, 'skillRecastFrames'),
+  Dehya: recastRule(1, 'skillRecastFrames'),
+  Chiori: recastRule(1),
+  Vesna: recastRule(Infinity),
   HuTao: stateRule('skill', { attack: 'ppAttackFrames', charge: 'ppChargeFrames' }),
   Mavuika: stateRule('burst', { attack: 'bikeAttackFrames', charge: 'bikeChargeFrames', chargeFinal: 'bikeChargeFinalFrames' }),
   Clorinde: stateRule('skill', { attack: 'skillAttackFrames', burst: 'burstSkillStateFrames', skill: 'skillDashFrames' }),
