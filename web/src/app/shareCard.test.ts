@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { actionCell, memberColors, niceStep, qrOf, rotationSegments, shownTalents, type Cell, type Combo } from './shareCard'
 import { defaultMember } from './state'
+import { actLabel } from './RotationEditor'
 
 describe('team card', () => {
   it('labels actions as the rotation panel does, with the talent or the weapon for the picture', () => {
@@ -37,6 +38,12 @@ describe('team card', () => {
     expect(seg.cells.map(show)).toEqual(['E', '(N1 CA)×7', 'Q'])
     // (a combo seen once stays as it is)
     expect(rotationSegments(hu(1), 'en')[0].cells.map(show)).toEqual(['N1', 'CA'])
+  })
+
+  it('names gcsim repeats as the editor does: charge:3 is the Charged Attack three times', () => {
+    expect(actLabel('charge:3', 'ru')).toBe('заряж. ×3')
+    expect(actLabel('charge:3', 'en')).toBe('CA ×3')
+    expect(actLabel('attack:3', 'en')).toBe('N3')
   })
 
   it('gives a second member of the same element a colour of their own', () => {

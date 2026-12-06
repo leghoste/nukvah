@@ -318,7 +318,9 @@ export default function App() {
     const keys = team.members.map((m) => m.key)
     const forms = formsOf(acts, keys, team.members.map((m) => m.constellation))
     // (an action the editor has no name for, as gcsim's `charge:3`, is named by the card itself)
-    return acts.map((x, i) => { const l = forms[i]?.short?.[lang] ?? actLabel(x.a, lang, keys[x.member]); return { ...x, label: l === x.a ? undefined : l } })
+    // (gcsim's `charge:3`: the card names the move and counts it three times itself)
+    const one = (a: string) => (/^attack(?![a-z_])/.test(a) ? a : a.replace(/:\d+$/, ''))
+    return acts.map((x, i) => { const l = forms[i]?.short?.[lang] ?? actLabel(one(x.a), lang, keys[x.member]); return { ...x, label: l === one(x.a) ? undefined : l } })
   }
   const cardOf = (link?: string): CardInput => {
     const sim = res.sim!, rot = res.rotation!, n = rot.rotations
