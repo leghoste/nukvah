@@ -492,7 +492,7 @@ function TeamView({ run, members, lib, lang, saved, onApply, onSave }: {
     return (
       <div className="opt-status run">
         <span className="opt-bar"><span style={{ width: `${p ? Math.max(3, ((p.round * p.of + p.done) / (3 * p.of)) * 100) : 3}%` }} /></span>
-        <span>{p ? `${t('Round', 'Круг')} ${p.round + 1} · ${getCharacter(members[p.member].key).name[lang]}` : t('Searching', 'Ищу')}</span>
+        <span>{p ? `${t('Round', 'Круг')} ${p.round + 1} · ${p.phase === 'combos' ? t('checking the combinations', 'проверяю сочетания') : getCharacter(members[p.member].key).name[lang] + (p.phase === 'conflicts' ? t(' without the taken pieces', ' без занятых кусков') : '')}` : t('Searching', 'Ищу')}</span>
       </div>
     )
   }
@@ -500,7 +500,11 @@ function TeamView({ run, members, lib, lang, saved, onApply, onSave }: {
   const gain = f.total / f.base - 1
   return (
     <div className="opt-chosen">
-      <p className={`opt-status ${f.proved ? 'good' : ''}`}>{f.proved ? t('Every member\'s list proven', 'Списки всех участников доказаны') : t('Stopped by time on some members', 'У части участников остановлено по времени')} · {t('rounds', 'кругов')}: {f.rounds}</p>
+      <p className={`opt-status ${f.proved && f.settled ? 'good' : ''}`}>
+        {f.proved && f.settled ? t('Best found: no member and no combination of the lists does better', 'Лучшее найдено: ни один участник и ни одно сочетание из списков не дают больше')
+          : f.gap !== undefined ? t(`Stopped by time: up to +${(f.gap * 100).toFixed(1)}% may remain`, `Остановлено по времени: возможно ещё до +${(f.gap * 100).toFixed(1)}%`)
+          : t('Stopped after the last round', 'Остановлено после последнего круга')} · {t('rounds', 'кругов')}: {f.rounds}
+      </p>
       <div className="opt-gain-big">
         <b className={gain >= 0 ? 'up' : 'down'}>{gain >= 0 ? '+' : ''}{(gain * 100).toFixed(1)}%</b>
         <span>{t('to the team now', 'к отряду сейчас')}</span>
@@ -524,6 +528,13 @@ function TeamView({ run, members, lib, lang, saved, onApply, onSave }: {
           )
         })}
       </ul>
+      {(() => {
+        // (a member may come out weaker when the team comes out stronger: Max, 6 Dec 2026, said in a footnote)
+        const lost = members.map((mm, j) => ({ mm, d: f.before[j] > 0 ? f.after[j] / f.before[j] - 1 : 0 })).filter((x) => x.d < -0.001)
+        return lost.length > 0 && (
+          <p className="opt-note">{t('Weaker for the team: ', 'Слабее ради отряда: ')}{lost.map((x) => `${getCharacter(x.mm.key).name[lang]} ${(x.d * 100).toFixed(1)}%`).join(', ')}{t(' of own damage', ' своего урона')}</p>
+        )
+      })()}
       <div className="opt-actions">
         <button onClick={onApply}>{t('Apply to all', 'Применить всем')}</button>
         <button className="ghost" disabled={saved !== null} onClick={onSave}>{saved !== null ? t('Saved', 'Сохранено') : t('Save as builds', 'Сохранить сборками')}</button>
