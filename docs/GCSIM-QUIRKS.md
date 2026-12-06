@@ -67,3 +67,7 @@ pairing problems on this engine's side and are kept as a record.
 - Stellar Swirl parts (6 Dec): Cryo Resonance per part from gcsim's rolled crit (fixture modStats['ssw-crit']), the
   Detonation's multiplier from our build's "stellar vortex detonation" log (modStats['ssw-det']), the reaction hit's RES
   modifiers on every part. Gcsim-only hits (raw) deal nothing against an enemy immune to their element.
+- Lohen is in our gcsim build (6 Dec, 0.14.10): tools/gcsim-patches/0007-lohen.patch, sources in docs/GCSIM-LOHEN.md.
+  Every character of the site runs in gcsim now. A status the run never had leaves a status rule's condition at its
+  default (on): Lohen's statuses are read per hit with q.up instead, and his permanent modifiers have keys of their own
+  (a permanent modifier with a status's key reads as that status always up).
