@@ -71,18 +71,21 @@ function tinyLibrary(per: number[], sets: string[], seed: number): Library {
 }
 
 /** every way to dress members `who` from the library (each member: as it is, or five pieces), each piece once */
+let bruteBest = ''
 function bruteForce(team: TeamState, who: number[], lib: Library): number {
   const bySlot = SLOTS.map((s) => lib.arts.filter((a) => a.slotKey === s))
   const builds: string[][] = [[]]
   const grow = (k: number, acc: string[]) => { if (k === 5) { builds.push(acc); return } for (const a of bySlot[k]) grow(k + 1, [...acc, a.id]) }
   grow(0, [])
   let best = -Infinity
+  const cur: string[][] = who.map(() => [])
   const go = (w: number, used: Set<string>, t: TeamState) => {
-    if (w === who.length) { best = Math.max(best, totalOf(t, 'en').total); return }
+    if (w === who.length) { const v = totalOf(t, 'en').total; if (v > best) { best = v; bruteBest = cur.map((b) => b.join(',') || '-').join(' / ') } return }
     for (const b of builds) {
       if (b.some((id) => used.has(id))) continue
       const i = who[w]
       const next = b.length ? { ...t, members: t.members.map((m, j) => (j === i ? memberWith(m, { ids: b }, lib) : m)) } : t
+      cur[w] = b
       go(w + 1, new Set([...used, ...b]), next)
     }
   }
@@ -107,12 +110,30 @@ describe('whole-team search', () => {
       const locked = team.members.map((_, i) => i).filter((i) => !who.includes(i))
       const f = await optimizeTeam(team, lib, s, 'en', () => {}, { locked }, plainRunner(lib, s)).done
       const truth = bruteForce(team, who, lib)
-      console.log(id, "base", f.base.toFixed(0), "found", f.total.toFixed(0), "truth", truth.toFixed(0), "rounds", f.rounds, f.picks.map((p) => (p ? p.build.ids.join(",") : "-")).join(" / "))
       expect(f.total / truth).toBeCloseTo(1, 9)
       // nothing twice
       const ids = f.picks.flatMap((p) => p?.build.ids ?? [])
       expect(new Set(ids).size).toBe(ids.length)
       expect(f.before.length).toBe(team.members.length)
+      expect(f.settled && f.proved).toBe(true)
     }, 120000)
+  }
+})
+
+// (three free members, lists shorter than the 108 builds each can wear: the search's heuristics against every
+// combination; slow, run with TEAM3=1 and TEAM_SEEDS)
+describe.skipIf(!process.env.TEAM3)('whole-team search, three free members', () => {
+  const SEEDS = (process.env.TEAM_SEEDS ?? '3').split(',').map(Number)
+  for (const k of SEEDS) {
+    it(`finds the best of every combination (navia-crystallize, seed ${k})`, async () => {
+      const who = [0, 1, 2]
+      const team = teamOf('navia-crystallize', who)
+      const lib = tinyLibrary([3, 3, 3, 2, 2], ['NoblesseOblige', 'GladiatorsFinale', 'NymphsDream', 'CrimsonWitchOfFlames'], k)
+      const s: OptSettings = { ...defaultSettings(), er: 'off', minRarity: 4, budget: 300 }
+      const f = await optimizeTeam(team, lib, s, 'en', () => {}, { locked: [3] }, plainRunner(lib, s)).done
+      const truth = bruteForce(team, who, lib)
+      console.log('three', k, 'found', f.total.toFixed(0), 'truth', truth.toFixed(0), ((f.total / truth - 1) * 100).toFixed(2) + '%', 'rounds', f.rounds, '| found', f.picks.slice(0, 3).map((p) => p?.build.ids.join(',') ?? '-').join(' / '), '| truth', bruteBest)
+      expect(f.total / truth).toBeCloseTo(1, 9)
+    }, 600000)
   }
 })

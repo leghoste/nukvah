@@ -46,6 +46,10 @@ export interface TeamFinal {
   rounds: number
   /** every member's own search proved its list */
   proved: boolean
+  /** the last round found nothing better: no member alone and no combination of the lists improves the team */
+  settled: boolean
+  /** searches stopped by time: at most this much more for the team (a fraction of its damage, gains taken as adding up) */
+  gap?: number
 }
 
 /** what the search must leave as it is: members kept whole (their pieces stay theirs), pieces of other saved teams */
@@ -63,7 +67,8 @@ export interface Option {
 
 /** how a member's search and the exact check run: workers on the page (pageRunner), plain calls in tests */
 export interface TeamRunner {
-  search(team: TeamState, i: number, extra: PoolExtra, top: number, budgetMs: number): Promise<{ prep: Prepared; builds: Found[]; proved: boolean } | null>
+  /** (gap: a search stopped by time, at most this much better, as a fraction of its best) */
+  search(team: TeamState, i: number, extra: PoolExtra, top: number, budgetMs: number): Promise<{ prep: Prepared; builds: Found[]; proved: boolean; gap?: number } | null>
   evaluate(teams: TeamState[], rotation: Rotation): Promise<{ totals: number[]; by: number[][] }>
   cancel(): void
 }
@@ -169,7 +174,7 @@ export function pageRunner(lib: Library, s: OptSettings, lang: Lang): TeamRunner
       running = h
       const f = await h.done
       running = null
-      return { prep, builds: f.builds, proved: f.status === 'proved' }
+      return { prep, builds: f.builds, proved: f.status === 'proved', gap: f.gap }
     },
     async evaluate(teams, rotation) {
       const h = runEvals(teams.map(toCtx), rotation)
@@ -202,15 +207,17 @@ export function optimizeTeam(t0: TeamState, lib: Library, s: OptSettings, lang: 
     const base = first.total, before = first.by
     let total = base, after = before
     let picks: (TeamPick | null)[] = new Array(n).fill(null)
-    let proved = true, rounds = 0
+    let proved = true, rounds = 0, settled = false, open = 0
     // what no member may take: the pieces the player keeps out (other saved teams'), the locked members'
     const keepOut = new Set(opts.exclude)
     for (const i of locked) for (const id of ownPieces(t0, i, lib)) keepOut.add(id)
     for (let round = 0; round < ROUNDS; round++) {
       check()
       rounds = round + 1
-      // 1. the lists
+      // 1. the lists (the status speaks of the last round's searches)
       const options: Option[][] = []
+      open = 0
+      proved = true
       for (let i = 0; i < n; i++) {
         const m = team.members[i]
         const own: Option = { res: [...(picks[i] ? picks[i]!.build.ids.filter(Boolean) : ownPieces(team, i, lib)), weaponKind(m.weapon)], gain: 0, pick: picks[i] }
@@ -221,25 +228,37 @@ export function optimizeTeam(t0: TeamState, lib: Library, s: OptSettings, lang: 
         check()
         if (!r) continue
         if (!r.proved) proved = false
+        if (r.gap && r.builds[0]) open += r.gap * r.builds[0].value
         for (const b of r.builds) options[i].push({ res: resOf(b, m, r.prep.weapons), gain: b.value - r.prep.current, pick: { member: i, build: b, prep: r.prep } })
       }
       const cap = capacities(options.map((o) => o[0].res), lib)
-      // 2. answers to the conflicts: a member whose best is taken in the best combination gets its best without the
-      // taken pieces and weapons (twice at most: the answers move the best combination)
+      // 2. answers to the conflicts: in the best combination, and in the best one where a member wears its own best,
+      // a member that does not get its best gets its best without what the others there use (pieces, weapons with no
+      // copy left). Twice at most: the answers move the combinations.
       const asked = new Set<string>()
       for (let pass = 0; pass < 2; pass++) {
+        const scenes: number[][] = []
         const c0 = topDisjoint(options, 1, cap)[0]
-        if (!c0) break
-        let added = false
+        if (c0) scenes.push(c0)
         for (let i = 0; i < n; i++) {
+          if (locked.has(i) || options[i].length < 2) continue
+          const k = options[i].reduce((a, o, j) => (o.gain > options[i][a].gain ? j : a), 0)
+          const c = topDisjoint(options.map((o, j) => (j === i ? [o[k]] : o)), 1, cap)[0]
+          if (c) { c[i] = k; scenes.push(c) }
+        }
+        let added = false
+        const tops = options.map((o) => Math.max(...o.map((x) => x.gain)))
+        const atTop = (c: number[], j: number) => options[j][c[j]].gain >= tops[j] - 1e-9
+        // (an answer to the members at their best only, and one to everyone else in the combination too)
+        for (const c of scenes) for (const all of [false, true]) for (let i = 0; i < n; i++) {
           if (locked.has(i) || left() < 1000) continue
-          const top = Math.max(...options[i].map((o) => o.gain))
-          if (options[i][c0[i]].gain >= top - 1e-9) continue
+          if (atTop(c, i)) continue
           const used = new Map<string, number>()
-          c0.forEach((c, j) => { if (j !== i) for (const r of options[j][c].res) used.set(r, (used.get(r) ?? 0) + 1) })
+          c.forEach((x, j) => { if (j !== i && (all || atTop(c, j))) for (const r of options[j][x].res) used.set(r, (used.get(r) ?? 0) + 1) })
+          if (![...used.keys()].some((r) => options[i][0].res.includes(r) || !r.startsWith('w:'))) continue
           const exclude = new Set(keepOut), noWeapons = new Set<string>()
           for (const [r, k] of used) if (r.startsWith('w:')) { if (k >= cap(r)) noWeapons.add(r) } else exclude.add(r)
-          const key = `${i}|${[...used.keys()].sort().join(',')}`
+          const key = `${i}|${[...exclude].sort().join(',')}|${[...noWeapons].sort().join(',')}`
           if (asked.has(key)) continue
           asked.add(key)
           onProgress({ round, member: i, done: i, of: n, phase: 'conflicts' })
@@ -258,7 +277,7 @@ export function optimizeTeam(t0: TeamState, lib: Library, s: OptSettings, lang: 
       }
       // 3. the best combinations by their summed gains, worked out exactly
       const combos = topDisjoint(options, COMBOS, cap).filter((c) => c.some((x) => x > 0))
-      if (!combos.length) break
+      if (!combos.length) { settled = true; break }
       const rotation = options.flatMap((o) => o.slice(1)).find((o) => o.pick)?.pick!.prep.rotation
       if (!rotation) break
       onProgress({ round, member: 0, done: n, of: n, phase: 'combos' })
@@ -272,14 +291,14 @@ export function optimizeTeam(t0: TeamState, lib: Library, s: OptSettings, lang: 
         const x = totalOf(teams[k], lang)
         if (x.total > bestT) { bestT = x.total; bestK = k; bestBy = x.by }
       }
-      if (bestK < 0 || bestT <= total * (1 + 1e-6)) break
+      if (bestK < 0 || bestT <= total * (1 + 1e-6)) { settled = true; break }
       const c = combos[bestK]
       picks = options.map((o, i) => (c[i] > 0 ? o[c[i]].pick : picks[i]))
       team = teams[bestK]
       total = bestT
       after = bestBy
     }
-    return { picks, base, total, before, after, rounds, proved }
+    return { picks, base, total, before, after, rounds, proved, settled, gap: open > 0 && total > 0 ? open / total : undefined }
   })()
   return { done, cancel: () => { cancelled = true; runner.cancel() } }
 }
