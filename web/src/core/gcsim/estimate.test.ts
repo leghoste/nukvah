@@ -1,0 +1,110 @@
+/// <reference types="node" />
+// The timing estimate shown before a run (core/gcsim/estimate.ts) against gcsim's own runs of the same scripts: every
+// preset's rotation and the default combos with move forms, each action's start frame and the whole length.
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import zlib from 'node:zlib'
+import { dashAfter, estimate, fillFor } from './estimate'
+import { actionsToScript, defaultActions, gcsimConfig, type GcsimAction } from './config'
+import { PRESETS } from '../presets'
+import { parseScript } from '../presets/edit'
+import { getCharacter } from '../engine/registry'
+import type { MemberInput, TeamCtx } from '../engine/types'
+
+const out = (s: string) => (globalThis as unknown as { process: { stdout: { write: (s: string) => void } } }).process.stdout.write(s + String.fromCharCode(10))
+
+describe('estimate: cooldowns, swaps, cancels', () => {
+  const keys = ['Flins', 'Sucrose']
+  it('a second Spearstorm waits for its 6 s; the short Burst has no cooldown', () => {
+    const acts: GcsimAction[] = ['skill', 'skill', 'burst', 'skill', 'burst'].map((a) => ({ member: 0, a }))
+    const e = estimate(acts, keys, [0, 0])
+    expect(e.steps[1].wait).toBe(0)
+    // Spearstorm at steps[1].start, the next one 360 frames later
+    expect(e.steps[3].start - e.steps[1].start).toBe(360)
+    expect(e.steps[3].waitFor).toBe('storm')
+    expect(e.steps[4].wait).toBe(0)
+    // C1: 4 s
+    const e1 = estimate(acts, keys, [1, 0])
+    expect(e1.steps[3].start - e1.steps[1].start).toBe(240)
+  })
+  it('a swap costs 12 frames, a second one within a second waits for the swap cooldown', () => {
+    const e = estimate([{ member: 0, a: 'skill' }, { member: 1, a: 'dash' }, { member: 0, a: 'dash' }], keys, [0, 0])
+    expect(e.steps[1].swap).toBe(12)
+    expect(e.steps[2].swap).toBeGreaterThan(12)
+  })
+  it('a dash cuts the Normal Attack before it; a string going on is not cut', () => {
+    const e = estimate([{ member: 0, a: 'attack:4' }, { member: 0, a: 'dash' }, { member: 0, a: 'attack:2' }], keys, [0, 0])
+    expect(e.steps[0].cut).toBeGreaterThan(30)
+    expect(e.steps[1].cut).toBe(0)
+    // Sucrose with two charges (C1): two Skills in a row without waiting
+    const s = estimate([{ member: 1, a: 'skill' }, { member: 1, a: 'skill' }, { member: 1, a: 'skill' }], keys, [0, 1])
+    expect(s.steps[1].wait).toBe(0)
+    expect(s.steps[2].wait).toBeGreaterThan(0)
+  })
+  it('a dash put after a hit splits the string there', () => {
+    const list: GcsimAction[] = [{ member: 0, a: 'skill' }, { member: 0, a: 'attack:4' }, { member: 1, a: 'skill' }]
+    expect(dashAfter(list, 1, 1).map((x) => x.a)).toEqual(['skill', 'attack:2', 'dash', 'attack:2', 'skill'])
+    expect(dashAfter(list, 1, 3).map((x) => x.a)).toEqual(['skill', 'attack:4', 'dash', 'skill'])
+    expect(dashAfter(list, 1, 0).map((x) => x.a)).toEqual(['skill', 'attack', 'dash', 'attack:3', 'skill'])
+  })
+  it('a wait is filled with the longest Normal Attack string that does not make the rotation longer', () => {
+    const acts: GcsimAction[] = ['skill', 'skill', 'burst', 'skill'].map((a) => ({ member: 0, a }))
+    const fill = fillFor(acts, keys, [0, 0], 3)!
+    // (Flins's wait for Spearstorm: a whole N5 string, then part of another; never past his five hits)
+    expect(fill.a[0]).toBe('attack:5')
+    expect(fill.a.every((a) => /^attack(:[1-5])?$/.test(a))).toBe(true)
+    const e0 = estimate(acts, keys, [0, 0]), e1 = estimate([...acts.slice(0, 3), ...fill.a.map((a) => ({ member: 0, a })), acts[3]], keys, [0, 0])
+    expect(e1.total).toBeLessThanOrEqual(e0.total + 6)
+    expect(e1.steps[3 + fill.a.length].wait).toBeLessThan(e0.steps[3].wait)
+  })
+})
+
+const DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../../public/gcsim')
+type G = { sample?: (cfg: string, seed: string) => string; Go: new () => { importObject: WebAssembly.Imports; run: (i: WebAssembly.Instance) => void } }
+const have = fs.existsSync(path.join(DIR, 'main.wasm.gz'))
+let loaded: Promise<void> | undefined
+const load = () => (loaded ??= (async () => {
+  new Function(fs.readFileSync(path.join(DIR, 'wasm_exec.js'), 'utf8'))()
+  const g = globalThis as unknown as G
+  const go = new g.Go()
+  const { instance } = await WebAssembly.instantiate(zlib.gunzipSync(fs.readFileSync(path.join(DIR, 'main.wasm.gz'))), go.importObject)
+  void go.run(instance)
+})())
+const W: Record<string, string> = { sword: 'DullBlade', claymore: 'WasterGreatsword', polearm: 'BeginnersProtector', catalyst: 'ApprenticesNotes', bow: 'HuntersBow' }
+const mem = (key: string): MemberInput => ({ key, level: 90, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: { key: W[getCharacter(key).weaponType], level: 90, refinement: 1 }, artifacts: { sets: {}, sands: 'atk_', goblet: `${getCharacter(key).element}_dmg_`, circlet: 'critRate_', liquid: { critRate_: 8, critDMG_: 8, atk_: 4 } } })
+
+const CASES: { name: string; team: () => TeamCtx; acts: (t: TeamCtx) => GcsimAction[] }[] = [
+  ...PRESETS.filter((p) => p.script && p.id !== 'zibai-lunar').map((p) => ({ name: p.id, team: p.team, acts: (t: TeamCtx) => parseScript(p.script!, t.members.map((m) => m.key)) })),
+  ...[['Flins', 'Ineffa', 'Columbina', 'Sucrose'], ['Varesa', 'Iansan', 'Xilonen', 'Bennett'], ['Tartaglia', 'Xiangling', 'Bennett', 'KaedeharaKazuha'], ['Durin', 'Bennett', 'Xingqiu', 'KaedeharaKazuha']]
+    .map((keys) => ({ name: keys.join('/'), team: (): TeamCtx => ({ members: keys.map(mem), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }), acts: defaultActions })),
+]
+
+describe.skipIf(!have)('estimate against gcsim runs', () => {
+  const rows: string[] = []
+  for (const c of CASES) {
+    it(c.name, async () => {
+      await load()
+      const g = globalThis as unknown as G
+      const team = c.team(), keys = team.members.map((m) => m.key), cons = team.members.map((m) => m.constellation)
+      const acts = c.acts(team)
+      const res = JSON.parse(g.sample!(gcsimConfig(team, actionsToScript(acts, team), { duration: 90 }).replace('swap_delay=12', 'swap_delay=12 ignore_burst_energy=true'), '1'))
+      expect(res.error).toBeUndefined()
+      // gcsim's executed actions, an `attack:4` being four of them; swaps are its own
+      const ex = (res.logs as { event: string; msg: string; frame: number }[]).filter((e) => e.event === 'action' && /^executed /.test(e.msg) && !/swap/.test(e.msg)).map((e) => e.frame)
+      const e = estimate(acts, keys, cons)
+      const starts: number[] = []
+      let j = 0
+      for (const x of acts) { starts.push(ex[j] ?? NaN); j += +(x.a.match(/^[a-z_]+:(\d+)/)?.[1] ?? 1) }
+      const errs = e.steps.map((s, i) => s.start - starts[i]).filter((d) => !Number.isNaN(d))
+      const lastG = starts.at(-1)!, lastE = e.steps.at(-1)!.start
+      const rel = (lastE - lastG) / lastG
+      rows.push(`${c.name}: last start est ${(lastE / 60).toFixed(2)}s gcsim ${(lastG / 60).toFixed(2)}s (${(rel * 100).toFixed(1)}%), max step drift ${Math.max(...errs.map(Math.abs))}f`)
+      out(rows.at(-1)!)
+      if ((globalThis as unknown as { process: { env: Record<string, string> } }).process.env.EST_DBG === c.name) e.steps.forEach((s, i) => out(`  ${i} ${keys[acts[i].member]} ${acts[i].a}: est ${s.start} (dur ${s.dur} sw ${s.swap} wait ${s.wait}) gcsim ${starts[i]} d=${s.start - starts[i]}`))
+      // (an estimate: Mavuika's Flamestrider spins and Neuvillette's Judgment last as long as gcsim lets them, Ganyu's
+      // and Tartaglia's aiming have hold times of their own)
+      expect(Math.abs(rel)).toBeLessThan(0.15)
+    }, 60000)
+  }
+})

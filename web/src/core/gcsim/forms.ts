@@ -9,8 +9,34 @@
 import type { GcsimAction } from './config'
 
 export type Txt = { en: string; ru: string }
-/** short: the label on the action's chip; name: the move's name in the game (tooltip, menu) */
-export interface Form { short: Txt; name: Txt }
+/** short: the label on the action's chip; name: the move's name in the game (tooltip, menu); for the timing
+ * estimate (core/gcsim/estimate.ts): the gcsim frame table the form uses (data/frames.json) and its cooldown (null:
+ * none, as Flins's short Burst; a key of its own, as his Spearstorm's 6 s) */
+export interface Form {
+  short?: Txt; name?: Txt; table?: string; cd?: { key: string; s: number } | null
+  /** frames for moves without a table of their own in gcsim (Neuvillette's Judgment runs until it ends: gcsim's runs) */
+  frames?: Record<string, number>
+  /** frames fewer before these next actions (Varesa's quick Charged Attack after her Skill: gcsim varesa/charge.go) */
+  less?: Record<string, number>
+}
+/** a form with the frame table / cooldown the estimate needs (no label of its own when `form` is undefined) */
+const w = (form: Form | undefined, extra: Pick<Form, 'table' | 'cd' | 'frames' | 'less'>): Form => ({ ...form, ...extra })
+/** a field state from the Skill or the Burst in which moves use other frame tables of gcsim's (until the character
+ * leaves the field; the state's own timer is not followed): Hu Tao's Paramita, Mavuika's Flamestrider... */
+function stateRule(from: 'skill' | 'burst', tables: Record<string, string>, toggle = false): Rule {
+  return {
+    init: () => ({ on: false }),
+    step: (s, a) => {
+      const b = a.replace(/[:[].*$/, '')
+      // (the move again inside the state is the state's own, without the cooldown: Clorinde's Hunter's Vigil dashes)
+      if (b === from) { const was = s.on; s.on = toggle ? !s.on : true; return was && tables[b] ? w(undefined, { table: tables[b], ...(toggle ? {} : { cd: null }) }) : undefined }
+      if (!s.on) return undefined
+      const t = (b === 'charge' && /final=1/.test(a) && tables.chargeFinal) || tables[b]
+      return t ? w(undefined, { table: t }) : undefined
+    },
+    out: (s) => { s.on = false },
+  }
+}
 type St = Record<string, number | boolean>
 export interface FormOption { id: string; label: Txt; title?: Txt }
 interface Rule {
@@ -47,16 +73,32 @@ const F = {
   durinPurityQ: f('Q: Purity', 'Q: чистота', 'Principle of Purity: As the Light Shifts', 'Принцип чистоты: Когда меняется свет'),
   durinDarkQ: f('Q: Darkness', 'Q: тьма', 'Principle of Darkness: As the Stars Smolder', 'Принцип тьмы: Когда тлеют звёзды'),
   tighnariWreath: f('Wreath Arrow', 'стрела-венец', 'Wreath Arrow', 'Стрела-венец'),
+  neferPhantasm: f('CA: Phantasm Performance', 'заряж.: Игра химер', 'Phantasm Performance (Charged Attack in Shadow Dance, with Verdant Dew)', 'Игра химер (заряженная атака в Танце теней, при запасе росы)'),
+  vodyanitsaSongQ: f('Q (Song of Ages Past)', 'Q (Песнь былых веков)', 'Koda: Sink With Thee in Song of Ages Past (more DMG)', 'Кода: Вместе в пучину в Песни былых веков (больше урона)'),
   yelanBarb: f('Breakthrough Barb', 'прорывная стрела', 'Breakthrough Barb', 'Прорывная стрела'),
   chascaFire: f('Multitarget Fire', 'огонь по целям', 'Multitarget Fire', 'Огонь по множеству целей'),
 }
 
 const RULES: Record<string, Rule> = {
+  HuTao: stateRule('skill', { attack: 'ppAttackFrames', charge: 'ppChargeFrames' }),
+  Mavuika: stateRule('burst', { attack: 'bikeAttackFrames', charge: 'bikeChargeFrames', chargeFinal: 'bikeChargeFinalFrames' }),
+  Clorinde: stateRule('skill', { attack: 'skillAttackFrames', burst: 'burstSkillStateFrames', skill: 'skillDashFrames' }),
+  RaidenShogun: stateRule('burst', { attack: 'swordFrames', charge: 'swordCAFrames' }),
+  Cyno: stateRule('burst', { attack: 'attackBFrames', charge: 'chargeBFrames', skill: 'skillBFrames' }),
+  Wanderer: stateRule('skill', { attack: 'attackFramesE', charge: 'chargeFramesE', burst: 'burstFramesE', dash: 'dashFramesE' }, true),
+  Kinich: stateRule('skill', { attack: 'skillAttackFrames', skill: 'scalespikerFrames' }),
+  Mualani: stateRule('skill', { attack: 'sharkBiteFrames' }),
+  Xilonen: stateRule('skill', { attack: 'rollerFrames' }),
+  Ifa: stateRule('skill', { attack: 'skillAttackTapFrames', charge: 'skillAttackHoldFrames' }),
+  Nilou: stateRule('skill', { attack: 'swordDanceFrames' }),
+  Zibai: stateRule('skill', { skill: 'skillSkillFrames' }),
+  // Judgment runs until it ends (no table in gcsim: about 3.5 s in its runs)
+  Neuvillette: { init: () => ({}), step: (_s, a) => (a.startsWith('charge') ? w(undefined, { frames: { default: 210 } }) : undefined) },
   Flins: {
     init: () => ({ flame: false, sym: false }),
-    step: (s, a) => {
-      if (isSkill(a)) { if (s.flame) { s.sym = true; return F.flinsStorm } s.flame = true; s.sym = false; return undefined }
-      if (isBurst(a) && s.sym) { s.sym = false; return F.flinsSq }
+    step: (s, a, cons) => {
+      if (isSkill(a)) { if (s.flame) { s.sym = true; return w(F.flinsStorm, { table: 'spearStormFrames', cd: { key: 'storm', s: cons >= 1 ? 4 : 6 } }) } s.flame = true; s.sym = false; return undefined }
+      if (isBurst(a) && s.sym) { s.sym = false; return w(F.flinsSq, { table: 'symphonyFrames', cd: null }) }
       return undefined
     },
     out: (s) => { s.flame = false; s.sym = false },
@@ -68,24 +110,37 @@ const RULES: Record<string, Rule> = {
   // Nightsoul points 40: Skill +20, a Plunge out of Fiery Passion +25 (at 40 she enters Fiery Passion), a Fiery Passion
   // Plunge spends them all and gives Apex Drive (C2: every Plunge does), in which the Burst is Volcano Kablam
   Varesa: {
-    init: () => ({ ns: 0, fp: false, apex: false }),
+    // (entering Fiery Passion gives a free Skill: gcsim varesa freeSkill, no cooldown)
+    init: () => ({ ns: 0, fp: false, apex: false, free: false, quick: false }),
     step: (s, a, cons) => {
-      const apex = s.apex
-      s.apex = false
-      if (isSkill(a)) { s.ns = Math.min(40, +s.ns + 20); return undefined }
+      const apex = s.apex, quick = s.quick
+      s.apex = false; s.quick = false
+      if (isSkill(a)) {
+        const free = s.free
+        s.free = false
+        s.quick = true
+        const form = w(undefined, { table: s.fp ? 'fierySkillFrames' : 'skillFrames', ...(free ? { cd: null } : {}) })
+        s.ns = Math.min(40, +s.ns + 20)
+        return form
+      }
       if (a.startsWith('high_plunge')) {
-        if (s.fp) { s.fp = false; s.ns = 0; s.apex = true; return F.varesaFpPlunge }
+        if (s.fp) { s.fp = false; s.ns = 0; s.apex = true; return w(F.varesaFpPlunge, { table: 'fieryHighPlungeFrames' }) }
         s.ns = Math.min(40, +s.ns + 25)
-        if (s.ns >= 40) s.fp = true
+        if (s.ns >= 40) { s.fp = true; s.free = true }
         s.apex = cons >= 2
         return undefined
       }
       if (isBurst(a)) {
-        if (apex) return F.varesaSq
+        if (apex) return w(F.varesaSq, { table: 'volcanicFrames', cd: null })
         const form = s.fp ? F.varesaFpQ : undefined
+        if (!s.fp) s.free = true
         s.ns = 40; s.fp = true
         return form
       }
+      // (her Skill turns the next attack into a quick Charged Attack into the air)
+      if (quick && (a.startsWith('charge') || isAttack(a))) return w(undefined, { table: s.fp ? 'fieryChargeFrames' : 'chargeFrames', less: { HighPlunge: s.fp ? 58 : 57 } })
+      if (s.fp && isAttack(a)) return w(undefined, { table: 'fieryAttackFrames' })
+      if (s.fp && a.startsWith('charge')) return w(undefined, { table: 'fieryChargeFrames' })
       return undefined
     },
     options: [
@@ -98,7 +153,9 @@ const RULES: Record<string, Rule> = {
     init: () => ({ flash: false }),
     step: (s, a) => {
       if (isSkill(a) && !isHold(a)) { s.flash = true; return undefined }
-      if (isBurst(a)) return s.flash ? F.skirkExt : F.skirkRuin
+      if (isBurst(a)) return s.flash ? w(F.skirkExt, { table: 'burstSkillFrames' }) : F.skirkRuin
+      if (s.flash && isAttack(a)) return w(undefined, { table: 'attackSkillFrames' })
+      if (s.flash && a.startsWith('charge')) return w(undefined, { table: 'chargeSkillFrames' })
       return undefined
     },
     out: (s) => { s.flash = false },
@@ -107,8 +164,10 @@ const RULES: Record<string, Rule> = {
   Tartaglia: {
     init: () => ({ melee: false }),
     step: (s, a) => {
-      if (isSkill(a)) { s.melee = !s.melee; return s.melee ? F.tartMelee : F.tartRanged }
-      if (isBurst(a)) return s.melee ? F.tartMeleeQ : F.tartRangedQ
+      // (entering Melee Stance puts the Skill on a 1 s cooldown, leaving it on 6 s: gcsim tartaglia/skill.go)
+      if (isSkill(a)) { s.melee = !s.melee; return s.melee ? w(F.tartMelee, { table: 'skillRangedFrames', cd: { key: 'skill', s: 1 } }) : w(F.tartRanged, { table: 'skillMeleeFrames', cd: { key: 'skill', s: 6 } }) }
+      if (isBurst(a)) return s.melee ? w(F.tartMeleeQ, { table: 'burstMeleeFrames' }) : w(F.tartRangedQ, { table: 'burstRangedFrames' })
+      if (s.melee && isAttack(a)) return w(undefined, { table: 'meleeFrames' })
       return undefined
     },
     out: (s) => { s.melee = false },
@@ -122,8 +181,8 @@ const RULES: Record<string, Rule> = {
   Durin: {
     init: () => ({ win: false, dark: false }),
     step: (s, a) => {
-      if (isSkill(a)) { if (s.win) { s.win = false; s.dark = false; return F.durinPurityE } s.win = true; return undefined }
-      if (isAttack(a) && s.win) { s.win = false; s.dark = true; return F.durinDarkE }
+      if (isSkill(a)) { if (s.win) { s.win = false; s.dark = false; return w(F.durinPurityE, { table: 'skillRecastWhiteFrames', cd: null }) } s.win = true; return undefined }
+      if (isAttack(a) && s.win) { s.win = false; s.dark = true; return w(F.durinDarkE, { table: 'skillRecastBlackFrames', cd: null }) }
       if (isBurst(a)) return s.dark ? F.durinDarkQ : F.durinPurityQ
       return undefined
     },
@@ -140,7 +199,27 @@ const RULES: Record<string, Rule> = {
     init: () => ({ wreaths: 0 }),
     step: (s, a) => {
       if (isSkill(a)) { s.wreaths = 3; return undefined }
-      if (a.startsWith('aim') && +s.wreaths > 0) { s.wreaths = +s.wreaths - 1; return F.tighnariWreath }
+      if (a.startsWith('aim') && +s.wreaths > 0) { s.wreaths = +s.wreaths - 1; return w(F.tighnariWreath, { table: 'aimedWreathFrames' }) }
+      return undefined
+    },
+  },
+  // Shadow Dance after her Skill: three Charged Attacks are Phantasm Performance while the party has Verdant Dew
+  // (gcsim nefer canTriggerPhantasm; the Dew from Lunar-Bloom is not followed here)
+  Nefer: {
+    init: () => ({ dance: false, left: 0 }),
+    step: (s, a) => {
+      if (isSkill(a)) { s.dance = true; s.left = 3; return undefined }
+      if (a.startsWith('charge') && s.dance && +s.left > 0) { s.left = +s.left - 1; return F.neferPhantasm }
+      return undefined
+    },
+    out: (s) => { s.dance = false },
+  },
+  // her Burst in Song of Ages Past (her Skill's state) deals more (gcsim vodyanitsa burstBonus)
+  Vodyanitsa: {
+    init: () => ({ song: false }),
+    step: (s, a) => {
+      if (isSkill(a)) { s.song = true; return undefined }
+      if (isBurst(a) && s.song) return F.vodyanitsaSongQ
       return undefined
     },
   },
@@ -149,7 +228,7 @@ const RULES: Record<string, Rule> = {
   Yelan: {
     init: () => ({ ready: true }),
     step: (s, a) => {
-      if (/^aim(\[(?!.*hold=[02-9]).*\])?$/.test(a) && s.ready) { s.ready = false; return F.yelanBarb }
+      if (/^aim(\[(?!.*hold=[02-9]).*\])?$/.test(a) && s.ready) { s.ready = false; return w(F.yelanBarb, { table: 'aimedBarbFrames' }) }
       return undefined
     },
   },
@@ -158,7 +237,9 @@ const RULES: Record<string, Rule> = {
     init: () => ({ on: false }),
     step: (s, a) => {
       if (isSkill(a)) { s.on = !s.on; return undefined }
-      if (a.startsWith('aim') && s.on) return F.chascaFire
+      // (Multitarget Fire's hold, six shells: about 2.1 s in gcsim's runs)
+      if (a.startsWith('aim') && s.on) return w(F.chascaFire, { frames: { default: 126 } })
+      if (isAttack(a) && s.on) return w(undefined, { table: 'attackSkillTapFrames' })
       return undefined
     },
     out: (s) => { s.on = false },
@@ -173,7 +254,7 @@ const LEVEL1 = f('charge lv 1', 'заряд ур. 1', 'Aimed Shot Charge Level 1
 const kindling = (n: number) => f(`kindling ×${n}`, `зажигат. ×${n}`, `Fully-Charged Aimed Shot and ${n} Kindling Arrow${n > 1 ? 's' : ''}`, `Заряженный выстрел и ${n} ${n > 1 ? 'зажигательные стрелы' : 'зажигательная стрела'}`)
 const BOW_SPECIAL: Record<string, Record<number, Form>> = {
   Ganyu: { 2: f('Frostflake', 'стрела-снежинка', 'Frostflake Arrow', 'Стрела-снежинка') },
-  Lyney: { 2: f('Prop Arrow', 'стрела-реквизит', 'Prop Arrow', 'Стрела-реквизит') },
+  Lyney: { 2: { ...f('Prop Arrow', 'стрела-реквизит', 'Prop Arrow', 'Стрела-реквизит'), table: 'aimedPropFrames' } },
   Tighnari: { 2: F.tighnariWreath },
   Sethos: { 2: f('Shadowpiercing', 'пронзающий тени', 'Shadowpiercing Shot', 'Пронзающий тени выстрел') },
   Yoimiya: { 2: kindling(1), 3: kindling(2), 4: kindling(3) },
@@ -196,7 +277,7 @@ export function bowForm(key: string, a: string): Form | undefined {
 export function bowOptions(key: string): FormOption[] {
   const sp = BOW_SPECIAL[key] ?? {}
   const all: [string, Form][] = [['aim[hold=0]', AIMED], ['aim[hold=1]', LV1_NAMED.has(key) ? LEVEL1 : CHARGED], ...Object.entries(sp).map(([lv, x]): [string, Form] => [`aim[hold=${lv}]`, x])]
-  return all.map(([id, x]) => ({ id, label: x.name, title: x.name }))
+  return all.map(([id, x]) => ({ id, label: x.name!, title: x.name }))
 }
 
 /** the form each action takes (undefined: the plain move), following every member's state through the list */
@@ -206,7 +287,9 @@ export function formsOf(acts: GcsimAction[], keys: string[], cons: number[]): (F
   return acts.map((x) => {
     if (x.member !== active) { const r = RULES[keys[active]]; if (r?.out && st[active]) r.out(st[active]!); active = x.member }
     const r = RULES[keys[x.member]]
-    return (r && st[x.member] ? r.step(st[x.member]!, x.a, cons[x.member] ?? 0) : undefined) ?? bowForm(keys[x.member], x.a)
+    const own = r && st[x.member] ? r.step(st[x.member]!, x.a, cons[x.member] ?? 0) : undefined
+    const bow = bowForm(keys[x.member], x.a)
+    return own?.short ? own : own || bow ? { ...bow, ...own } : undefined
   })
 }
 

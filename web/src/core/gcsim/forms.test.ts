@@ -17,7 +17,7 @@ import { getCharacter } from '../engine/registry'
 import type { MemberInput, TeamCtx } from '../engine/types'
 
 const seq = (member: number, ...a: string[]): GcsimAction[] => a.map((x) => ({ member, a: x }))
-const shorts = (acts: GcsimAction[], keys: string[], cons = keys.map(() => 0)) => formsOf(acts, keys, cons).map((x) => x?.short.en)
+const shorts = (acts: GcsimAction[], keys: string[], cons = keys.map(() => 0)) => formsOf(acts, keys, cons).map((x) => x?.short?.en)
 
 describe('forms of moves', () => {
   it('Flins: Spearstorm on the second Skill, the short Burst after it, both gone after a swap', () => {
@@ -48,13 +48,16 @@ describe('forms of moves', () => {
     expect(shorts(seq(0, 'skill', 'attack', 'burst'), ['Durin'])).toEqual([undefined, 'E: Darkness', 'Q: Darkness'])
     expect(expandForm(seq(0, 'skill', 'skill', 'burst'), ['Durin'], [0], 0, 'burst#dark')).toEqual(['skill', 'attack', 'burst'])
     expect(formOptions('Bennett')).toEqual([])
+    // characters added to the site's gcsim in 0.14.7
+    expect(shorts(seq(0, 'charge', 'skill', 'charge', 'charge', 'charge', 'charge'), ['Nefer'])).toEqual([undefined, undefined, 'CA: Phantasm Performance', 'CA: Phantasm Performance', 'CA: Phantasm Performance', undefined])
+    expect(shorts(seq(0, 'burst', 'skill', 'burst'), ['Vodyanitsa'])).toEqual([undefined, undefined, 'Q (Song of Ages Past)'])
   })
   it('bows: the Charged Attack by charge level, with each character’s own shots', () => {
-    expect(bowForm('Fischl', 'aim')?.name.en).toBe('Fully-Charged Aimed Shot')
-    expect(bowForm('Fischl', 'aim[hold=0]')?.name.en).toBe('Aimed Shot (quick, Physical)')
+    expect(bowForm('Fischl', 'aim')?.name?.en).toBe('Fully-Charged Aimed Shot')
+    expect(bowForm('Fischl', 'aim[hold=0]')?.name?.en).toBe('Aimed Shot (quick, Physical)')
     // gcsim's bare aim is Ganyu's Frostflake Arrow, her level 1 shot is a level of its own
-    expect(bowForm('Ganyu', 'aim')?.name.ru).toBe('Стрела-снежинка')
-    expect(bowForm('Ganyu', 'aim[hold=1]')?.name.en).toBe('Aimed Shot Charge Level 1')
+    expect(bowForm('Ganyu', 'aim')?.name?.ru).toBe('Стрела-снежинка')
+    expect(bowForm('Ganyu', 'aim[hold=1]')?.name?.en).toBe('Aimed Shot Charge Level 1')
     expect(bowOptions('Yoimiya').map((o) => o.id)).toEqual(['aim[hold=0]', 'aim[hold=1]', 'aim[hold=2]', 'aim[hold=3]', 'aim[hold=4]'])
     expect(shorts(seq(0, 'aim', 'skill', 'aim', 'aim', 'aim', 'aim'), ['Tighnari'])).toEqual(['charge lv 1', undefined, 'Wreath Arrow', 'Wreath Arrow', 'Wreath Arrow', 'charge lv 1'])
     expect(shorts(seq(0, 'skill', 'aim', 'skill', 'aim'), ['Chasca'])).toEqual([undefined, 'Multitarget Fire', undefined, 'charged shot'])

@@ -1,0 +1,232 @@
+// The rotation's timing before any run: each action's length from gcsim's own frame data (data/frames.json: the
+// cancel tables parsed from gcsim's sources, and gcsim runs of each character's basic strings for the hitlag and for
+// characters whose tables could not be parsed), how much of its animation the next action cuts, the swaps between
+// characters (gcsim: 12 frames, and a swap at most once a second) and the waits for a Skill or Burst still on
+// cooldown (the game's CD from the talent tables; charges as gcsim gives them). Energy is not counted: the site's
+// looped runs assume Bursts are ready, as KQM standards do. gcsim's run is what counts; this is the estimate shown
+// before it.
+import framesData from '../../data/frames.json'
+import { getCharacter } from '../engine/registry'
+import type { GcsimAction } from './config'
+import { formsOf, type Form } from './forms'
+
+type Table = Record<string, number>
+interface Frames { cancels?: Record<string, Table | Table[]>; measured?: { seq: Record<string, [string, number, number, number, string][]> } }
+const FRAMES = (framesData as unknown as { chars: Record<string, Frames> }).chars
+
+export const SWAP_FRAMES = 12
+const SWAP_CD = 60
+/** gcsim's cancel-table key for the next action */
+const NEXT: Record<string, string> = { attack: 'Attack', charge: 'Charge', aim: 'Aim', skill: 'Skill', burst: 'Burst', dash: 'Dash', jump: 'Jump', walk: 'Walk', high_plunge: 'HighPlunge', low_plunge: 'LowPlunge' }
+export const baseOf = (a: string) => a.replace(/[:[].*$/, '')
+const holdOf = (a: string) => +(a.match(/hold=(\d)/)?.[1] ?? NaN)
+/** cooldowns a move resets (gcsim ResetActionCooldown): Arlecchino's Burst her Skill's, Kazuha's at C1 */
+const RESETS: Record<string, (c: number) => Record<string, string[]>> = {
+  Arlecchino: () => ({ burst: ['skill'] }), KaedeharaKazuha: (c): Record<string, string[]> => (c >= 1 ? { burst: ['skill'] } : {}),
+}
+/** skill charges gcsim gives (SetNumCharges in internal/characters) */
+const CHARGES: Record<string, (c: number) => number> = {
+  Amber: (c) => (c >= 4 ? 2 : 1), Baizhu: (c) => (c >= 1 ? 2 : 1), Ganyu: (c) => (c >= 2 ? 2 : 1), Lynette: (c) => (c >= 4 ? 2 : 1),
+  Shenhe: (c) => (c >= 1 ? 2 : 1), Sucrose: (c) => (c >= 1 ? 2 : 1), Xianyun: (c) => (c >= 1 ? 2 : 1), Xiao: (c) => (c >= 1 ? 3 : 2),
+  Yelan: (c) => (c >= 1 ? 2 : 1), LanYan: (c) => (c >= 6 ? 2 : 1), Klee: () => 2, Navia: () => 2, YaeMiko: () => 3, Varesa: () => 2,
+}
+
+type Row = { label: { en: string }; parts: { values: number[] }[] }
+/** the Skill's (press, hold) and the Burst's CD in seconds from the talent tables */
+function cdsOf(key: string): { skill?: number; hold?: number; burst?: number } {
+  let t: Record<string, { rows: unknown[] }> = {}
+  try { t = getCharacter(key).talents } catch { return {} }
+  const find = (tal: string, re: RegExp) => (t[tal]?.rows as Row[] | undefined)?.find((r) => re.test(r.label.en))
+  const skill = find('skill', /^(Skill |Elemental Skill |Press )?CD$/i) ?? find('skill', /^CD\b/i)
+  const hold = find('skill', /hold.*CD|CD.*hold/i)
+  const burst = find('burst', /^CD$/i)
+  return {
+    skill: skill?.parts[0]?.values[0],
+    hold: hold?.parts[0]?.values[0] ?? skill?.parts[1]?.values[0] ?? skill?.parts[0]?.values[0],
+    burst: burst?.parts[0]?.values[0],
+  }
+}
+
+/** a table named in the character's cancels (a hit or a charge level of a list) */
+function table(f: Frames, name: string, idx = 0): Table | undefined {
+  const t = f.cancels?.[name]
+  if (!t) return undefined
+  return Array.isArray(t) ? t[Math.min(idx, t.length - 1)] : t
+}
+const first = (f: Frames, names: string[], idx = 0) => { for (const n of names) { const t = table(f, n, idx); if (t) return t } return undefined }
+/** what the gcsim runs of the character's strings measured (expected frames, hitlag) */
+function measured(f: Frames, seq: string, i = 0): { exp: number; lag: number } | undefined {
+  const s = f.measured?.seq[seq]?.[i]
+  return s ? { exp: s[1], lag: s[3] } : undefined
+}
+
+/** the cancel table of one action (attack: hit `hit` of the string) */
+export function tableOf(key: string, a: string, hit: number, form: Form | undefined): { t: Table; lag: number; hits: number } {
+  const f = FRAMES[key] ?? {}
+  const b = baseOf(a)
+  const named = form?.frames ?? (form?.table ? table(f, form.table, b === 'aim' ? holdOf(a) || 0 : hit) : undefined)
+  const hits = Array.isArray(f.cancels?.attackFrames) ? f.cancels!.attackFrames.length : Array.isArray(f.cancels?.attackFramesNormal) ? (f.cancels!.attackFramesNormal as Table[]).length : (f.measured?.seq['attack:6']?.length ?? 6)
+  const fallback = (seq: string, i: number, toAttack?: string): Table => {
+    const m = measured(f, seq, i), n = toAttack ? measured(f, toAttack, 0) : undefined
+    return { default: m?.exp ?? 30, ...(n ? { Attack: n.exp } : {}) }
+  }
+  const lagOf = (seq: string, i = 0) => measured(f, seq, i)?.lag ?? 0
+  switch (b) {
+    case 'attack': {
+      const t = named ?? first(f, ['attackFrames', 'attackFramesNormal'], hit)
+      return { t: t ?? { default: measured(f, 'attack:6', hit % 6)?.exp ?? 25, Attack: measured(f, 'attack:6', hit % 6)?.exp ?? 25 }, lag: lagOf('attack:6', hit % 6), hits }
+    }
+    case 'charge': return { t: named ?? first(f, ['chargeFrames', 'chargeFramesNormal', 'swordCAFrames']) ?? fallback('attack, charge', 1), lag: lagOf('attack, charge', 1), hits }
+    case 'aim': {
+      const lv = Number.isNaN(holdOf(a)) ? 1 : holdOf(a)
+      return { t: named ?? first(f, ['aimedFrames'], lv) ?? fallback('aim', 0), lag: 0, hits }
+    }
+    case 'skill': {
+      const hold = holdOf(a) > 0
+      const t = named ?? (hold ? first(f, ['skillHoldFrames', 'skillFramesHold', 'skillLeapFrames']) : first(f, ['skillFrames', 'skillPressFrames', 'skillTapFrames', 'skillFramesNormal']))
+      return { t: t ?? fallback(hold ? 'skill[hold=1]' : 'skill', 0, hold ? undefined : 'skill, attack:6'), lag: lagOf(hold ? 'skill[hold=1]' : 'skill'), hits }
+    }
+    case 'burst': return { t: named ?? first(f, ['burstFrames', 'burstFramesNormal', 'burstFramesGrounded', 'burstFramesNS']) ?? fallback('burst', 0, 'burst, attack:6'), lag: lagOf('burst'), hits }
+    case 'high_plunge': return { t: named ?? first(f, ['highPlungeFrames']) ?? { default: 70 }, lag: 0, hits }
+    case 'low_plunge': return { t: named ?? first(f, ['lowPlungeFrames']) ?? { default: 70 }, lag: 0, hits }
+    case 'dash': return { t: named ?? first(f, ['dashFrames']) ?? { default: measured(f, 'dash')?.exp ?? 20 }, lag: 0, hits }
+    case 'jump': return { t: named ?? { default: measured(f, 'jump')?.exp ?? 30 }, lag: 0, hits }
+    default: return { t: { default: 30 }, lag: 0, hits }
+  }
+}
+
+export interface EstStep {
+  /** frame the action starts (after its swap and its wait) */
+  start: number
+  /** frames until the next action starts (the last action: its whole animation) */
+  dur: number
+  /** its whole animation (a string of attacks: up to its last hit's whole animation) */
+  full: number
+  /** frames of the animation the next action cuts (0 when the next one simply follows on) */
+  cut: number
+  /** the swap to this action's character before it */
+  swap: number
+  /** waiting for the Skill or Burst to come off cooldown before it */
+  wait: number
+  waitFor?: 'skill' | 'burst' | string
+}
+export interface Estimate { steps: EstStep[]; total: number; cut: number; swaps: number; waits: number }
+
+/** the rotation's estimated timing (frames, 60 a second) */
+export function estimate(acts: GcsimAction[], keys: string[], cons: number[], forms: (Form | undefined)[] = formsOf(acts, keys, cons)): Estimate {
+  const steps: EstStep[] = []
+  const counter = keys.map(() => 0)
+  // cooldown state per member and key: charges left, when the running recharge ends
+  const cd = keys.map(() => new Map<string, { left: number; max: number; end: number | null; len: number }>())
+  const cds = keys.map(cdsOf)
+  let t = 0, active = acts[0]?.member ?? 0, lastSwap = -Infinity
+  let cutAll = 0, swaps = 0, waits = 0
+  for (let i = 0; i < acts.length; i++) {
+    const x = acts[i], key = keys[x.member], form = forms[i]
+    const b = baseOf(x.a)
+    let swap = 0
+    if (x.member !== active) {
+      // (a second swap within a second of the last waits for the swap cooldown)
+      swap = SWAP_FRAMES + Math.max(0, lastSwap + SWAP_CD - t)
+      t += swap; lastSwap = t - SWAP_FRAMES; swaps += swap
+      counter[active] = 0
+      active = x.member
+    }
+    // cooldowns: the form's own (Flins's Spearstorm), none (his short Burst), or the Skill's / Burst's
+    let wait = 0, waitFor: string | undefined
+    const ck = form?.cd === null ? undefined : form?.cd?.key ?? (b === 'skill' || b === 'burst' ? b : undefined)
+    if (ck) {
+      const len = Math.round(60 * (form?.cd?.s ?? (ck === 'burst' ? cds[x.member].burst : holdOf(x.a) > 0 ? cds[x.member].hold : cds[x.member].skill) ?? 0))
+      if (len > 0) {
+        const max = ck === 'skill' ? CHARGES[key]?.(cons[x.member] ?? 0) ?? 1 : 1
+        const s = cd[x.member].get(ck) ?? { left: max, max, end: null, len }
+        const settle = (at: number) => { while (s.end !== null && s.end <= at) { s.left++; s.end = s.left < s.max ? s.end + s.len : null } }
+        settle(t)
+        if (s.left === 0 && s.end !== null) { wait = s.end - t; t = s.end; settle(t); waitFor = ck }
+        s.left--
+        if (s.end === null) { s.end = t + len; s.len = len }
+        cd[x.member].set(ck, s)
+        waits += wait
+      }
+    }
+    // the action's frames: to the next action's start (by the next action's kind), or the swap, or all of it
+    const next = acts[i + 1]
+    const nk = !next ? undefined : next.member !== x.member ? 'Swap' : NEXT[baseOf(next.a)] ?? 'default'
+    let dur = 0, full = 0
+    // (`attack:4` is four Normal Attacks, `charge:3` three Charged Attacks)
+    const n = Math.max(1, +(x.a.match(/^[a-z_]+:(\d+)/)?.[1] ?? 1))
+    const again = NEXT[b] ?? 'default'
+    for (let k = 0; k < n; k++) {
+      const hit = b === 'attack' ? counter[x.member] : 0
+      const { t: tb, lag, hits } = tableOf(key, x.a, hit, form)
+      const last = k === n - 1
+      const to = !last ? (tb[again] ?? tb.default) : nk ? (tb[nk] ?? tb.default) - (form?.less?.[nk] ?? 0) : tb.default
+      dur += to + lag
+      full += (!last ? (tb[again] ?? tb.default) : tb.default) + lag
+      if (b === 'attack') counter[x.member] = (hit + 1) % hits
+    }
+    if (b !== 'attack') counter[x.member] = 0
+    for (const k of RESETS[key]?.(cons[x.member] ?? 0)[b] ?? []) cd[x.member].delete(k)
+    // what a cancel cuts: an attack's, a Charged Attack's, an aimed shot's or a plunge's animation cut by anything but
+    // its own string going on, and any animation cut by a dash or a jump (a Skill flowing into the Burst is not counted)
+    const cancels = nk === 'Dash' || nk === 'Jump' || (['attack', 'charge', 'aim', 'high_plunge', 'low_plunge'].includes(b) && nk !== again && nk !== 'default')
+    const cut = nk && cancels ? Math.max(0, full - dur) : 0
+    cutAll += cut
+    steps.push({ start: t, dur, full, cut, swap, wait, waitFor })
+    t += dur
+  }
+  return { steps, total: t, cut: cutAll, swaps, waits }
+}
+
+/** Normal Attacks to fill a wait before action `i`: whole strings first, then the longest part of one that still fits,
+ * so the rotation gets no longer than it was with the wait (6 frames of slack); none for a short wait, or when an
+ * attack there would change what a later action does (Durin's Normal Attack in his Skill's window is a Transmutation) */
+export function fillFor(acts: GcsimAction[], keys: string[], cons: number[], i: number): { a: string[]; frames: number } | undefined {
+  const base = estimate(acts, keys, cons)
+  if ((base.steps[i]?.wait ?? 0) < 15) return undefined
+  const member = acts[i].member, hits = Math.min(6, hitsOf(keys[member]))
+  const forms0 = formsOf(acts, keys, cons).map((f) => f?.short?.en)
+  const fill: string[] = []
+  for (let round = 0; round < 3; round++) {
+    let best: string | undefined
+    for (let n = 1; n <= hits; n++) {
+      const a = n === 1 ? 'attack' : `attack:${n}`
+      const next = [...acts.slice(0, i), ...[...fill, a].map((x) => ({ member, a: x })), ...acts.slice(i)]
+      const f1 = formsOf(next, keys, cons).map((f) => f?.short?.en)
+      const j = i + fill.length + 1
+      if (f1.slice(j).some((s, k) => s !== forms0[i + k]) || f1.slice(i, j).some((s) => s !== undefined)) break
+      if (estimate(next, keys, cons).total > base.total + 6) break
+      best = a
+    }
+    if (!best) break
+    fill.push(best)
+    if (best !== (hits === 1 ? 'attack' : `attack:${hits}`)) break
+  }
+  if (!fill.length) return undefined
+  const e = estimate([...acts.slice(0, i), ...fill.map((a) => ({ member, a })), ...acts.slice(i)], keys, cons)
+  return { a: fill, frames: e.steps.slice(i, i + fill.length).reduce((t, s) => t + s.dur, 0) }
+}
+
+/** how many hits the character's Normal Attack string has (gcsim's tables) */
+export function hitsOf(key: string): number {
+  const f = FRAMES[key] ?? {}
+  const t = f.cancels?.attackFrames ?? f.cancels?.attackFramesNormal
+  return Array.isArray(t) ? t.length : Math.min(6, f.measured?.seq['attack:6']?.length ?? 5)
+}
+
+/** where a dash can cut one Normal Attack hit at the earliest (its frame from the hit's start, gcsim's cancel table),
+ * and the hit's whole animation */
+export function dashCancel(key: string, a: string, hit: number, form?: Form): { at: number; full: number } {
+  const { t, lag } = tableOf(key, a, hit, form)
+  return { at: (t.Dash ?? t.default) + lag, full: t.default + lag }
+}
+
+/** `attack:4` is four Normal Attacks, `charge:3` three Charged Attacks: how many actions gcsim runs for one of the list */
+export const countOf = (a: string) => +(a.match(/^[a-z_]+:(\d+)/)?.[1] ?? 1)
+const attackOf = (n: number) => (n === 1 ? 'attack' : `attack:${n}`)
+/** the list with a dash right after hit k (0-based) of the Normal Attack string at i (the string split there) */
+export function dashAfter(list: GcsimAction[], i: number, k: number): GcsimAction[] {
+  const x = list[i], n = countOf(x.a), dash = { member: x.member, a: 'dash' }
+  if (k >= n - 1) return [...list.slice(0, i + 1), dash, ...list.slice(i + 1)]
+  return [...list.slice(0, i), { member: x.member, a: attackOf(k + 1) }, dash, { member: x.member, a: attackOf(n - k - 1) }, ...list.slice(i + 1)]
+}
