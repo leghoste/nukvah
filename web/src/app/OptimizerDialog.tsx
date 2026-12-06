@@ -492,7 +492,7 @@ function TeamView({ run, members, lib, lang, saved, onApply, onSave }: {
     return (
       <div className="opt-status run">
         <span className="opt-bar"><span style={{ width: `${p ? Math.max(3, ((p.round * p.of + p.done) / (3 * p.of)) * 100) : 3}%` }} /></span>
-        <span>{p ? `${t('Round', 'Круг')} ${p.round + 1} · ${getCharacter(members[p.member].key).name[lang]}` : t('Searching', 'Ищу')}</span>
+        <span>{p ? `${t('Round', 'Круг')} ${p.round + 1} · ${p.phase === 'combos' ? t('checking the combinations', 'проверяю сочетания') : getCharacter(members[p.member].key).name[lang] + (p.phase === 'conflicts' ? t(' without the taken pieces', ' без занятых кусков') : '')}` : t('Searching', 'Ищу')}</span>
       </div>
     )
   }
