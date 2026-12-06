@@ -87,18 +87,41 @@ export function actionCell(a: string, lang: Lang, label?: string): { kind: ActKi
   return { kind, label: ACT[base]?.[lang] ?? base }
 }
 
-/** the rotation as the card draws it: a portrait, then that member's actions; the same action in a row is one cell ×n */
-export function rotationSegments(actions: CardInput['actions'], lang: Lang): { member: number; cells: { kind: ActKind; label: string; n: number }[] }[] {
-  const out: { member: number; cells: { kind: ActKind; label: string; n: number }[] }[] = []
+export type Cell = { kind: ActKind; label: string; n: number; dash: boolean }
+/** a combo repeated in a row, drawn once with ×n (Hu Tao's N1 CA seven times) */
+export type Combo = { combo: Cell[]; n: number }
+const sameCell = (a: Cell, b: Cell) => a.label === b.label && a.kind === b.kind && a.n === b.n
+/** a member's cells with every combo of 2 to 4 actions repeated in a row folded into one ×n (the fold covering the
+ * most cells wins) */
+export function foldCombos(cells: Cell[]): (Cell | Combo)[] {
+  const out: (Cell | Combo)[] = []
+  let i = 0
+  while (i < cells.length) {
+    let best: { len: number; reps: number } | null = null
+    for (let len = 2; len <= 4; len++) {
+      let reps = 1
+      while (i + (reps + 1) * len <= cells.length && cells.slice(i, i + len).every((c, k) => sameCell(c, cells[i + reps * len + k]))) reps++
+      if (reps >= 2 && (!best || reps * len > best.reps * best.len)) best = { len, reps }
+    }
+    if (best) { out.push({ combo: cells.slice(i, i + best.len), n: best.reps }); i += best.len * best.reps }
+    else out.push(cells[i++])
+  }
+  return out
+}
+
+/** the rotation as the card draws it: a portrait, then that member's actions; the same action in a row is one cell ×n,
+ * a combo repeated in a row is drawn once ×n */
+export function rotationSegments(actions: CardInput['actions'], lang: Lang): { member: number; cells: (Cell | Combo)[] }[] {
+  const out: { member: number; cells: Cell[] }[] = []
   for (const x of actions) {
     const c = actionCell(x.a, lang, x.label)
     let seg = out.at(-1)
     if (!seg || seg.member !== x.member) out.push((seg = { member: x.member, cells: [] }))
     const last = seg.cells.at(-1)
     if (last && last.label === c.label && last.kind === c.kind) last.n++
-    else seg.cells.push({ ...c, n: 1 })
+    else seg.cells.push({ ...c, n: 1, dash: isDash(x.a) })
   }
-  return out
+  return out.map((sg) => ({ member: sg.member, cells: foldCombos(sg.cells) }))
 }
 
 /** the talent levels the game shows: +3 from the third and the fifth constellations where the kit has them */
@@ -303,7 +326,7 @@ function tile(c: Ctx, x: number, y: number, s: number, rarity: number, im: HTMLI
 }
 
 /** a talent icon in the game's dark round badge (the site's .talent-badge); a strip cell or a whole picture */
-function badge(c: Ctx, cx: number, cy: number, d: number, im: HTMLImageElement | null, cell?: number, cells = 11) {
+function badge(c: Ctx, cx: number, cy: number, d: number, im: HTMLImageElement | null, cell?: number, cells = 11, ring?: string) {
   c.save()
   c.beginPath()
   c.arc(cx, cy, d / 2, 0, Math.PI * 2)
@@ -311,8 +334,8 @@ function badge(c: Ctx, cx: number, cy: number, d: number, im: HTMLImageElement |
   g.addColorStop(0, '#4b4275'); g.addColorStop(0.75, '#211b3c'); g.addColorStop(1, '#211b3c')
   c.fillStyle = g
   c.fill()
-  c.strokeStyle = 'rgba(211, 188, 142, .7)'
-  c.lineWidth = 1.2
+  c.strokeStyle = ring ?? 'rgba(211, 188, 142, .7)'
+  c.lineWidth = ring ? 1.6 : 1.2
   c.stroke()
   if (im) {
     const inner = d * 0.8
@@ -616,7 +639,8 @@ function qrPanel(c: Ctx, input: CardInput, x: number, y: number, w: number, h: n
   for (const p of parts) { c.fillText(fit(c, p, tw), tx, ly); ly += 17 }
 }
 
-/** a move's sign in its circle: a dash as two chevrons, a jump or a plunge as an arrow, anything else a dot */
+/** a move without a game icon of its own on the site: a jump as an arrow, anything else a dot (a dash takes the game's
+ * sprint icon, img/ui/Sprint: the sprint talent icon without its grey disc, Max 6 Dec 2026) */
 function moveGlyph(c: Ctx, label: string, x: number, y: number) {
   c.save()
   c.strokeStyle = GOLD_HI
@@ -624,38 +648,46 @@ function moveGlyph(c: Ctx, label: string, x: number, y: number) {
   c.lineCap = 'round'
   c.lineJoin = 'round'
   c.beginPath()
-  if (/dash|рывок/.test(label)) for (const dx of [-6, 3]) { c.moveTo(x + dx - 4, y - 7); c.lineTo(x + dx + 3, y); c.lineTo(x + dx - 4, y + 7) }
-  else if (/jump|прыж/.test(label)) { c.moveTo(x, y + 8); c.lineTo(x, y - 8); c.moveTo(x - 6, y - 2); c.lineTo(x, y - 8); c.lineTo(x + 6, y - 2) }
+  if (/jump|прыж/.test(label)) { c.moveTo(x, y + 8); c.lineTo(x, y - 8); c.moveTo(x - 6, y - 2); c.lineTo(x, y - 8); c.lineTo(x + 6, y - 2) }
   else { c.arc(x, y, 2.5, 0, Math.PI * 2) }
   c.stroke()
   c.restore()
 }
+const isDash = (a: string) => a.replace(/[:[].*$/, '') === 'dash'
 
-const ROW_H = 76, CELL_GAP = 6, FACE = 46
+const ROW_H = 76, CELL_GAP = 6, FACE = 46, COMBO_PAD = 4
 async function rotationPanel(c: Ctx | null, input: CardInput, x: number, y: number, w: number, colors: string[]): Promise<number> {
   const { lang } = input
   const segs = rotationSegments(input.actions, lang)
   const meas = c ?? (document.createElement('canvas').getContext('2d') as Ctx)
   meas.font = `600 12px ${TEXT}`
   const cellW = (label: string) => Math.max(44, Math.ceil(meas.measureText(label).width) + 10)
-  // lay out: a portrait, its cells; a member's run that does not fit the line goes on the next one
+  // lay out: a portrait, its cells; a member's run that does not fit the line goes on the next one (and only a run
+  // longer than a whole line is split)
   const left = x + 20, right = x + w - 20
-  type Placed = { kind: 'face'; member: number; x: number; line: number } | { kind: 'cell'; member: number; cell: { kind: ActKind; label: string; n: number }; x: number; w: number; line: number } | { kind: 'sep'; x: number; line: number }
+  type Placed = { kind: 'face'; seg: number; member: number; x: number; line: number } | { kind: 'cell'; seg: number; member: number; cell: Cell; x: number; w: number; line: number }
+    | { kind: 'combo'; seg: number; member: number; n: number; x: number; w: number; line: number } | { kind: 'sep'; x: number; line: number }
+  const itemW = (it: Cell | Combo) => ('combo' in it ? it.combo.reduce((a, cl) => a + cellW(cl.label) + CELL_GAP, 0) - CELL_GAP + 2 * COMBO_PAD + 18 : cellW(it.label))
   const placed: Placed[] = []
   let cx = left, line = 0
   segs.forEach((s, si) => {
-    const need = FACE + 10 + s.cells.reduce((a, cl) => a + cellW(cl.label) + CELL_GAP, 0)
+    const need = FACE + 10 + s.cells.reduce((a, cl) => a + itemW(cl) + CELL_GAP, 0)
     if (si > 0) {
-      if (cx + 22 + Math.min(need, FACE + 10 + cellW(s.cells[0].label)) > right) { line++; cx = left }
+      // (a member's run that fits a line of its own is not split between two)
+      if (cx + 22 + (need <= right - left ? need : FACE + 10 + itemW(s.cells[0])) > right) { line++; cx = left }
       else { placed.push({ kind: 'sep', x: cx + 4, line }); cx += 22 }
     }
-    placed.push({ kind: 'face', member: s.member, x: cx, line })
+    placed.push({ kind: 'face', seg: si, member: s.member, x: cx, line })
     cx += FACE + 10
-    for (const cl of s.cells) {
-      const cw = cellW(cl.label)
-      if (cx + cw > right) { line++; cx = left + FACE + 10 }
-      placed.push({ kind: 'cell', member: s.member, cell: cl, x: cx, w: cw, line })
-      cx += cw + CELL_GAP
+    for (const it of s.cells) {
+      const iw = itemW(it)
+      if (cx + iw > right) { line++; cx = left + FACE + 10 }
+      if ('combo' in it) {
+        placed.push({ kind: 'combo', seg: si, member: s.member, n: it.n, x: cx, w: iw, line })
+        let gx = cx + COMBO_PAD
+        for (const cl of it.combo) { const cw = cellW(cl.label); placed.push({ kind: 'cell', seg: si, member: s.member, cell: cl, x: gx, w: cw, line }); gx += cw + CELL_GAP }
+      } else placed.push({ kind: 'cell', seg: si, member: s.member, cell: it, x: cx, w: iw, line })
+      cx += iw + CELL_GAP
     }
   })
   const lines = line + 1
@@ -667,11 +699,41 @@ async function rotationPanel(c: Ctx | null, input: CardInput, x: number, y: numb
     const [side, strip, auto] = await Promise.all([img(imgUrl('s', m.key)), img(imgUrl('t', m.key)), img(imgUrl('ui', ch.weaponType ?? 'sword'))])
     return { side, strip, auto }
   }))
+  const sprint = await img(imgUrl('ui', 'Sprint'))
+  // each member's run tinted in their colour (the chart's and the rows'), so the eye groups it (Max, 6 Dec 2026)
+  const runs = new Map<string, { member: number; line: number; a: number; b: number }>()
+  for (const p of placed) {
+    if (p.kind === 'sep') continue
+    const k = `${p.seg}:${p.line}`, w0 = p.kind === 'face' ? FACE : p.w
+    const r = runs.get(k)
+    if (r) { r.a = Math.min(r.a, p.x); r.b = Math.max(r.b, p.x + w0) } else runs.set(k, { member: p.member, line: p.line, a: p.x, b: p.x + w0 })
+  }
+  for (const r of runs.values()) {
+    const top = y + 50 + r.line * ROW_H
+    rr(c, r.a - 6, top - 6, r.b - r.a + 12, 70, 29)
+    c.fillStyle = `${colors[r.member]}1f`
+    c.fill()
+    c.strokeStyle = `${colors[r.member]}70`
+    c.lineWidth = 1
+    c.stroke()
+  }
   for (const p of placed) {
     const top = y + 50 + p.line * ROW_H
     if (p.kind === 'sep') {
       c.strokeStyle = 'rgba(211, 188, 142, .45)'; c.lineWidth = 1.5
       c.beginPath(); c.moveTo(p.x + 4, top + 16); c.lineTo(p.x + 10, top + 23); c.lineTo(p.x + 4, top + 30); c.stroke()
+      continue
+    }
+    if (p.kind === 'combo') {
+      // the repeated combo: a frame in the member's colour round its cells, the count after them
+      rr(c, p.x, top - 1, p.w, 60, 22)
+      c.fillStyle = 'rgba(10, 8, 24, .35)'; c.fill()
+      c.strokeStyle = `${colors[p.member]}99`; c.lineWidth = 1; c.setLineDash([4, 3]); c.stroke(); c.setLineDash([])
+      c.font = `700 15px ${DISPLAY}`
+      c.fillStyle = GOLD_HI
+      c.textAlign = 'center'
+      c.fillText(`×${p.n}`, p.x + p.w - 14, top + 25)
+      c.textAlign = 'left'
       continue
     }
     if (p.kind === 'face') {
@@ -692,12 +754,14 @@ async function rotationPanel(c: Ctx | null, input: CardInput, x: number, y: numb
     const { cell } = p
     const bx = p.x + p.w / 2, by = top + 20
     const im = ims[p.member]
-    if (cell.kind === 'skill' || cell.kind === 'burst') badge(c, bx, by, 38, im?.strip ?? null, TALENT_CELLS.indexOf(cell.kind))
-    else if (cell.kind === 'auto') badge(c, bx, by, 38, im?.auto ?? null)
+    const ring = colors[p.member]
+    if (cell.kind === 'skill' || cell.kind === 'burst') badge(c, bx, by, 38, im?.strip ?? null, TALENT_CELLS.indexOf(cell.kind), 11, ring)
+    else if (cell.kind === 'auto') badge(c, bx, by, 38, im?.auto ?? null, undefined, 11, ring)
+    else if (cell.dash) badge(c, bx, by, 38, sprint, undefined, 11, ring)
     else {
       c.beginPath(); c.arc(bx, by, 19, 0, Math.PI * 2)
       c.fillStyle = 'rgba(28, 23, 64, .8)'; c.fill()
-      c.strokeStyle = 'rgba(211, 188, 142, .55)'; c.lineWidth = 1.2; c.stroke()
+      c.strokeStyle = ring; c.lineWidth = 1.4; c.stroke()
       moveGlyph(c, cell.label, bx, by)
     }
     if (cell.n > 1) {
@@ -711,7 +775,7 @@ async function rotationPanel(c: Ctx | null, input: CardInput, x: number, y: numb
     }
     c.font = `600 12px ${TEXT}`
     c.textAlign = 'center'
-    c.fillStyle = PARCH_HI
+    c.fillStyle = mix(colors[p.member], '#ffffff', 0.55)
     c.fillText(cell.label, bx, by + 36)
     c.textAlign = 'left'
   }

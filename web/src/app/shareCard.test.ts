@@ -1,7 +1,7 @@
 // The team card's pure parts (app/shareCard.ts): the rotation's cells, the members' colours, the chart's steps, the
 // talent levels shown, and the QR code's size (a short link has to stay small enough for the mark in its middle).
 import { describe, expect, it } from 'vitest'
-import { actionCell, memberColors, niceStep, qrOf, rotationSegments, shownTalents } from './shareCard'
+import { actionCell, memberColors, niceStep, qrOf, rotationSegments, shownTalents, type Cell, type Combo } from './shareCard'
 import { defaultMember } from './state'
 
 describe('team card', () => {
@@ -24,7 +24,16 @@ describe('team card', () => {
       { member: 0, a: 'dash' }, { member: 0, a: 'charge' }, { member: 1, a: 'skill' },
     ], 'en')
     expect(segs.map((s) => s.member)).toEqual([1, 0, 1])
-    expect(segs[1].cells.map((c) => `${c.label}×${c.n}`)).toEqual(['E×1', 'CA×2', 'dash×1', 'CA×1'])
+    expect(segs[1].cells.map((c) => ('combo' in c ? 'combo' : `${c.label}×${c.n}`))).toEqual(['E×1', 'CA×2', 'dash×1', 'CA×1'])
+  })
+
+  it('draws a combo repeated in a row once, ×n', () => {
+    const hu = (n: number) => Array.from({ length: n }, () => [{ member: 0, a: 'attack' }, { member: 0, a: 'charge' }]).flat()
+    const [seg] = rotationSegments([{ member: 0, a: 'skill' }, ...hu(7), { member: 0, a: 'burst' }], 'en')
+    const show = (c: Cell | Combo) => ('combo' in c ? `(${c.combo.map((x) => x.label).join(' ')})×${c.n}` : c.label)
+    expect(seg.cells.map(show)).toEqual(['E', '(N1 CA)×7', 'Q'])
+    // (a combo seen once stays as it is)
+    expect(rotationSegments(hu(1), 'en')[0].cells.map(show)).toEqual(['N1', 'CA'])
   })
 
   it('gives a second member of the same element a colour of their own', () => {
