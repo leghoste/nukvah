@@ -285,7 +285,8 @@ export function transformativeParts(s: Stats, r: Transformative, charLevel: numb
     { k: 'reactBonus', op: '*', v: 1 + 16 * em / (em + 2000) + g(s, `${r}_dmg_`) + own },
     { k: 'flatDirect', op: '+', v: g(s, `${r}_dmgInc`) },
     { k: 'res', op: '*', v: resMult(enemyRes(s, enemy, resEle)) },
-  ], def.canCrit ? g(s, `${r}_critRate_`) : 0, def.canCrit ? g(s, `${r}_critDMG_`) : 0)
+    // (every effect that lets these crit fixes CRIT DMG at 100%: Nahida's C2 and Lauma's A1 together still give 100%)
+  ], def.canCrit ? g(s, `${r}_critRate_`) : 0, def.canCrit ? Math.min(1, g(s, `${r}_critDMG_`)) : 0)
 }
 export function transformativeHit(s: Stats, r: Transformative, charLevel: number, enemy: Enemy, swirlEle?: Element): number {
   return transformativeParts(s, r, charLevel, enemy, swirlEle).avg
