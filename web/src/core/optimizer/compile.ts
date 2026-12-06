@@ -14,7 +14,7 @@ import { rowOf } from '../engine/rows'
 import { getKit, param } from '../engine/registry'
 import { hitTalentLevel } from '../kits/util'
 import { artifactStatsOf } from '../engine/kqms'
-import { isFlat, isReaction, isTrans, type Rotation, type RotationEvent } from '../engine/rotation'
+import { isFlat, isReaction, isTrans, timedSets, type Rotation, type RotationEvent } from '../engine/rotation'
 import type { Buff, BuffCtx, Conds, HitDef, Stats, StatsOut, TeamCtx } from '../engine/types'
 
 /** the stats an artifact can carry (main or sub), in the order of an artifact vector */
@@ -146,6 +146,8 @@ class Dep {
 }
 
 export function compileScenario(team0: TeamCtx, rot: Rotation, member: number, opts: { probes?: Stats[]; keys?: VecKeys } = {}): Compiled {
+  // (set effects timed by the rotation's own events, as simulate() has them)
+  rot = timedSets(team0, rot)
   const keys = opts.keys ?? ART_KEYS
   const real0 = currentReal(team0, member)
   // the member without its artifacts' own stats (sets stay: they are part of the compiled scenario)

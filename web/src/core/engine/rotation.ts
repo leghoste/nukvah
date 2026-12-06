@@ -14,6 +14,9 @@ export interface HitEvent {
   conds?: Conds
   /** on-field character at this moment; defaults to the rotation's */
   active?: number
+  /** the character on the field as the hit lands, where `active` is another: the state its buffs are read in (a hit
+   * built while its own character was on the field keeps that character's on-field values) */
+  field?: number
   /** amplifying or catalyze reaction this hit triggers */
   reaction?: AmpOrCatalyze
   /** this event is one of several equal parts of the hit ("67.6%+67.6%"): its multiplier is scaled by `share`, while
@@ -162,7 +165,88 @@ export interface RotationResult {
   byMember: number[]
 }
 
+const LUNAR_REACTIONS = new Set<string>(['lunarcharged', 'lunarbloom', 'lunarcrystallize'])
+
+/**
+ * Set effects whose uptime follows the rotation's own events, written onto each event as conditions (a condition the
+ * event already carries, or one the player set for the team, stays as it is):
+ * - Night of the Sky's Unveiling 4pc: Gleaming Moon: Intent lasts 4s after a party member triggers a Lunar reaction
+ *   while the holder is on the field (game text). Damage that is only "considered Lunar-Charged DMG" (Flins's Burst)
+ *   triggers nothing: the game words it apart ("trigger Lunar reactions or inflict Lunar Reaction DMG", Columbina's
+ *   Skill), and gcsim listens to the reaction events only (nightoftheskysunveiling.go). The party's +10% Lunar
+ *   Reaction DMG lasts while some holder has Intent (gcsim). Lunar reaction damage events stand for the triggers.
+ * - Aubade of Morningstar and Moon 4pc: the off-field bonus stays for the holder's first 3s on the field ("This effect
+ *   will disappear after the equipping character is active for 3s", game text; gcsim aubade.go).
+ */
+export function timedSets(team: TeamCtx, rot: Rotation): Rotation {
+  const holders = (set: string) => team.members.map((m, i) => (!m.ghost && (m.artifacts.sets[set] ?? 0) >= 4 ? i : -1)).filter((i) => i >= 0)
+  const nsu = holders('NightOfTheSkysUnveiling'), aubade = holders('AubadeOfMorningstarAndMoon')
+  if (!nsu.length && !aubade.length) return rot
+  const activeOf = (e: RotationEvent) => e.active ?? rot.active
+  // (a snapshotting hit carries the moment its buffs were read, and the character on the field then)
+  const at = (e: RotationEvent) => (!isReaction(e) && !isTrans(e) && !isFlat(e) && e.snap !== undefined ? e.snap : e.t)
+  const sorted = [...rot.events].sort((a, b) => at(a) - at(b))
+  const within = (ts: number[], t: number) => { let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < t - 4 - 1e-9) lo = m + 1; else hi = m } return lo < ts.length && ts[lo] <= t + 1e-9 }
+  // when the character on the field took it: the last event before its run (the swap lies between that and the run's
+  // first event; the time to the first hit is mostly the new character's own animation). Hits and Lunar reactions
+  // give the field (a transformative reaction gcsim logs without it has its trigger's name). The rotation is a loop: a
+  // character on the field at its end and start never swapped in (Flins alone: no 3s at the start).
+  const fieldOf = (e: RotationEvent) => (!isReaction(e) && !isTrans(e) && !isFlat(e) && e.field !== undefined ? e.field : activeOf(e))
+  const field = sorted.filter((e) => !isTrans(e) && !isFlat(e))
+  // (a run holds the moments after the previous run's last event, up to its own last one)
+  const runs: { a: number; from: number; swap: number }[] = []
+  const atEnd = field.length ? fieldOf(field[field.length - 1]) : undefined
+  let last = 0
+  for (const e of field) {
+    const a = fieldOf(e)
+    if (!runs.length) runs.push({ a, from: -Infinity, swap: a === atEnd ? -Infinity : 0 })
+    else if (a !== runs[runs.length - 1].a) runs.push({ a, from: last, swap: last })
+    last = at(e)
+  }
+  const runAt = (x: number) => {
+    let lo = 0, hi = runs.length
+    while (lo < hi) { const m = (lo + hi) >> 1; if (runs[m].from < x - 1e-9) lo = m + 1; else hi = m }
+    return runs[lo - 1] as { a: number; from: number; swap: number } | undefined
+  }
+  const swapIn = (x: number, a: number) => { const r = runAt(x); return r && r.a === a ? r.swap : undefined }
+  // Lunar reactions: the applications that trigger them, where the run logged its element applications (a reaction is
+  // triggered on every application of one element onto the other's aura; its damage, a thundercloud's lightning,
+  // comes later), else the Lunar reaction damage events. Intent windows per holder: those while it is on the field.
+  const kinds = new Set(rot.events.filter(isReaction).map((e) => e.reaction).filter((r) => LUNAR_REACTIONS.has(r)))
+  const PAIRS: Record<string, [string, string][]> = { lunarcharged: [['electro', 'hydro'], ['hydro', 'electro']], lunarbloom: [['dendro', 'hydro'], ['hydro', 'dendro']], lunarcrystallize: [['geo', 'hydro']] }
+  const applied = (rot.auras ?? []).filter((a) => a.member >= 0 && [...kinds].some((k) => PAIRS[k].some(([el, on]) => a.element === el && (a.before[on] ?? 0) > 0))).map((a) => a.t)
+  const lunarAt = (applied.length ? applied : rot.events.filter((e) => isReaction(e) && LUNAR_REACTIONS.has(e.reaction)).map((e) => e.t)).sort((a, b) => a - b)
+  const trig = nsu.map((i) => lunarAt.filter((t) => runAt(t)?.a === i))
+  const key = (i: number, id: string) => `${team.members[i].key}.${id}`
+  const own = (k: string) => k in team.conds
+  const derive = (e: RotationEvent, conds: Conds | undefined): Conds | undefined => {
+    const out: Conds = { ...conds }
+    let changed = false
+    const put = (k: string, v: boolean) => { if (own(k) || k in out) return; out[k] = v; changed = true }
+    if (nsu.length) {
+      const on = nsu.map((_, j) => within(trig[j], at(e)))
+      nsu.forEach((i, j) => put(key(i, 'nsuIntent'), on[j]))
+      // (only the first holder's copy of the party bonus counts: gear/index.ts gleamingMoonBuff)
+      put(key(nsu[0], 'gleamingMoon_intent'), on.some(Boolean))
+    }
+    for (const i of aubade) {
+      if (fieldOf(e) !== i) continue
+      const from = swapIn(at(e), i)
+      if (from !== undefined && at(e) - from < 3 - 1e-9) put(key(i, 'aubadeGrace'), true)
+    }
+    return changed ? out : conds
+  }
+  const events = rot.events.map((e): RotationEvent => {
+    const conds = derive(e, e.conds)
+    if (isReaction(e) && e.condsBy) return { ...e, conds, condsBy: Object.fromEntries(Object.entries(e.condsBy).map(([i, c]) => [i, derive(e, c) ?? {}])) }
+    if (!isReaction(e) && !isTrans(e) && !isFlat(e) && e.live) return { ...e, conds, live: { ...e.live, conds: derive(e, e.live.conds) ?? {} } }
+    return conds === e.conds ? e : { ...e, conds }
+  })
+  return { ...rot, events }
+}
+
 export function simulate(team: TeamCtx, rot: Rotation, lang: 'en' | 'ru' = 'en'): RotationResult {
+  rot = timedSets(team, rot)
   const cache = new Map<string, TeamStats>()
   const statsFor = (conds: Conds | undefined, active: number) => {
     const key = `${active}|${conds ? JSON.stringify(conds) : ''}`

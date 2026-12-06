@@ -217,7 +217,9 @@ export function zibaiLunarRotation(opts: ZibaiRotationOptions = {}): Rotation {
       // Geo Resonance needs a shield or Moondrifts nearby: none before the first Lunar-Crystallize
       'team.geoResonance': trigs.length > 0 && t > trigs[0],
       'team.geoResonanceShred': trigs.length > 0 && t > trigs[0],
-    } : {}),
+    // (model.py has every set effect on all the time; Intent would otherwise follow the rotation's Lunar reactions,
+    // engine/rotation.ts timedSets)
+    } : { 'Zibai.nsuIntent': true, 'Zibai.gleamingMoon_intent': true }),
   })
 
   const events: RotationEvent[] = []
