@@ -53,9 +53,19 @@ describe('estimate: cooldowns, swaps, cancels', () => {
     expect(withoutParam('charge[ticks=4]', 'ticks')).toBe('charge')
     expect(paramOf('aim[hold=1,bullets=3]', 'bullets')).toBe(3)
     const keys1 = ['Neuvillette']
-    const e = estimate([{ member: 0, a: 'charge[ticks=3]' }, { member: 0, a: 'dash' }], keys1, [0])
-    expect(e.steps[0].variable).toBeDefined()
-    expect(e.steps[0].dur).toBe(56)
+    // (after his Skill: three Sourcewater Droplets, no Legal Evaluation; three ticks of the beam)
+    const e = estimate([{ member: 0, a: 'skill' }, { member: 0, a: 'charge[ticks=3]' }, { member: 0, a: 'dash' }], keys1, [0])
+    expect(e.steps[1].variable).toBeDefined()
+    expect(e.steps[1].drops).toBe(3)
+    expect(e.steps[1].dur).toBe(56)
+    // Burst and Skill make nine Droplets: three Judgments take three each (206 frames apart), the next ones none (415),
+    // as in gcsim's run of the same script (210, 206, 206, 415, 415)
+    const chain = estimate(['burst', 'skill', 'charge', 'charge', 'charge', 'charge', 'charge', 'charge'].map((a) => ({ member: 0, a })), keys1, [0])
+    expect(chain.steps.slice(2).map((x) => x.drops)).toEqual([3, 3, 3, 0, 0, 0])
+    expect(chain.steps.slice(2, 7).map((x) => x.dur)).toEqual([206, 206, 206, 415, 415])
+    // the Hydro Traveler's held Skill feeds him too
+    const hmc = estimate([{ member: 1, a: 'skill[hold=1]' }, { member: 0, a: 'charge' }, { member: 0, a: 'dash' }], ['Neuvillette', 'TravelerHydro'], [0, 0])
+    expect(hmc.steps[1].drops).toBe(3)
     const r = estimate([{ member: 0, a: 'charge' }, { member: 0, a: 'dash' }], keys1, [0], undefined, [150, undefined])
     expect(r.steps[0].dur).toBe(150)
     expect(r.steps[0].fromRun).toBe(true)

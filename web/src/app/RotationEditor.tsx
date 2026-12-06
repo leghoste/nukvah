@@ -235,7 +235,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
             <li key={i} style={{ borderColor: eleColor[c.element] }} draggable={!narrow}
               className={[dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : '', s.variable ? 'var' : ''].filter(Boolean).join(' ') || undefined}
               onClick={narrow ? () => setChip(i) : undefined}
-              title={[forms[i]?.name?.[lang], auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
+              title={[forms[i]?.name?.[lang], auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.drops !== undefined ? t(`Sourcewater Droplets taken: ${s.drops}`, `взято Капель источника: ${s.drops}`) : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
               onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move' }}
               onDragOver={(e) => { e.preventDefault(); setDragOver(i) }}
               onDragLeave={() => setDragOver((d) => (d === i ? null : d))}

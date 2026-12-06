@@ -110,7 +110,7 @@ const HOLD = (base: number, max: number, why: Txt): Variable => ({ why, param: {
 const CHASCA_SHELLS = [40, 57, 75, 89, 110, 127]
 export function variableOf(key: string, a: string, form?: Form): Variable | undefined {
   const b = baseOf(a)
-  if (key === 'Neuvillette' && b === 'charge' && !/short=1/.test(a)) return { why: { en: 'Judgment lasts until it is let go or runs out', ru: 'Суд длится, пока его держат или пока хватает капель' }, param: { key: 'ticks', label: { en: 'ticks', ru: 'тиков' }, min: 1, max: 7, step: 1, def: 7, frames: (v) => Math.min(176, v <= 1 ? 9 : 6 + 25 * (v - 1)) } }
+  if (key === 'Neuvillette' && b === 'charge' && !/short=1/.test(a)) return { why: { en: 'Judgment: its charging (up to 3.5 s) is shorter for every Sourcewater Droplet it takes, then the beam (up to 2.9 s) lasts until it is let go', ru: 'Суд: зарядка (до 3,5 с) короче на каждую взятую Каплю источника, затем луч (до 2,9 с) длится, пока его держат' }, param: { key: 'ticks', label: { en: 'ticks', ru: 'тиков' }, min: 1, max: 7, step: 1, def: 7, frames: (v) => Math.min(176, v <= 1 ? 9 : 6 + 25 * (v - 1)) } }
   if (key === 'Chasca' && b === 'aim' && form?.short?.en === 'Multitarget Fire') return { why: { en: 'Multitarget Fire lasts as long as shells are charged', ru: 'Огонь по множеству целей длится, пока заряжаются пули' }, param: { key: 'bullets', label: { en: 'shells', ru: 'пуль' }, min: 1, max: 6, step: 1, def: 6, frames: (v) => CHASCA_SHELLS[Math.min(6, Math.max(1, v)) - 1] } }
   if (key === 'Mavuika' && b === 'charge' && form?.table?.startsWith('bike')) return { why: { en: 'Flamestrider spins until a hit lands and Fighting Spirit lasts', ru: 'Байк крутится, пока не попадёт и пока хватает Боевого духа' } }
   if (b === 'skill' && /hold=/.test(a)) {
@@ -156,6 +156,23 @@ export function measuredFrom(executed: { f: number; c: number; a: string }[], ac
     : end !== undefined ? end - starts[i] - (acts[0].member !== x.member ? SWAP_FRAMES : 0) : undefined))
 }
 
+/** Sourcewater Droplets, things on the field in gcsim (template/sourcewaterdroplet, 878 frames each): Neuvillette's
+ * Skill makes 3, his Burst 6, Sigewinne's Skill 2, the Hydro Traveler's held Skill 5 in gcsim's runs (A1: a Dewdrop
+ * hit makes one a second, up to four, plus one). His Judgment takes up to 3 of any source at its start: its Legal
+ * Evaluation (209 frames) is 57, 111 or all 209 frames shorter for 1, 2, 3 (gcsim neuvillette/charge.go); then 3
+ * frames, the beam's ticks (173 frames whole) and its end lag before the next action; 14 frames of wind-up from a dash,
+ * jump, walk or swap. Checked against gcsim runs: 210 frames Judgment to Judgment with 3 Droplets, 415 with none. */
+const DROPLET_LIFE = 878
+const DROPLETS: Record<string, (a: string) => number> = {
+  Neuvillette: (a) => (baseOf(a) === 'skill' ? 3 : baseOf(a) === 'burst' ? 6 : 0),
+  Sigewinne: (a) => (baseOf(a) === 'skill' ? 2 : 0),
+  TravelerHydro: (a) => (baseOf(a) === 'skill' && /hold=[1-9]/.test(a) ? 5 : 0),
+}
+const LEGAL_EVAL = 209, LEGAL_CUT = [0, 57, 111, 209]
+const JUDGMENT_END: Record<string, number> = { default: 51, Walk: 36, Charge: 30, Swap: 27, Burst: 0, Skill: 0, Dash: 0, Jump: 0 }
+/** the Judgment's ticks as gcsim times them: 6 frames to the first, 22 to the second, 25 each after; 173 the whole beam */
+const judgmentTicks = (t?: number) => (t === undefined ? 173 : Math.min(173, t <= 1 ? 6 : 6 + 22 + 25 * (t - 2)))
+
 export interface EstStep {
   /** frame the action starts (after its swap and its wait) */
   start: number
@@ -174,6 +191,8 @@ export interface EstStep {
   variable?: Variable
   /** its length taken from gcsim's last run of this list */
   fromRun?: boolean
+  /** Neuvillette's Judgment: the Sourcewater Droplets it took (each shortens its Legal Evaluation) */
+  drops?: number
 }
 export interface Estimate { steps: EstStep[]; total: number; cut: number; swaps: number; waits: number }
 
@@ -187,6 +206,8 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
   const cd = keys.map(() => new Map<string, { left: number; max: number; end: number | null; len: number }>())
   const cds = keys.map(cdsOf)
   let t = 0, active = acts[0]?.member ?? 0, lastSwap = -Infinity
+  // Sourcewater Droplets on the field: the frame each runs out
+  let droplets: number[] = []
   let cutAll = 0, swaps = 0, waits = 0
   for (let i = 0; i < acts.length; i++) {
     const x = acts[i], key = keys[x.member], form = forms[i]
@@ -247,7 +268,27 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
       if (v !== undefined && variable.param) { dur = full = n * variable.param.frames(v) }
       if (measured?.[i] !== undefined) { dur = measured[i]!; full = Math.max(full, dur); fromRun = true }
     }
-    steps.push({ start: t, dur, full, cut, swap, wait, waitFor, ...(variable ? { variable } : {}), ...(fromRun ? { fromRun } : {}) })
+    // Neuvillette's Judgment: its Legal Evaluation shortened by the Droplets on the field when it starts
+    let drops: number | undefined
+    if (key === 'Neuvillette' && b === 'charge' && !/short=1/.test(x.a) && !fromRun) {
+      dur = 0; full = 0
+      for (let k = 0; k < n; k++) {
+        droplets = droplets.filter((e) => e > t + dur).sort((p, q) => p - q)
+        const took = Math.min(3, droplets.length)
+        droplets = droplets.slice(took)
+        drops = (drops ?? 0) + took
+        const prev = k > 0 ? 'charge' : acts[i - 1] && acts[i - 1].member === x.member ? baseOf(acts[i - 1].a) : 'swap'
+        const windup = ['dash', 'jump', 'walk', 'swap'].includes(prev) ? 14 : 0
+        const core = windup + 3 + LEGAL_EVAL - LEGAL_CUT[took] + judgmentTicks(paramOf(x.a, 'ticks'))
+        const last = k === n - 1
+        dur += core + (last ? (nk ? JUDGMENT_END[nk] ?? JUDGMENT_END.default : JUDGMENT_END.default) : JUDGMENT_END.Charge)
+        full += core + (last ? JUDGMENT_END.default : JUDGMENT_END.Charge)
+      }
+    }
+    // (Droplets this action makes, for a Judgment later on)
+    const made = DROPLETS[key]?.(x.a) ?? 0
+    for (let k = 0; k < made; k++) droplets.push(t + DROPLET_LIFE)
+    steps.push({ start: t, dur, full, cut, swap, wait, waitFor, ...(variable ? { variable } : {}), ...(fromRun ? { fromRun } : {}), ...(drops !== undefined ? { drops } : {}) })
     t += dur
   }
   return { steps, total: t, cut: cutAll, swaps, waits }
