@@ -127,8 +127,8 @@ export const PRESETS: Preset[] = [
     team: () => zibaiLunarTeam({ zibaiSig: true, linneaSig: true }),
     rotation: zibaiLunarRotation,
     windows: () => ruleWindows(zibaiLunarRotation()),
-    // the rotation as a gcsim script (Linnea is not in gcsim, so the page does not run it: the rotation above is this
-    // engine's own); Stride is Zibai's Skill pressed again in her mode
+    // the rotation as a gcsim script (the rotation above is this engine's own, made before Linnea was in our gcsim
+    // build; the page can run the script now); Stride is Zibai's Skill pressed again in her mode
     script: 'columbina skill, burst; linnea skill; illuga burst, skill; zibai skill, (attack:4, skill) x4, attack, burst',
   },
   {
