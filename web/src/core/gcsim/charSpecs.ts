@@ -366,6 +366,16 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   // Vesna (our gcsim patch): Radiance and Armed for Action by her statuses, Disciplinary Action stacks one status each
   Vesna: { status: [on('radiance-stellar-swirl', 'Vesna.a0StellarRadiance'), on('vesna-armed', 'Vesna.skillArmed')],
     timed: (q, i) => ({ 'Vesna.a1Stacks': q.count(/^vesna-a1-\d$/, i) }) },
+  // Lohen (our gcsim patch): High Spirits, A4's ATK (on whoever got it), Hexerei's +40% and C2's EM by their statuses; the
+  // Will to Win his last Etched or Burst consumed (our build logs it)
+  // (read per hit, not as status rules: a status the run never had leaves a rule's condition at its default, on)
+  Lohen: { timed: (q, i) => ({
+    'Lohen.willConsumed': q.counter('LW', i) ?? 0,
+    'Lohen.a0HighSpirits': q.up('lohen-high-spirits', i),
+    'Lohen.a4MasterCryo': q.up('lohen-a4', q.hitter),
+    'Lohen.lockBuff': q.up('lohen-hexerei', i),
+    'Lohen.c2Blade': q.up('lohen-c2-em', i),
+  }) },
   // C2: the stacks from the CRIT DMG gcsim lists on a beam (40% + 20% each)
   Sandrone: { retry: { 'Sandrone.a1Tactics': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'Sandrone.a1Decoding': [true, false] }, timed: (q, i, _hp, _n, m) => ({
     // (C1 in Decoding mode: on a Stellar hit by the reaction bonuses gcsim lists for it)

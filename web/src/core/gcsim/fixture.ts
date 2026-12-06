@@ -496,6 +496,8 @@ function countersFromLogs(s: GcsimSample): Fixture['counters'] {
     if (e.msg === 'eula burst triggering' && typeof L.stacks === 'number') add(e.frame, c, 'L', L.stacks as number)
     // Valeriy (our gcsim build): the Impact Momentum his last Mortar consumed (his A4 adds to Offensive Directive by it)
     if (e.msg === 'offensive directive' && typeof L.momentum_consumed === 'number') add(e.frame, c, 'VM', L.momentum_consumed as number)
+    // Lohen (our gcsim build): the Will to Win his Etched Into Bone and Soul or Burst consumed (their DMG +0.4% a point)
+    if (e.msg === 'lohen will consumed' && typeof L.will === 'number') add(e.frame, c, 'LW', L.will as number)
     // Raiden: the Resolve her Burst uses (logged as it hits; a frame earlier so that hit reads it)
     if (e.msg === 'resolve stacks' && typeof L.stacks === 'number') add(e.frame - 1, c, 'R', L.stacks as number)
     // Clorinde A1: gcsim logs the flat DMG it adds to the hit being dealt, then that hit's calc entry has its ATK; the
