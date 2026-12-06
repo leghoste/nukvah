@@ -78,7 +78,11 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
     if (!v?.param) return null
     const p = v.param, cur = paramOf(acts[i].a, p.key)
     const val = cur ?? p.def
-    const shown = p.seconds ? `${sec(val)} ${t('s', 'с')}` : `${val} ${p.label[lang]}`
+    // (Russian counts: 1 тик, 3 тика, 5 тиков)
+    const ru = (n: number, [one, few, many]: string[]) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many)
+    const unit = p.key === 'ticks' ? (lang === 'ru' ? ru(val, ['тик', 'тика', 'тиков']) : val === 1 ? 'tick' : 'ticks')
+      : p.key === 'bullets' ? (lang === 'ru' ? ru(val, ['пуля', 'пули', 'пуль']) : val === 1 ? 'shell' : 'shells') : p.label[lang]
+    const shown = p.seconds ? `${sec(val)} ${t('s', 'с')}` : `${val} ${unit}`
     return (
       <div className="len-edit" onClick={(e) => e.stopPropagation()}>
         <label>
