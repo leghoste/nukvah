@@ -74,14 +74,14 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       scope: '.gcsim-panel', at: ['.actions-head', '.actions-edit', '.row'], only: 'wide',
       title: { en: 'Action order', ru: 'Порядок действий' },
-      text: { en: 'The team’s actions in order: gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Действия отряда по порядку: gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
+      text: { en: 'A character is picked by portrait, then their actions go in one after another. Each action’s time, cancels and pauses show before a run; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия добавляются подряд. Время каждого действия, отмены и паузы видны до запуска; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
-      // (the phone's action list is long: the frame goes round its last line, where actions are added, and the button)
-      scope: '.gcsim-panel', at: ['.actions-edit li.add:last-child', '.row'], only: 'narrow',
+      // (the phone's action list is long: the frame goes round the picker, where actions are added, and the button)
+      scope: '.gcsim-panel', at: ['.act-picker'], only: 'narrow',
       title: { en: 'Action order', ru: 'Порядок действий' },
-      text: { en: 'Actions are added above; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Действия добавляются выше; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
+      text: { en: 'A character is picked by portrait, then their actions go to the end of the list; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия добавляются в конец списка; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
