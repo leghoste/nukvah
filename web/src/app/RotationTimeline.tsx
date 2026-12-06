@@ -11,7 +11,7 @@ import { fmtInt } from './i18n'
 import { imgUrl } from './icons'
 import type { GcsimAction } from '../core/gcsim/config'
 import { formsOf } from '../core/gcsim/forms'
-import { baseOf, countOf, dashAfter, dashCancel, hitsOf } from '../core/gcsim/estimate'
+import { baseOf, countOf, dashAfter, dashCancel, hitsOf, variableOf } from '../core/gcsim/estimate'
 import { actLabel } from './RotationEditor'
 
 type BuffInfo = { type?: string; durationS?: number; cooldownS?: number; note?: string; source?: string }
@@ -108,7 +108,7 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
     if (!actions || !acts) return null
     const keys = team.members.map((m) => m.key), cons = team.members.map((m) => m.constellation)
     const forms = formsOf(acts, keys, cons)
-    const ex = actions.filter((x) => !/^swap/.test(x.a))
+    const ex = actions.filter((x) => !/^(swap|wait|delay)/.test(x.a))
     const at: { i: number; k: number }[] = []
     acts.forEach((x, i) => { for (let k = 0; k < countOf(x.a); k++) at.push({ i, k }) })
     // (edits only when the pass is the list as written: gcsim ran every action once)
@@ -127,7 +127,8 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
         cut = { at: x.f / 60 + d.at / 60, full: x.f / 60 + d.full / 60 }
         counter[x.c] = (h + 1) % hitsOf(keys[x.c])
       } else counter[x.c] = 0
-      return { c: x.c, a: x.a, t: x.f / 60, end: (ex[j + 1]?.f ?? x.f + 30) / 60, pos, cut, label: pos ? (forms[pos.i]?.short?.[lang] ?? actLabel(acts[pos.i].a, lang, keys[x.c])) : actLabel(x.a, lang, keys[x.c]) }
+      const variable = variableOf(keys[x.c], pos ? acts[pos.i].a : x.a, pos ? forms[pos.i] : undefined)
+      return { c: x.c, a: x.a, t: x.f / 60, end: (ex[j + 1]?.f ?? x.f + 30) / 60, pos, cut, variable, label: pos ? (forms[pos.i]?.short?.[lang] ?? actLabel(acts[pos.i].a, lang, keys[x.c])) : actLabel(x.a, lang, keys[x.c]) }
     })
     return { items, ok }
   }, [actions, acts, onActs, team.members, lang])
@@ -345,7 +346,7 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
                     const dashed = next && next.c === i && baseOf(next.a) === 'dash'
                     const isDash = baseOf(it.a) === 'dash'
                     const x0 = X(it.t) + (dashDrag?.j === j ? dashDrag.dx : 0)
-                    const tip = [`${it.t.toFixed(2)}${lang === 'ru' ? ' с' : 's'} · ${c.name[lang]}: ${it.label}`]
+                    const tip = [`${it.t.toFixed(2)}${lang === 'ru' ? ' с' : 's'} · ${c.name[lang]}: ${it.label}`, ...(it.variable ? [`≈ ${it.variable.why[lang]} (${lang === 'ru' ? 'длина по прогону' : 'length as run'}: ${sec2(it.end - it.t)} ${lang === 'ru' ? 'с' : 's'})`] : [])]
                     if (isDash) return (
                       <g key={j} className={`tl-dash${lane.ok ? ' drag' : ''}`}
                         onPointerDown={lane.ok ? (ev) => { (ev.target as Element).setPointerCapture(ev.pointerId); setDashDrag({ j, x0: ev.clientX, dx: 0 }) } : undefined}
@@ -360,8 +361,9 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
                     )
                     return (
                       <g key={j}>
-                        <rect className="tl-act" x={X(it.t)} y={ry + 13} width={Math.max(2, X(it.end) - X(it.t) - 1)} height={8} rx={2} fill={eleColor[c.element]}
+                        <rect className={`tl-act${it.variable ? ' var' : ''}`} x={X(it.t)} y={ry + 13} width={Math.max(2, X(it.end) - X(it.t) - 1)} height={8} rx={2} fill={eleColor[c.element]} stroke={it.variable ? eleColor[c.element] : undefined}
                           onMouseEnter={(ev) => setHover({ x: ev.clientX, y: ev.clientY, text: tip })} />
+                        {it.variable && <text className="tl-var" x={X(it.t) + 2} y={ry + 11}>≈</text>}
                         {it.cut && dashed && ((cut) => (
                           <g>
                             <rect className="tl-cut" x={X(next.t)} y={ry + 13} width={Math.max(0, X(cut.full) - X(next.t))} height={8} />

@@ -403,9 +403,25 @@ h2::before, .conds legend::before, .member-hits summary::before { content: '✦'
 .actions-edit li.sugg button { border: 1px dashed var(--gold-deep); border-radius: 8px; padding: 2px 8px; font-size: 12.5px; color: var(--gold-deep); background: #fbf3df; font-weight: 500; }
 .actions-edit li.sugg button b { color: var(--ink); }
 .actions-edit li.sugg button u { text-decoration: none; font-weight: 700; }
+/* actions of variable length (Neuvillette's Judgment, Flamestrider spins, held Skills): marked, their length settable */
+.est-line .est-var { color: var(--ink); text-decoration: underline dotted; cursor: help; }
+.est-bar i.var { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 3px, transparent 3px 7px) !important; background-size: 100% 4px; background-repeat: no-repeat; background-position: 0 50%; }
+.actions-edit.flat li.var { background-image: repeating-linear-gradient(135deg, rgba(150, 119, 60, .10) 0 4px, transparent 4px 8px); }
+.actions-edit li .var-badge { border: 1px dashed var(--gold-deep); border-radius: 6px; padding: 0 5px; font-size: 11.5px; font-weight: 700; line-height: 16px; color: var(--gold-deep); background: #fbf3df; }
+.actions-edit li .var-badge.run { border-style: solid; }
+.actions-edit li .var-badge:disabled { opacity: 1; cursor: help; }
+.len-edit { position: absolute; z-index: 4; left: 0; top: calc(100% + 4px); display: grid; gap: 6px; padding: 8px 10px; min-width: 220px; border: 1px solid var(--gold-deep); border-radius: 8px; background: var(--parch-hi); box-shadow: 0 8px 20px rgba(0, 0, 0, .25); font-size: 12.5px; }
+.len-edit label { display: grid; gap: 4px; }
+.len-edit input[type=range] { width: 100%; }
+.len-edit button { justify-self: start; font-size: 12px; padding: 2px 8px; }
+.act-sheet .len-edit { position: static; box-shadow: none; margin: 0 0 12px; font-size: 15px; }
+.act-sheet .len-why { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
 /* the timeline's action lane: actions under each character's hits, dashes that cancel Normal Attacks */
 .tl-lane .tl-lane-bg { fill: transparent; }
 .tl-lane .tl-act { opacity: .5; }
+/* (an action whose length the fight decides: dashed and marked ≈) */
+.tl-lane .tl-act.var { opacity: .35; stroke-width: 1.5; stroke-dasharray: 4 2; }
+.tl-lane .tl-var { font-size: 11px; font-weight: 700; fill: var(--gold-deep); pointer-events: none; }
 .tl-lane .tl-cut { fill: url(#tl-cut-hatch); stroke: rgba(76, 138, 30, .8); stroke-dasharray: 3 2; stroke-width: 1; }
 .tl-lane .tl-rec { stroke: var(--good); stroke-width: 2; stroke-dasharray: 3 2; }
 .tl-lane .tl-dash rect { fill: #1d2840; }

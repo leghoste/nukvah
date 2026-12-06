@@ -10,7 +10,7 @@ import type { Lang, TeamCtx } from '../core/engine/types'
 import type { GcsimAction } from '../core/gcsim/config'
 import { getCharacter } from '../core/engine/registry'
 import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
-import { estimate, fillFor, hitsOf } from '../core/gcsim/estimate'
+import { estimate, fillFor, hitsOf, paramOf, withoutParam, withParam, type Variable } from '../core/gcsim/estimate'
 import gcsimActions from '../data/gcsimActions.json'
 
 export const ACTS: { a: string; en: string; ru: string }[] = [
@@ -20,7 +20,9 @@ export const ACTS: { a: string; en: string; ru: string }[] = [
   { a: 'aim', en: 'aim', ru: 'прицел' }, { a: 'high_plunge', en: 'plunge', ru: 'падение' }, { a: 'low_plunge', en: 'low plunge', ru: 'низкое падение' },
   { a: 'dash', en: 'dash', ru: 'рывок' }, { a: 'jump', en: 'jump', ru: 'прыжок' },
 ]
-export const actLabel = (a: string, lang: Lang, key?: string) => (key ? bowForm(key, a)?.short?.[lang] : undefined) ?? ACTS.find((x) => x.a === a)?.[lang] ?? a
+/** the action as the list of moves names it: parameters other than a Skill's hold left out (`charge[ticks=3]` is a Charged Attack) */
+const plainOf = (a: string) => { const b = a.replace(/\[[^\]]*\]/, ''); return /^skill\[.*hold=[1-9]/.test(a) ? 'skill[hold=1]' : b }
+export const actLabel = (a: string, lang: Lang, key?: string) => (key ? bowForm(key, a)?.short?.[lang] : undefined) ?? ACTS.find((x) => x.a === a || x.a === plainOf(a))?.[lang] ?? a
 // what gcsim implements per character (data/gcsimActions.json, written by the action audit): the editor offers only that
 type Caps = { charge: 0 | 1 | 2; aim: 0 | 1; hold: 0 | 1; high: string; low: string }
 export const CAPS = (gcsimActions as unknown as { chars: Record<string, Caps> }).chars
@@ -42,7 +44,7 @@ const GROUPS: { g: Group; en: string; ru: string }[] = [
   { g: 'skill', en: 'Skill', ru: 'Навык' }, { g: 'burst', en: 'Burst', ru: 'Взрыв' }, { g: 'attack', en: 'Attacks', ru: 'Атаки' }, { g: 'move', en: 'Movement', ru: 'Движение' },
 ]
 
-export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runSeconds }: {
+export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runSeconds, measured }: {
   ctx: TeamCtx
   lang: Lang
   eleColor: Record<string, string>
@@ -51,13 +53,42 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   onEdit: (next: GcsimAction[]) => void
   /** gcsim's length of the rotation once run (seconds), to set beside the estimate */
   runSeconds?: number
+  /** frames each action took in gcsim's last run of this very list (lengths of variable actions come from it) */
+  measured?: (number | undefined)[]
 }) {
   const t = (en: string, ru: string) => (lang === 'ru' ? ru : en)
   const sec = (f: number) => (f / 60).toFixed(1).replace('.', lang === 'ru' ? ',' : '.')
   const keys = ctx.members.map((m) => m.key)
   const cons = ctx.members.map((m) => m.constellation)
   const forms = useMemo(() => formsOf(acts, keys, cons), [JSON.stringify(acts), keys.join('|'), cons.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const est = useMemo(() => estimate(acts, keys, cons, forms), [forms]) // eslint-disable-line react-hooks/exhaustive-deps
+  const est = useMemo(() => estimate(acts, keys, cons, forms, measured), [forms, measured]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the action whose length is being set (variable actions with a gcsim parameter)
+  const [lenAt, setLenAt] = useState<number | null>(null)
+  const setLen = (i: number, v: Variable, value: number | null) => {
+    const p = v.param!
+    const next = acts.map((x, j) => (j !== i ? x : { ...x, a: value === null ? withoutParam(x.a, p.key) : withParam(x.a, p.key, value) }))
+    // (gcsim does not let a Judgment cut short be followed by another Charged Attack: a dash ends it first)
+    const after = next[i + 1]
+    if (p.key === 'ticks' && value !== null && after?.member === next[i].member && after.a.startsWith('charge')) next.splice(i + 1, 0, { member: next[i].member, a: 'dash' })
+    onEdit(next)
+  }
+  // the length control of a variable action: its parameter on a slider, gcsim's own length back with ↺
+  const lenControl = (i: number) => {
+    const v = est.steps[i]?.variable
+    if (!v?.param) return null
+    const p = v.param, cur = paramOf(acts[i].a, p.key)
+    const val = cur ?? p.def
+    const shown = p.seconds ? `${sec(val)} ${t('s', 'с')}` : `${val} ${p.label[lang]}`
+    return (
+      <div className="len-edit" onClick={(e) => e.stopPropagation()}>
+        <label>
+          <span>{t('Length', 'Длина')}: <b>{shown}</b>{p.seconds ? '' : ` · ${sec(p.frames(val))} ${t('s', 'с')}`}</span>
+          <input type="range" min={p.min} max={p.max} step={p.step} value={val} onChange={(e) => setLen(i, v, +e.target.value)} />
+        </label>
+        {cur !== undefined && <button className="ghost" onClick={() => setLen(i, v, null)} title={t('gcsim decides the length as the fight goes', 'длину решает gcsim по ходу боя')}>↺ {t('as gcsim decides', 'как решит gcsim')}</button>}
+      </div>
+    )
+  }
   const labelAt = (i: number) => forms[i]?.short?.[lang] ?? actLabel(acts[i].a, lang, keys[acts[i].member])
   // the picked character stays picked while actions are added (the last one's character at first)
   const [pick, setPick] = useState(() => acts.at(-1)?.member ?? 0)
@@ -112,9 +143,10 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   return (
     <div className="actions-edit flat">
       <p className="est-line">
-        ≈ <b>{sec(est.total)} {t('s', 'с')}</b> {t('by gcsim’s frame data, before a run', 'по кадрам gcsim, до запуска')}
+        ≈ <b>{sec(est.total)} {t('s', 'с')}</b> {est.steps.some((x) => x.fromRun) ? t('by gcsim’s frame data, variable lengths from its run', 'по кадрам gcsim, переменные длины из прогона') : t('by gcsim’s frame data, before a run', 'по кадрам gcsim, до запуска')}
         {est.cut > 0 && <> · {t('cancels cut', 'отмены срезали')} <span className="est-cut">{sec(est.cut)} {t('s', 'с')}</span></>}
         {pauses > 0 && <> · {t('pauses', 'паузы')} <span className="est-wait">{sec(pauses)} {t('s', 'с')}</span></>}
+        {est.steps.some((x) => x.variable && !x.fromRun) && <> · <span className="est-var" title={t('Their length is decided as the fight goes: a typical one is counted until a run, then gcsim’s', 'Их длину решает бой: до запуска взята типичная, после запуска из прогона gcsim')}>≈ {est.steps.filter((x) => x.variable && !x.fromRun).length} {t('of variable length', 'переменной длины')}</span></>}
         {runSeconds !== undefined && <> · gcsim: <b className={Math.abs(off) > 0.05 ? 'est-off' : undefined} title={Math.abs(off) > 0.05 ? t('The estimate is more than 5% off gcsim’s run (energy, timers, hitlag)', 'Оценка расходится с прогоном gcsim больше чем на 5% (энергия, таймеры, хитлаг)') : undefined}>{runSeconds.toFixed(1).replace('.', lang === 'ru' ? ',' : '.')} {t('s', 'с')}</b></>}
       </p>
 
@@ -155,7 +187,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
               <span key={i} style={{ display: 'contents' }}>
                 {s.swap > 0 && <i className="swap" style={{ flexGrow: s.swap }} />}
                 {s.wait > 0 && <i className="wait" style={{ flexGrow: s.wait }} title={`${t('waits for', 'ждёт')} ${cdName(i)}: ${sec(s.wait)} ${t('s', 'с')}`} />}
-                <i style={{ flexGrow: s.dur, background: elem(i) }} title={`${getCharacter(keys[acts[i].member]).name[lang]} ${labelAt(i)}: ${sec(s.dur)} ${t('s', 'с')}`}>
+                <i className={s.variable ? 'var' : undefined} style={{ flexGrow: s.dur, background: elem(i) }} title={`${getCharacter(keys[acts[i].member]).name[lang]} ${labelAt(i)}: ${sec(s.dur)} ${t('s', 'с')}${s.variable ? ` · ≈ ${s.variable.why[lang]}` : ''}`}>
                   {s.cut >= 3 && <b className="cut" style={{ width: `${Math.min(100, (s.cut / Math.max(1, s.dur)) * 100)}%` }} />}
                 </i>
               </span>
@@ -197,7 +229,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
           const auto = n1ForCa(i)
           items.push(
             <li key={i} style={{ borderColor: eleColor[c.element] }} draggable={!narrow}
-              className={[dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : ''].filter(Boolean).join(' ') || undefined}
+              className={[dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : '', s.variable ? 'var' : ''].filter(Boolean).join(' ') || undefined}
               onClick={narrow ? () => setChip(i) : undefined}
               title={[forms[i]?.name?.[lang], auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
               onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move' }}
@@ -211,6 +243,12 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
               }}>
               <b>{labelAt(i)}</b>
               <small>{sec(s.dur)} {t('s', 'с')}</small>
+              {s.variable && (
+                <button className={`var-badge${s.fromRun ? ' run' : ''}`} disabled={!s.variable.param}
+                  title={`${s.variable.why[lang]}${s.fromRun ? t(' · length from gcsim’s run', ' · длина из прогона gcsim') : t(' · a typical length until a run', ' · до запуска типичная длина')}${s.variable.param ? t(' · click to set it', ' · нажать, чтобы задать') : ''}`}
+                  onClick={(e) => { if (narrow) return; e.stopPropagation(); if (s.variable?.param) setLenAt(lenAt === i ? null : i) }}>{s.fromRun ? '≈✓' : '≈'}</button>
+              )}
+              {lenAt === i && !narrow && lenControl(i)}
               {s.cut >= 3 && <span className="cut">−{sec(s.cut)}</span>}
               {auto && <small className="why">{t('before CA', 'перед заряж.')}</small>}
               <span className="ctl">
@@ -232,6 +270,8 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
         return (
           <Sheet onClose={() => setChip(null)} label={t('Action', 'Действие')} className="act-sheet"
             title={<><img src={imgUrl('s', keys[x.member])} alt="" width={30} height={30} /><b>{c.name[lang]} · {labelAt(chip)}</b><small>{chip + 1} / {acts.length}</small></>}>
+            {est.steps[chip]?.variable && <p className="len-why">≈ {est.steps[chip].variable!.why[lang]}</p>}
+            {lenControl(chip)}
             <div className="act-moves">
               <button disabled={chip === 0} onClick={() => { move(chip, -1); to(chip - 1) }}>◀ {t('Earlier', 'Раньше')}</button>
               <button disabled={chip === acts.length - 1} onClick={() => { move(chip, 1); to(chip + 1) }}>{t('Later', 'Позже')} ▶</button>

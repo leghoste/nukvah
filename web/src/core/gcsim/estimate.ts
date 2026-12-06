@@ -8,7 +8,7 @@
 import framesData from '../../data/frames.json'
 import { getCharacter } from '../engine/registry'
 import type { GcsimAction } from './config'
-import { formsOf, type Form } from './forms'
+import { formsOf, type Form, type Txt } from './forms'
 
 type Table = Record<string, number>
 interface Frames { cancels?: Record<string, Table | Table[]>; measured?: { seq: Record<string, [string, number, number, number, string][]> } }
@@ -95,6 +95,67 @@ export function tableOf(key: string, a: string, hit: number, form: Form | undefi
   }
 }
 
+/** Actions whose length gcsim decides as the fight goes (Max, 6 Dec 2026: mark them, let their length be set, take it
+ * from a run): Neuvillette's Judgment lasts until it is let go or runs out, Mavuika's Flamestrider spin until a hit
+ * lands, Chasca's Multitarget Fire by the shells charged, held Skills by how long they are held. Where gcsim takes the
+ * length as a parameter, `param` says which and its frames, measured with gcsim's own runs (action start to the next
+ * one, cc50429 + our patches): Judgment 9 frames for one tick, then 25 a tick (6 + 25 × (ticks − 1)), the whole
+ * beam 176; Multitarget Fire 40, 57, 75, 89, 110, 127 frames for 1..6 shells; Nahida's held Skill 58 + hold,
+ * Sayu's 110 + hold, Kirara's 72 + hold frames. */
+export interface Variable {
+  why: Txt
+  param?: { key: string; label: Txt; min: number; max: number; step: number; def: number; seconds?: boolean; frames: (v: number) => number }
+}
+const HOLD = (base: number, max: number, why: Txt): Variable => ({ why, param: { key: 'hold', label: { en: 'held', ru: 'удержание' }, min: 1, max, step: 6, def: 1, seconds: true, frames: (v) => base + v } })
+const CHASCA_SHELLS = [40, 57, 75, 89, 110, 127]
+export function variableOf(key: string, a: string, form?: Form): Variable | undefined {
+  const b = baseOf(a)
+  if (key === 'Neuvillette' && b === 'charge' && !/short=1/.test(a)) return { why: { en: 'Judgment lasts until it is let go or runs out', ru: 'Суд длится, пока его держат или пока хватает капель' }, param: { key: 'ticks', label: { en: 'ticks', ru: 'тиков' }, min: 1, max: 7, step: 1, def: 7, frames: (v) => Math.min(176, v <= 1 ? 9 : 6 + 25 * (v - 1)) } }
+  if (key === 'Chasca' && b === 'aim' && form?.short?.en === 'Multitarget Fire') return { why: { en: 'Multitarget Fire lasts as long as shells are charged', ru: 'Огонь по множеству целей длится, пока заряжаются пули' }, param: { key: 'bullets', label: { en: 'shells', ru: 'пуль' }, min: 1, max: 6, step: 1, def: 6, frames: (v) => CHASCA_SHELLS[Math.min(6, Math.max(1, v)) - 1] } }
+  if (key === 'Mavuika' && b === 'charge' && form?.table?.startsWith('bike')) return { why: { en: 'Flamestrider spins until a hit lands and Fighting Spirit lasts', ru: 'Байк крутится, пока не попадёт и пока хватает Боевого духа' } }
+  if (b === 'skill' && /hold=/.test(a)) {
+    if (key === 'Nahida') return HOLD(58, 300, { en: 'held as long as the mark is aimed', ru: 'держится, пока ведётся прицел' })
+    if (key === 'Sayu') return HOLD(110, 600, { en: 'the roll lasts as long as it is held', ru: 'катится, пока навык удерживают' })
+    if (key === 'Kirara') return HOLD(72, 600, { en: 'the dash lasts as long as it is held', ru: 'бежит, пока навык удерживают' })
+  }
+  if (form?.variable) return { why: form.variable }
+  return undefined
+}
+/** an action's parameter value (`charge[ticks=4]` -> 4), undefined when not set */
+export const paramOf = (a: string, k: string) => { const m = a.match(new RegExp('[[,]' + k + '=(\\d+)')); return m ? +m[1] : undefined }
+/** the action with a parameter set (`charge` -> `charge[ticks=4]`) */
+export function withParam(a: string, k: string, v: number): string {
+  const m = a.match(/^([a-z_]+)(\[[^\]]*\])?(:\d+)?$/)
+  if (!m) return a
+  const ps = (m[2] ? m[2].slice(1, -1).split(',').filter(Boolean) : []).filter((x) => !x.startsWith(k + '='))
+  return `${m[1]}[${[...ps, `${k}=${v}`].join(',')}]${m[3] ?? ''}`
+}
+
+/** the action without a parameter (back to gcsim's own length) */
+export function withoutParam(a: string, k: string): string {
+  const m = a.match(/^([a-z_]+)(\[[^\]]*\])?(:\d+)?$/)
+  if (!m || !m[2]) return a
+  const ps = m[2].slice(1, -1).split(',').filter((x) => x && !x.startsWith(k + '='))
+  return `${m[1]}${ps.length ? `[${ps.join(',')}]` : ''}${m[3] ?? ''}`
+}
+/** frames each action of the list took in a gcsim run of it (its executed actions in order; an `attack:4` is four),
+ * for the actions of variable length; undefined where the run does not match the list */
+export function measuredFrom(executed: { f: number; c: number; a: string }[], acts: GcsimAction[],
+  /** where the pass ends (frames, as the actions'): the last action runs up to it (the swap back to the first one's character off) */
+  end?: number): (number | undefined)[] | undefined {
+  // (swaps and waits are gcsim's own between the list's actions)
+  const ex = executed.filter((x) => !/^(swap|wait|delay)/.test(x.a))
+  const starts: number[] = []
+  let j = 0
+  for (const x of acts) {
+    if (ex[j]?.c !== x.member || baseOf(ex[j].a) !== baseOf(x.a)) return undefined
+    starts.push(ex[j].f)
+    j += countOf(x.a)
+  }
+  return acts.map((x, i) => (i + 1 < acts.length ? starts[i + 1] - starts[i] - (acts[i + 1].member !== x.member ? SWAP_FRAMES : 0)
+    : end !== undefined ? end - starts[i] - (acts[0].member !== x.member ? SWAP_FRAMES : 0) : undefined))
+}
+
 export interface EstStep {
   /** frame the action starts (after its swap and its wait) */
   start: number
@@ -109,11 +170,17 @@ export interface EstStep {
   /** waiting for the Skill or Burst to come off cooldown before it */
   wait: number
   waitFor?: 'skill' | 'burst' | string
+  /** a length gcsim decides as the fight goes (see Variable) */
+  variable?: Variable
+  /** its length taken from gcsim's last run of this list */
+  fromRun?: boolean
 }
 export interface Estimate { steps: EstStep[]; total: number; cut: number; swaps: number; waits: number }
 
 /** the rotation's estimated timing (frames, 60 a second) */
-export function estimate(acts: GcsimAction[], keys: string[], cons: number[], forms: (Form | undefined)[] = formsOf(acts, keys, cons)): Estimate {
+export function estimate(acts: GcsimAction[], keys: string[], cons: number[], forms: (Form | undefined)[] = formsOf(acts, keys, cons),
+  /** frames each action took in gcsim's last run of this very list (for the actions of variable length) */
+  measured?: (number | undefined)[]): Estimate {
   const steps: EstStep[] = []
   const counter = keys.map(() => 0)
   // cooldown state per member and key: charges left, when the running recharge ends
@@ -172,7 +239,15 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
     const cancels = nk === 'Dash' || nk === 'Jump' || (['attack', 'charge', 'aim', 'high_plunge', 'low_plunge'].includes(b) && nk !== again && nk !== 'default')
     const cut = nk && cancels ? Math.max(0, full - dur) : 0
     cutAll += cut
-    steps.push({ start: t, dur, full, cut, swap, wait, waitFor })
+    // (a length gcsim decides: its parameter's frames, or the last run's)
+    const variable = variableOf(key, x.a, form)
+    let fromRun = false
+    if (variable) {
+      const v = variable.param ? paramOf(x.a, variable.param.key) : undefined
+      if (v !== undefined && variable.param) { dur = full = n * variable.param.frames(v) }
+      if (measured?.[i] !== undefined) { dur = measured[i]!; full = Math.max(full, dur); fromRun = true }
+    }
+    steps.push({ start: t, dur, full, cut, swap, wait, waitFor, ...(variable ? { variable } : {}), ...(fromRun ? { fromRun } : {}) })
     t += dur
   }
   return { steps, total: t, cut: cutAll, swaps, waits }

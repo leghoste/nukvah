@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { dashAfter, estimate, fillFor } from './estimate'
+import { dashAfter, estimate, fillFor, measuredFrom, paramOf, variableOf, withoutParam, withParam } from './estimate'
 import { actionsToScript, defaultActions, gcsimConfig, type GcsimAction } from './config'
 import { PRESETS } from '../presets'
 import { parseScript } from '../presets/edit'
@@ -41,6 +41,27 @@ describe('estimate: cooldowns, swaps, cancels', () => {
     const s = estimate([{ member: 1, a: 'skill' }, { member: 1, a: 'skill' }, { member: 1, a: 'skill' }], keys, [0, 1])
     expect(s.steps[1].wait).toBe(0)
     expect(s.steps[2].wait).toBeGreaterThan(0)
+  })
+  it('actions of variable length: marked, their gcsim parameter sets the length, a run’s length replaces it', () => {
+    expect(variableOf('Neuvillette', 'charge')?.param?.key).toBe('ticks')
+    expect(variableOf('Neuvillette', 'charge[short=1]')).toBeUndefined()
+    expect(variableOf('Nahida', 'skill')).toBeUndefined()
+    expect(variableOf('Nahida', 'skill[hold=1]')?.param?.key).toBe('hold')
+    expect(withParam('charge', 'ticks', 4)).toBe('charge[ticks=4]')
+    expect(withParam('skill[hold=1]', 'hold', 120)).toBe('skill[hold=120]')
+    expect(withParam('charge[ticks=4]:2', 'ticks', 3)).toBe('charge[ticks=3]:2')
+    expect(withoutParam('charge[ticks=4]', 'ticks')).toBe('charge')
+    expect(paramOf('aim[hold=1,bullets=3]', 'bullets')).toBe(3)
+    const keys1 = ['Neuvillette']
+    const e = estimate([{ member: 0, a: 'charge[ticks=3]' }, { member: 0, a: 'dash' }], keys1, [0])
+    expect(e.steps[0].variable).toBeDefined()
+    expect(e.steps[0].dur).toBe(56)
+    const r = estimate([{ member: 0, a: 'charge' }, { member: 0, a: 'dash' }], keys1, [0], undefined, [150, undefined])
+    expect(r.steps[0].dur).toBe(150)
+    expect(r.steps[0].fromRun).toBe(true)
+    // a run's executed actions back onto the list (an attack:2 is two of them, swaps skipped)
+    expect(measuredFrom([{ f: 0, c: 0, a: 'attack' }, { f: 20, c: 0, a: 'attack' }, { f: 50, c: 0, a: 'charge' }, { f: 260, c: 0, a: 'swap' }, { f: 272, c: 1, a: 'skill' }],
+      [{ member: 0, a: 'attack:2' }, { member: 0, a: 'charge' }, { member: 1, a: 'skill' }])).toEqual([50, 210, undefined])
   })
   it('a dash put after a hit splits the string there', () => {
     const list: GcsimAction[] = [{ member: 0, a: 'skill' }, { member: 0, a: 'attack:4' }, { member: 1, a: 'skill' }]

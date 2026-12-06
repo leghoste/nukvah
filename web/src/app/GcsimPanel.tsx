@@ -7,6 +7,10 @@ import { actionsToScript, defaultActions, gcsimConfig, unsupported, GCSIM_LACKS,
 import { parseRun, parseWaits, passWindow, type GcsimRun, type GcsimWait } from '../core/gcsim/parse'
 
 const LOOP_SECONDS = 120
+/** where the next pass's first action starts (the pass mark comes as the last action starts, so the last action's
+ * length runs up to here) */
+const nextPassStart = (s: { logs: { event: string; msg: string; frame: number }[] }, end: number) =>
+  s.logs.find((e) => e.event === 'action' && /^executed /.test(e.msg) && !/^executed (swap|wait|delay)/.test(e.msg) && e.frame >= end)?.frame ?? end
 import { gcsimSample, gcsimLoaded, loadGcsim } from '../core/gcsim/runner'
 import { nextPaint, noteStage, simPlan, SimProgressBar, type SimProgress, type SimStage } from './simProgress'
 import { parseScript } from '../core/presets/edit'
@@ -22,6 +26,7 @@ import { rotationFromGcsim, type GcsimTimeline } from '../core/presets/gcsim'
 import { simulate, type Rotation } from '../core/engine/rotation'
 import { gcsimErrorText } from '../core/gcsim/errors'
 import { actLabel, CAPS, gcsimAllows, RotationEditor } from './RotationEditor'
+import { measuredFrom } from '../core/gcsim/estimate'
 import { rotationAverages, statusWindows } from '../core/presets'
 import type { Conds } from '../core/engine/types'
 
@@ -70,6 +75,8 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
   const [run, setRun] = useState<GcsimRun | null>(null)
   const [waits, setWaits] = useState<GcsimWait[]>([])
   const [mine, setMine] = useState<{ total: number; unmatched: number } | null>(null)
+  // the lengths gcsim gave the list's actions in its single pass (for actions of variable length), with the script run
+  const [measured, setMeasured] = useState<{ text: string; m: (number | undefined)[] } | null>(null)
   const [live, setLive] = useState(false)
   const [progress, setProgressState] = useState<SimProgress | null>(null)
   const setProgress = (p: SimProgress | null) => { setProgressState(p); onProgress?.(p) }
@@ -131,6 +138,8 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
       await stage('page')
       if (my !== seq.current) return
       setRun(parsed); setWaits(parseWaits(single)); setState('idle'); setLive(true)
+      // (the looped pass when there is one: Bursts there do not wait for Energy, so a gap is the action's own length)
+      try { const m = (passWindow(s) ? measuredFrom(parsed.actions, acts, nextPassStart(s, parsed.endFrame) - parsed.startFrame) : undefined) ?? measuredFrom(parseRun(single, ctx.members.length, 40).actions, acts); setMeasured(m ? { text, m } : null) } catch { setMeasured(null) }
       setMine(engine?.mine ?? null)
       if (engine) {
         // a team without a preset shows this run as its rotation (totals, breakdowns, chart and timeline)
@@ -179,7 +188,8 @@ export function GcsimPanel({ ctx, lang, eleColor, presetScript, timeline, ownRot
       {script !== undefined
         ? <p className="note">{t('The script below was edited by hand; the action list is not used.', 'Скрипт ниже изменён вручную; список действий не используется.')}</p>
         : (
-          <RotationEditor ctx={ctx} lang={lang} eleColor={eleColor} narrow={narrow} acts={acts} onEdit={edit} runSeconds={run ? (run.endFrame - run.startFrame) / 60 : undefined} />
+          <RotationEditor ctx={ctx} lang={lang} eleColor={eleColor} narrow={narrow} acts={acts} onEdit={edit} runSeconds={run ? (run.endFrame - run.startFrame) / 60 : undefined}
+            measured={measured?.text === text ? measured.m : undefined} />
         )}
       {refused.length > 0 && <p className="warn">{t('gcsim has no such action', 'В gcsim нет такого действия')}: {[...new Set(refused.map((x) => `${getCharacter(keys[x.member]).name[lang]} — ${actLabel(x.a, lang, keys[x.member])}${x.a === 'charge' && CAPS[keys[x.member]]?.aim ? t(' (a bow’s Charged Attack is “aim”)', ' (заряженная атака лучника — «прицел»)') : ''}`))].join('; ')}.</p>}
       <div className="row">

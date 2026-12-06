@@ -18,6 +18,8 @@ export interface Form {
   frames?: Record<string, number>
   /** frames fewer before these next actions (Varesa's quick Charged Attack after her Skill: gcsim varesa/charge.go) */
   less?: Record<string, number>
+  /** its length is decided as the fight goes, for this reason (Vesna's Windborne Sword waiting for a Sword Essence) */
+  variable?: Txt
 }
 /** a form with the frame table / cooldown the estimate needs (no label of its own when `form` is undefined) */
 const w = (form: Form | undefined, extra: Pick<Form, 'table' | 'cd' | 'frames' | 'less'>): Form => ({ ...form, ...extra })
@@ -265,7 +267,7 @@ const RULES: Record<string, Rule> = {
         if (lv === 3 && s.free) s.free = false; else s.ess = +s.ess - 1
         s.uses = +s.uses + 1
         if (lv === 3) { s.lv3 = +s.lv3 + 1; if (+s.lv3 >= (cons >= 1 ? 4 : 3)) s.armed = false }
-        return w(F.vesnaSword(lv), { cd: null })
+        return { ...w(F.vesnaSword(lv), { cd: null }), ...(+s.ess < 0 ? { variable: { en: 'waits for a Sword Essence from her attacks (Wind Pinions)', ru: 'ждёт Сущность клинка от её атак (Ветряные перья)' } } : {}) }
       }
       if (b === 'attack') {
         const n = Math.max(1, +(a.match(/^attack:(\d+)/)?.[1] ?? 1))
