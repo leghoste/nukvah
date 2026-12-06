@@ -10,7 +10,7 @@ import type { Conds, Element, Lunar, TeamCtx } from '../engine/types'
 import { hitTalentLevel } from '../kits/util'
 import { rowCtx, rowLevel, rowsOf } from '../engine/rows'
 import { kitInfer } from '../gcsim/kitMods'
-import { teamAlhaithamQuicken, teamArleOverload, teamAyakaFreeze, teamChasca, teamClorinde, teamHuTao, teamHydro, teamHyperbloom, teamLyney, teamMavuika, teamNational, teamNavia, teamNilou, teamSkirk, teamWanderer, teamGanyuMelt, teamEula, teamYoimiya } from '../verify/gcsimTeams'
+import { teamAlhaithamHyperbloom, teamArleOverload, teamAyakaFreeze, teamChasca, teamClorinde, teamHuTao, teamHydro, teamHyperbloom, teamLyney, teamMavuika, teamNational, teamNavia, teamNilou, teamSkirk, teamWanderer, teamGanyuMelt, teamEula, teamYoimiya } from '../verify/gcsimTeams'
 import arle from './fixtures/gcsim-arle.json'
 import ganyu from './fixtures/gcsim-ganyu.json'
 import eula from './fixtures/gcsim-eula.json'
@@ -311,19 +311,20 @@ export const TIMELINES: Record<'national' | 'hydro' | 'mavuika' | 'hutao' | 'ski
   },
   haitham: {
     fixture: loadFixture(haitham),
-    script: 'nahida skill, burst; kuki skill; fischl skill; alhaitham skill, attack:4, attack:4, burst, attack:4, attack:4; nahida skill, burst; kuki skill; fischl burst; alhaitham skill, attack:4, attack:4, burst, attack:4, attack:4',
-    rotations: 2,
-    sampleScript: 'nahida skill, burst; kuki skill; fischl skill; alhaitham skill, attack:4, attack:4, burst, attack:4, attack:4',
-    team: teamAlhaithamQuicken,
+    // the KQM gcsim DB rotation for this team (Max played it in game: 75.5k DPS against 74-79k here), the turn where
+    // Kuki has no Burst: Xingqiu E D Q N1 > Nahida E N1 > Alhaitham Q (no Mirrors: 3 come 2s later) > Kuki N1 E >
+    // Alhaitham 2[N3D] N1E N3D N3C 3[N3D] N3 C; the same order as KQM's quick guide for Kuki/Yelan/Xingqiu
+    script: 'xingqiu skill, dash, burst, attack; nahida skill, attack; alhaitham burst; kuki attack, skill; alhaitham attack:3, dash, attack:3, dash, attack, skill, attack:3, dash, attack:3, charge, attack:3, dash, attack:3, dash, attack:3, dash, attack:3, charge',
+    team: teamAlhaithamHyperbloom,
     conds: {},
     status: [
       { key: 'nahida-a1', cond: 'Nahida.condA1ActiveInBurst', on: true, off: false, who: 'any' },
       { key: 'dendro-res-30', cond: 'team.dendroRes30', on: true, off: false, who: 'hitter' },
       { key: 'dendro-res-20', cond: 'team.dendroRes20', on: true, off: false, who: 'hitter' },
+      { key: 'xingqiuburst', cond: 'Xingqiu.skill', on: true, off: false, who: 'hitter' },
+      { key: 'kuki-c6', cond: 'KukiShinobu.c6', on: true, off: false, who: 'hitter' },
     ],
-    // Dendro infusion while Alhaitham has Chisel-Light Mirrors (his Burst consumes them, its end gives them back).
-    // Remaining 0.6%: gcsim computes Nahida's A1 once at Burst start (nahida/burst.go calcA1Buff), before the Dendro
-    // Resonance +30/+20 EM is up, so its A1 is 25% of 922.9 EM; this engine reads the live party EM (972.9).
+    // Dendro infusion while Alhaitham has Chisel-Light Mirrors (gcsim's count, logged as counter M)
     timed: (q) => ({ 'Alhaitham.withMirrors': (q.counter('M', 0) ?? 0) > 0 }),
   },
   nilou: {

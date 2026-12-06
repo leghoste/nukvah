@@ -181,14 +181,20 @@ export function calculate(t: TeamState, lang: Lang): CalcResult {
   return { preset, rotation, windows, starts: edited?.starts, sim, stats: ts.total, hits, series: { t: tArr, dmg, base, dps } }
 }
 
+/** the team has its own rotation in the panel: an action list or a script made for these members (gcsimFor) */
+export const ownList = (t: TeamState) =>
+  t.gcsimFor === t.members.map((m) => m.key).join('|') && (t.gcsimActions !== undefined || t.script !== undefined)
+
 /** The rotation the calculator simulates for this team: the preset's (as the player edited it), or the team's own gcsim
  * run (a team without a preset, or several enemies), with the moved buff windows and the enemy's HP; undefined when
  * there is none yet. `units`: the actions with their start frames, where known (set effects' uptimes) */
 export function rotationOf(t: TeamState, ctx: TeamCtx, lang: Lang) {
   const preset = presetFor(t.members.map((m) => m.key))
-  // a team without a preset, or a fight with several enemies (a preset's sample has one): the rotation of the team's own
-  // gcsim run (the rotation panel), once there is one
-  const run = !preset || (t.enemy.count ?? 1) > 1 ? runRotations.get(teamKey(t)) : undefined
+  // a team without a preset, a preset's team with its own action list or script (a shared link opens that rotation, not
+  // the preset's), or a fight with several enemies (a preset's sample has one): the rotation of the team's own gcsim run
+  // (the rotation panel), once there is one
+  const run = !preset || ownList(t) || (t.enemy.count ?? 1) > 1 ? runRotations.get(teamKey(t)) : undefined
+  if (preset && ownList(t) && !run) return undefined
   if (!preset && !run) return undefined
   const edited = preset && t.actions && preset.edit ? preset.edit(t.actions) : undefined
   const windows = run ? run.windows : edited ? edited.windows : preset!.windows?.()
