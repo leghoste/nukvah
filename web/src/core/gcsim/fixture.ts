@@ -62,6 +62,13 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
   // Stellar Swirl (and its vortex's Detonation): each contributor's part is worked out from a snapshot of its own, which
   // gcsim logs with the stat modifiers in it and, next to it, the reaction bonuses
   const sswInfo = new Map<string, { mods: string[]; modStats: Record<string, Record<string, number>> }>()
+  // (the contributor's CRIT Rate as gcsim rolled its part, attack modifiers included: Cryo Resonance's +15% against a
+  // Cryo-affected enemy shows only here)
+  const sswCr = new Map<string, number>()
+  // (a vortex Detonation's multiplier, 2 or 3 by its stacks, as our build logs it: the stacks may predate a window)
+  const detMult = new Map<number, number>()
+  for (const e of logs) if (e.msg === 'stellar vortex detonation' && typeof (e.logs as { mult?: unknown }).mult === 'number') detMult.set(e.frame, (e.logs as { mult: number }).mult)
+  for (const e of logs) if (/^stellar swirl contributor \d+$/.test(e.msg) && typeof (e.logs as { cr?: unknown }).cr === 'number') sswCr.set(`${e.frame}|${e.char_index}`, (e.logs as { cr: number }).cr)
   for (const e of logs) {
     const L = e.logs as Record<string, unknown>
     if (e.char_index < 0 || !/^Stellar Swirl/.test(String(L.abil)) || !Array.isArray(L.final_stats)) continue
@@ -73,6 +80,9 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
     const rb = reactBonus.get(`${e.frame}|${e.char_index}|${String(L.abil)}`)
     modStats['react-bonus'] = { amt: 1 }
     for (const [k, v] of Object.entries(rb ?? {})) if (typeof v === 'number' && v > 0) modStats[k] = { ...modStats[k], amt: v }
+    const fcr = (L.final_stats as unknown[]).map((x) => String(x).match(/^cr: (-?[\d.]+)$/)?.[1]).find((x) => x !== undefined)
+    const rolled = sswCr.get(`${e.frame}|${e.char_index}`)
+    if (fcr !== undefined && rolled !== undefined) modStats['ssw-crit'] = { cr: rolled - +fcr }
     sswInfo.set(`${e.frame}|${e.char_index}`, { mods, modStats })
   }
   // Shenhe's quill adds flat damage to a hit (logged as its own pre-damage event at the hit)
@@ -276,6 +286,7 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
         for (const [k, v] of Object.entries(rb)) if (typeof v === 'number' && v > 0 && k !== 'ascendant-gleam') h.modStats[k] = { ...h.modStats[k], amt: v }
         break
       }
+      if (abil === 'Stellar Swirl Detonation' && detMult.has(e.frame)) h.modStats = { ...h.modStats, 'ssw-det': { mult: detMult.get(e.frame)! } }
       if (lc) h.contrib = lc
       // (a Lunar reaction's parts: what a proc added to each contributor's part, logged on that contributor as the parts
       // are worked out, as Linnea's C1 Field Catalog)

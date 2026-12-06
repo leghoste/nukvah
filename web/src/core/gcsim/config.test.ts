@@ -8,9 +8,9 @@ import type { TeamCtx } from '../engine/types'
 const team = (...keys: string[]): TeamCtx => ({ members: keys.map((k) => defaultMember(k)), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } })
 
 describe('characters gcsim lacks', () => {
-  it('Lohen and Vesna are not in gcsim; Mitya and Valeriy are (our patch), Odette and Sucrose are', () => {
+  it('Lohen is not in gcsim; Mitya, Valeriy and Vesna are (our patch), Odette and Sucrose are', () => {
     expect(unsupported(team('Mitya', 'Odette', 'Valeriy', 'Sucrose'))).toEqual([])
-    expect(unsupported(team('Lohen', 'Odette', 'Vesna', 'Sucrose'))).toEqual(['Lohen', 'Vesna'])
+    expect(unsupported(team('Lohen', 'Odette', 'Vesna', 'Sucrose'))).toEqual(['Lohen'])
     expect(unsupported(team('Odette', 'Sucrose', 'Keqing', 'YaeMiko'))).toEqual([])
   })
   it('a gcsim key names the character gcsim runs, not one that borrows its frames', () => {

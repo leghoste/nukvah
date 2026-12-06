@@ -310,6 +310,8 @@ describe.skipIf(!have)('reaction counts of every preset equal gcsim’s log', ()
         if (amp) add(e.char_index, amp)
         const m = abil.match(/^(overload|electrocharged|superconduct|swirl|shatter|bloom|burgeon|hyperbloom|burning|lunarcharged|lunarbloom|lunarcrystallize)(ed)?(-\w+)?( \(aoe\))?$/)
         if (m) add(e.char_index, NAME[m[1]] ?? m[1])
+        if (abil === 'stellar swirl') add(e.char_index, 'stellarswirl')
+        if (abil === 'stellar swirl detonation') add(e.char_index, 'stellardetonation')
       }
       const fx = windowFixture(fixtureFromLogs(out), pass.a, pass.b)
       const gear = gearTimed(team), chars = charTimed(team)

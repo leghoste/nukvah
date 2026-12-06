@@ -14,7 +14,7 @@ or endorsed by HoYoverse.
 - Genshin Impact names, images and game data: (c) COGNOSPHERE / HoYoverse. Not licensed by us.
 - Genshin Optimizer data and formulas: MIT (see THIRD_PARTY_NOTICES.md).
 - gcsim cc504297b85e86172a4744a94ef55522bed2644f, shipped as WebAssembly with our changes (tools/gcsim-patches:
-  Mitya and Valeriy added; Vodyanitsa, Linnea, Kachina and Nefer from open gcsim pull requests #3274 by
+  Mitya, Valeriy and Vesna added; Vodyanitsa, Linnea, Kachina and Nefer from open gcsim pull requests #3274 by
   Charlie-Zheng, #2596 by comfsim, #2697 by danieldlc01 and #3285 by Matoba004, with our fixes): AGPL-3.0, source at
   https://github.com/genshinsim/gcsim/tree/cc504297b85e86172a4744a94ef55522bed2644f plus those patches.
 - KQM guide data in web/src/data/kqmGuides.json and web/src/core/presets/fixtures/kqm-*.json:

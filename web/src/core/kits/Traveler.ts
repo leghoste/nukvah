@@ -155,5 +155,14 @@ export const TravelerPyro: Kit = extendGeneric(pyroData, {
   ],
 })
 
-// Cryo: talent hits only for now (her Stellar passives are not ported yet)
-export const TravelerCryo: Kit = extendGeneric(cryoData, { buffs: shared(cryoData.skillParam as unknown as SkillParam) })
+// Cryo: talent hits; of her passives, Stellar Jubilee (party Stellar-Conduct / Stellar Swirl Base DMG +0.35% per 100
+// ATK, max 7%, as gcsim traveler/common/cryo/stellar.go) and Lucent Ice (EM +8% of ATK, max 160). Not yet: Ever-Keen
+// Frost's infusion in Radiance: Stellar-Conduct, Frostglow, C1/C2/C6.
+const cryoSp = cryoData.skillParam as unknown as SkillParam
+export const TravelerCryo: Kit = extendGeneric(cryoData, { buffs: [
+  ...shared(cryoSp),
+  { id: 'a0Stellar', label: t('Stellar Jubilee: party Stellar Base DMG +0.35% per 100 ATK (max 7%)', 'Звёздное торжество: базовый звёздный урон отряда +0,35% за 100 атаки (макс. 7%)'), target: 'team',
+    value: (c) => { const v = Math.min(scalar(cryoSp, 'passive3', 1), scalar(cryoSp, 'passive3', 0) * ownerTotal(c, 'atk')); return { stellarconduct_baseDmg_: v, stellarswirl_baseDmg_: v } } },
+  { id: 'a4Em', label: t('Lucent Ice: EM +8% of ATK (max 160)', 'Сияющий лёд: МС +8% от атаки (макс. 160)'), target: 'self', minAsc: 4,
+    value: (c) => ({ eleMas: Math.min(scalar(cryoSp, 'passive2', 1), scalar(cryoSp, 'passive2', 0) * ownerTotal(c, 'atk')) }) },
+] })
