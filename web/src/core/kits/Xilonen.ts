@@ -23,7 +23,7 @@ const converted = (c: BuffCtx) => Math.min(3, BUFFABLE.reduce((a, e) => a + (c.t
 // (with fewer than two converted sources her Normal Attacks give no Nightsoul points: the converted one is not activated)
 const SOURCE: CondDef = { id: 'sourceActive', label: t('Converted samplers activated (15s)', 'Изменённые сэмплеры активированы (15 с)'), kind: 'toggle', default: true,
   defaultFor: (team) => team.members.filter((m) => (BUFFABLE as readonly string[]).includes(getCharacter(m.key).element)).length >= 2 }
-const GEO_SOURCE: CondDef = { id: 'geoSource', label: t('Geo sampler active (Nightsoul\'s Blessing)', 'Гео-сэмплер активен (благословение Ночной души)'), kind: 'toggle', default: true }
+const GEO_SOURCE: CondDef = { id: 'geoSource', label: t('Geo sampler active (Nightsoul\'s Blessing)', 'Гео-сэмплер активен (Благословение Ночного духа)'), kind: 'toggle', default: true }
 
 export const Xilonen: Kit = extendGeneric(data, {
   drop: ['auto7', 'auto8', 'auto9', 'auto10'],
@@ -55,12 +55,12 @@ export const Xilonen: Kit = extendGeneric(data, {
     },
     {
       id: 'a1', label: t('A1: Normal and Plunging DMG +30%', 'A1: урон обычных и в падении +30%'), target: 'self', minAsc: 1,
-      cond: { id: 'nsBlessing', label: t('In Nightsoul\'s Blessing', 'В благословении Ночной души'), kind: 'toggle', default: true },
+      cond: { id: 'nsBlessing', label: t('In Nightsoul\'s Blessing', 'В Благословении Ночного духа'), kind: 'toggle', default: true },
       value: (c) => (converted(c) < 2 ? { normal_dmg_: scalar(sp, 'passive1', 1), plunging_dmg_: scalar(sp, 'passive1', 1) } : {}),
     },
     {
-      id: 'a4', label: t('A4: DEF +20% after Nightsoul Burst', 'A4: защита +20% после всплеска Ночной души'), target: 'self', minAsc: 4,
-      cond: { id: 'nsBurst', label: t('After a Nightsoul Burst (15s)', 'После всплеска Ночной души (15 с)'), kind: 'toggle', default: true },
+      id: 'a4', label: t('A4: DEF +20% after Nightsoul Burst', 'A4: защита +20% после Вспышки Ночного духа'), target: 'self', minAsc: 4,
+      cond: { id: 'nsBurst', label: t('After a Nightsoul Burst (15s)', 'После Вспышки Ночного духа (15 с)'), kind: 'toggle', default: true },
       value: () => ({ def_: scalar(sp, 'passive2', 1) }),
     },
     {

@@ -135,11 +135,11 @@ export function radianceOf(c: BuffCtx): 'sc' | 'ss' | undefined {
 /** Radiance: Stellar Glimmer: either Radiance state (game text: "Radiance: Stellar Glimmer: Qiqi's ATK is increased by 50%") */
 export const radianceAnyOn = (c: BuffCtx) => radianceScOn(c) || radianceSsOn(c)
 export const RADIANCE_SS_TOGGLE: _Buff = {
-  id: 'lockStellarRadianceSs', label: { en: 'Radiance: Stellar Swirl (after a Stellar Swirl)', ru: 'Сияние - Звёздное рассеивание (после Звёздного рассеивания)' },
+  id: 'lockStellarRadianceSs', label: { en: 'Radiance: Stellar Swirl (after a Stellar Swirl)', ru: 'Сияние: Звёздное рассеивание (после Звёздного рассеивания)' },
   target: 'self', cond: { id: 'lockStellarRadianceSs', label: { en: 'Stellar Swirl triggered in the last 8s', ru: 'Звёздное рассеивание за последние 8 с' }, kind: 'toggle', default: false }, value: () => ({}),
 }
 export const RADIANCE_SC_TOGGLE: _Buff = {
-  id: 'lockStellarRadianceSc', label: { en: 'Radiance: Stellar-Conduct (in a Polestar Field)', ru: 'Сияние - Звёздный проводник (в Пределе путеводной звезды)' },
+  id: 'lockStellarRadianceSc', label: { en: 'Radiance: Stellar-Conduct (in a Polestar Field)', ru: 'Сияние: Звёздный проводник (в Пределе путеводной звезды)' },
   // a Polestar Field needs Stellar-Conduct, i.e. a party member whose locked passive turns Superconduct into it (game
   // text: Mitya, Odette, Sandrone, Cryo Traveler), so the toggle starts on only with one (see engine/resonance.ts)
   target: 'self', cond: { id: 'lockStellarRadianceSc', label: { en: 'In a Polestar Field', ru: 'В Пределе путеводной звезды' }, kind: 'toggle', default: true,

@@ -5,7 +5,7 @@ import { extendGeneric, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 // GO: passive1 CRIT Rate +12% when attacking from behind; passive2: party (not Rosaria) CRIT Rate + 15% of hers (max 15%)
-// after the Burst; C1 Normal DMG +10% after a crit; C6 Physical RES -20%
+// after the Burst; C1 Normal DMG +10% after a crit; C6 Physical RES −20%
 export const Rosaria: Kit = extendGeneric(data, {
   buffs: [
     { id: 'a1', label: t('A1: CRIT Rate +12% (Skill from behind)', 'A1: шанс крита +12% (навык со спины)'), target: 'self', minAsc: 1,
@@ -21,7 +21,7 @@ export const Rosaria: Kit = extendGeneric(data, {
     { id: 'c1', label: t('C1: Normal DMG +10% after a crit', 'C1: урон обычных +10% после крита'), target: 'self', minConst: 1,
       cond: { id: 'RosariaC1', label: t('After a CRIT hit (4s)', 'После крита (4 с)'), kind: 'toggle', default: true },
       value: () => ({ normal_dmg_: scalar(sp, 'constellation1', 1) }) },
-    { id: 'c6', label: t('C6: Physical RES -20%', 'C6: физ. сопротивление -20%'), target: 'team', minConst: 6,
+    { id: 'c6', label: t('C6: Physical RES −20%', 'C6: физ. сопротивление −20%'), target: 'team', minConst: 6,
       cond: { id: 'RosariaC6', label: t('Enemy hit by the Burst', 'Враг поражён взрывом'), kind: 'toggle', default: true },
       value: () => ({ physical_enemyRes_: -scalar(sp, 'constellation6', 0) }) },
   ],

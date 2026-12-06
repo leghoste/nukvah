@@ -8,10 +8,11 @@ import { ABSORB_COND, absorbedElement, extendGeneric, ownerTotal, scalar, t, typ
 const sp = data.skillParam as unknown as SkillParam
 const ABSORBABLE = ['pyro', 'hydro', 'electro', 'cryo'] as const
 const RU: Record<string, string> = { pyro: 'пиро', hydro: 'гидро', electro: 'электро', cryo: 'крио' }
+const EN: Record<string, string> = { pyro: 'Pyro', hydro: 'Hydro', electro: 'Electro', cryo: 'Cryo' }
 
 const a4: Buff[] = ABSORBABLE.map((e) => ({
-  id: `a4_${e}`, label: t(`A4: ${e} DMG +0.04% per EM after Swirl`, `A4: ${RU[e]} урон +0,04% за МС после рассеивания`), target: 'team' as const,
-  cond: { id: `swirl_${e}`, label: t(`${e} swirled`, `Рассеяно: ${RU[e]}`), kind: 'toggle' as const, default: true },
+  id: `a4_${e}`, label: t(`A4: ${EN[e]} DMG +0.04% per EM after Swirl`, `A4: ${RU[e]} урон +0,04% за МС после рассеивания`), target: 'team' as const,
+  cond: { id: `swirl_${e}`, label: t(`${EN[e]} swirled`, `Рассеяно: ${RU[e]}`), kind: 'toggle' as const, default: true },
   value: (c) => {
     if (ascOf(c.member(c.owner)) < 4 || (c.tally.element[e] ?? 0) < 1) return {}
     // (a rotation gives the bonus gcsim had on the hit, a4Amount_<element>: it keeps his EM of the moment of the Swirl)

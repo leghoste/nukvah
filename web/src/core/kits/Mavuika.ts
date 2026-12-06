@@ -70,8 +70,8 @@ export const Mavuika: Kit = extendGeneric(data, {
       cond: { id: 'burstActive', label: t('Burst active', 'Взрыв активен'), kind: 'toggle', default: true }, value: () => ({}) },
     { id: 'spirit', label: t('Fighting Spirit consumed by Burst', 'Боевой дух, потраченный взрывом'), target: 'self',
       cond: { id: 'burstSpirit', label: t('Fighting Spirit', 'Боевой дух'), kind: 'stacks', max: 200, default: 200 }, value: () => ({}) },
-    { id: 'a1', label: t('A1: ATK +30% after Nightsoul Burst', 'A1: атака +30% после всплеска Ночной души'), target: 'self', minAsc: 1,
-      cond: { id: 'a1NsBurst', label: t('After a Nightsoul Burst (10s)', 'После всплеска Ночной души (10 с)'), kind: 'toggle', default: true },
+    { id: 'a1', label: t('A1: ATK +30% after Nightsoul Burst', 'A1: атака +30% после Вспышки Ночного духа'), target: 'self', minAsc: 1,
+      cond: { id: 'a1NsBurst', label: t('After a Nightsoul Burst (10s)', 'После Вспышки Ночного духа (10 с)'), kind: 'toggle', default: true },
       value: () => ({ atk_: scalar(sp, 'passive1', 0) }) },
     {
       // A4: active character DMG +0.2% per Spirit, decaying over 20s; C4 removes the decay and adds 10%

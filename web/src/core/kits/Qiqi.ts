@@ -22,7 +22,7 @@ export const Qiqi: Kit = extendGeneric(data, {
     REVELATION_TOGGLE,
     RADIANCE_SC_TOGGLE,
     RADIANCE_SS_TOGGLE,
-    { id: 'lk', label: t("Witch's Revelation: party Superconduct/Stellar-Conduct DMG +50%, or in Radiance: Stellar Swirl Cryo Swirl/Stellar Swirl DMG +50% (Herald out)", 'Пророчество ведьмы: урон Сверхпроводника/Звёздного проводника отряда +50%, а в Сиянии - Звёздное рассеивание урон Крио рассеивания/Звёздного рассеивания +50% (вестник на поле)'), target: 'team',
+    { id: 'lk', label: t("Witch's Revelation: party Superconduct/Stellar-Conduct DMG +50%, or in Radiance: Stellar Swirl Cryo Swirl/Stellar Swirl DMG +50% (Herald out)", 'Пророчество ведьмы: урон Сверхпроводника/Звёздного проводника отряда +50%, а в Сиянии (Звёздное рассеивание) урон Крио рассеивания/Звёздного рассеивания +50% (вестник на поле)'), target: 'team',
       cond: { id: 'QiqiLk', label: t('Herald of Frost on the field', 'Вестник стужи на поле'), kind: 'toggle', default: true },
       value: (c) => {
         if (!num(c.cond('QiqiLk'))) return {}
@@ -32,7 +32,7 @@ export const Qiqi: Kit = extendGeneric(data, {
     { id: 'c2', label: t('C2: Normal/Charged DMG +15% vs Cryo-affected', 'C2: урон обычных/заряженных +15% по врагам под крио'), target: 'self', minConst: 2,
       cond: { id: 'QiqiC2', label: t('Enemy affected by Cryo', 'Враг под крио'), kind: 'toggle', default: true },
       value: () => ({ normal_dmg_: 0.15, charged_dmg_: 0.15 }) },
-    { id: 'c2Atk', label: t('C2 (Radiance: Stellar Glimmer): ATK +50%', 'C2 (Сияние - Звёздный блеск): атака +50%'), target: 'self', minConst: 2,
+    { id: 'c2Atk', label: t('C2 (Radiance: Stellar Glimmer): ATK +50%', 'C2 (Сияние: Звёздный блеск): атака +50%'), target: 'self', minConst: 2,
       value: (c) => (radianceAnyOn(c) ? { atk_: scalar(sp, 'constellation2', 0) } : {}) },
     { id: 'c6', label: t("C6: active character's Stellar-Conduct DMG + 600% of Qiqi's ATK", 'C6: урон Звёздного проводника активного + 600% атаки Ци Ци'), target: 'active', minConst: 6,
       cond: { id: 'QiqiC6', label: t('Glimpse of Mystery stacks left', 'Есть стаки Проблеска тайны'), kind: 'toggle', default: true },

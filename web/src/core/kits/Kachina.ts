@@ -13,7 +13,7 @@ export const Kachina: Kit = extendGeneric(data, {
       kind: { type: 'talent', scaling: ({ stats }) => scalar(sp, 'constellation6', 0) * (stats.def ?? 0) }, enabled: (c) => c.member(c.owner).constellation >= 6 },
   ],
   buffs: [
-    { id: 'a1', label: t('A1: Geo DMG +20% after a Nightsoul Burst', 'A1: гео урон +20% после всплеска Ночной души'), target: 'self', minAsc: 1,
+    { id: 'a1', label: t('A1: Geo DMG +20% after a Nightsoul Burst', 'A1: гео урон +20% после Вспышки Ночного духа'), target: 'self', minAsc: 1,
       cond: { id: 'a1NightsoulBurst', label: t('After a Nightsoul Burst (12s)', 'После всплеска (12 с)'), kind: 'toggle', default: true }, value: () => ({ geo_dmg_: scalar(sp, 'passive1', 0) }) },
     { id: 'a4', label: t('A4: Skill DMG + 20% DEF', 'A4: урон навыка + 20% защиты'), target: 'self', minAsc: 4,
       value: (c) => (ascOf(c.member(c.owner)) >= 4 ? { skill_dmgInc: scalar(sp, 'passive2', 0) * ownerTotal(c, 'def') } : {}) },

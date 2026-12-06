@@ -38,8 +38,8 @@ export const Ifa: Kit = extendGeneric(data, {
         const n = essentials(c)
         return { swirl_dmg_: n * scalar(sp, 'passive1', 3), electrocharged_dmg_: n * scalar(sp, 'passive1', 3), lunarcharged_dmg_: n * 0.002, stellarswirl_dmg_: n * scalar(sp, 'passive1', 4) }
       } },
-    { id: 'a4', label: t('A4: EM +80 after a Nightsoul Burst', 'A4: МС +80 после всплеска Ночной души'), target: 'self', minAsc: 4,
-      cond: { id: 'a4NsBurst', label: t('After a Nightsoul Burst (10s)', 'После всплеска Ночной души (10 с)'), kind: 'toggle', default: true },
+    { id: 'a4', label: t('A4: EM +80 after a Nightsoul Burst', 'A4: МС +80 после Вспышки Ночного духа'), target: 'self', minAsc: 4,
+      cond: { id: 'a4NsBurst', label: t('After a Nightsoul Burst (10s)', 'После Вспышки Ночного духа (10 с)'), kind: 'toggle', default: true },
       value: (c) => (ascOf(c.member(c.owner)) >= 4 ? { eleMas: scalar(sp, 'passive2', 0) } : {}) },
     { id: 'c4', label: t('C4: EM +100 after the Burst', 'C4: МС +100 после взрыва'), target: 'self', minConst: 4,
       cond: { id: 'c4AfterBurst', label: t('After the Burst (15s)', 'После взрыва (15 с)'), kind: 'toggle', default: true },
