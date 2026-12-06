@@ -117,9 +117,11 @@ export function rotationSegments(actions: CardInput['actions'], lang: Lang): { m
     const c = actionCell(x.a, lang, x.label)
     let seg = out.at(-1)
     if (!seg || seg.member !== x.member) out.push((seg = { member: x.member, cells: [] }))
+    // (gcsim's `charge:3` is three Charged Attacks; `attack:3` is the string up to N3, one cell)
+    const times = /^attack(?![a-z_])/.test(x.a) ? 1 : +(/^[a-z_]+:(\d+)/.exec(x.a)?.[1] ?? 1)
     const last = seg.cells.at(-1)
-    if (last && last.label === c.label && last.kind === c.kind) last.n++
-    else seg.cells.push({ ...c, n: 1, dash: isDash(x.a) })
+    if (last && last.label === c.label && last.kind === c.kind) last.n += times
+    else seg.cells.push({ ...c, n: times, dash: isDash(x.a) })
   }
   return out.map((sg) => ({ member: sg.member, cells: foldCombos(sg.cells) }))
 }

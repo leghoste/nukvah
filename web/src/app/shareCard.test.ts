@@ -25,6 +25,9 @@ describe('team card', () => {
     ], 'en')
     expect(segs.map((s) => s.member)).toEqual([1, 0, 1])
     expect(segs[1].cells.map((c) => ('combo' in c ? 'combo' : `${c.label}×${c.n}`))).toEqual(['E×1', 'CA×2', 'dash×1', 'CA×1'])
+    // (gcsim's charge:3 is three Charged Attacks; attack:3 is one string to N3)
+    const bike = rotationSegments([{ member: 0, a: 'charge:3' }, { member: 0, a: 'charge[final=1]' }, { member: 0, a: 'attack:3' }], 'en')[0].cells
+    expect(bike.map((c) => ('combo' in c ? 'combo' : `${c.label}×${c.n}`))).toEqual(['CA×4', 'N3×1'])
   })
 
   it('draws a combo repeated in a row once, ×n', () => {

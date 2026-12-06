@@ -12,6 +12,8 @@ import { ShareDialog } from './app/ShareDialog'
 import type { CardInput } from './app/shareCard'
 import { defaultActions, type GcsimAction } from './core/gcsim/config'
 import { parseScript } from './core/presets/edit'
+import { formsOf } from './core/gcsim/forms'
+import { actLabel } from './app/RotationEditor'
 import { SimProgressBar, type SimProgress } from './app/simProgress'
 import { parseGood, type ImportedChar } from './app/importGood'
 import { ENEMIES, enemyByKey, enemyWith, openWorldHp } from './app/enemies'
@@ -311,6 +313,13 @@ export default function App() {
     const fromPreset = res.preset && (team.enemy.count ?? 1) <= 1 ? tryParse(res.preset.script) : undefined
     return fromPreset ?? (own ? tryParse(team.script) ?? team.gcsimActions : undefined) ?? tryParse(res.preset?.script) ?? defaultActions(toCtx(team))
   }
+  // each action named as the rotation editor names it: the form it takes (Flins's short Burst, a bow's charge level)
+  const cardLabels = (acts: GcsimAction[]) => {
+    const keys = team.members.map((m) => m.key)
+    const forms = formsOf(acts, keys, team.members.map((m) => m.constellation))
+    // (an action the editor has no name for, as gcsim's `charge:3`, is named by the card itself)
+    return acts.map((x, i) => { const l = forms[i]?.short?.[lang] ?? actLabel(x.a, lang, keys[x.member]); return { ...x, label: l === x.a ? undefined : l } })
+  }
   const cardOf = (link?: string): CardInput => {
     const sim = res.sim!, rot = res.rotation!, n = rot.rotations
     return {
@@ -319,7 +328,7 @@ export default function App() {
       total: sim.total / n, dps: sim.dps, seconds: rot.duration / n, rotations: n, duration: rot.duration,
       members: team.members.map((m, i) => ({ m, stats: res.stats[i] ?? {}, dmg: sim.byMember[i] / n, share: sim.total > 0 ? sim.byMember[i] / sim.total : 0 })),
       events: sim.events.map((e) => ({ t: e.t, member: e.member, dmg: e.dmg })),
-      actions: cardActions().filter((x) => x.member < team.members.length),
+      actions: cardLabels(cardActions().filter((x) => x.member < team.members.length)),
       link,
     }
   }
