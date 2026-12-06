@@ -269,7 +269,8 @@ export function simulate(team: TeamCtx, rot: Rotation, lang: 'en' | 'ru' = 'en')
       continue
     }
     if (isFlat(e)) {
-      const dmg = e.raw ? e.flat : e.flat * resMult(enemyRes(ts.total[e.member], team.enemy, e.element))
+      // (gcsim's own damage for a hit no kit row matches: none against an enemy immune to its element)
+      const dmg = e.raw ? (e.element && team.enemy.immune?.includes(e.element) ? 0 : e.flat) : e.flat * resMult(enemyRes(ts.total[e.member], team.enemy, e.element))
       events.push({ t: e.t, member: e.member, id: e.raw ? 'gcsim' : 'flat', label: e.label, dmg, base: dmg })
       continue
     }

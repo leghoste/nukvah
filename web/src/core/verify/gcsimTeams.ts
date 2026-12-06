@@ -747,3 +747,29 @@ export function teamYoimiya(): TeamCtx {
     active: 0, conds: {}, enemy: { level: 100, res: 0.1 },
   }
 }
+
+/** Vesna's best team per Prydwen's Vesna guide (Teams: "Vesna Premium", 7.1, team DPS 100% of its group; KQM's Vesna
+ * infographic lists the same members with Vodyanitsa as the other option) with that guide's gear: Vesna Emberwell and
+ * Scarlet Proof, C6 Faruzan Favonius Warbow and Viridescent Venerer (165% ER), Odette Silver Light and Heart of the
+ * Furnace, Cryo Traveler Exaiphanes Blade and Tenacity of the Millelith. Main stats where the guide gives none: KQM's
+ * infographic for Vesna (ATK% Sands and Goblet, CRIT Circlet), the usual ones for the others. */
+export function teamVesnaPremium(): TeamCtx {
+  const g = (key: string, weapon: string, r: number, set: string, sands: string, goblet: string, circlet: string, liquid: Record<string, number>, constellation = 0): MemberInput => ({
+    key, level: 90, constellation, talents: { auto: 9, skill: 9, burst: 9 },
+    weapon: { key: weapon, level: 90, refinement: r },
+    artifacts: { sets: { [set]: 4 }, sands, goblet, circlet, liquid },
+  })
+  return {
+    members: [
+      g('Vesna', 'Emberwell', 5, 'ScarletProof', 'atk_', 'atk_', 'critRate_', { critRate_: 8, critDMG_: 8, atk_: 4 }),
+      g('Faruzan', 'FavoniusWarbow', 5, 'ViridescentVenerer', 'enerRech_', 'atk_', 'critRate_', { enerRech_: 6, critRate_: 6, critDMG_: 8 }, 6),
+      g('Odette', 'SilverLight', 5, 'HeartOfTheFurnace', 'atk_', 'cryo_dmg_', 'critRate_', { critRate_: 8, critDMG_: 8, atk_: 4 }),
+      g('TravelerCryo', 'ExaiphanesBlade', 1, 'TenacityOfTheMillelith', 'atk_', 'cryo_dmg_', 'critRate_', { critRate_: 8, critDMG_: 8, atk_: 4 }),
+    ],
+    active: 0, conds: {}, enemy: { level: 100, res: 0.1 },
+  }
+}
+
+/** The Vesna preset's rotation (Prydwen's "Premium Rotation", 19s): Faruzan EQ > Traveler E (CAQ from the 2nd
+ * rotation; N1 before the Charged Attack, as gcsim needs for swords) > Odette EE > Vesna E N1C E N1C E Q E N1C E N1C E */
+export const VESNA_SCRIPT = 'faruzan skill, burst; luminecryo skill, attack, charge, burst; odette skill, skill; vesna skill, attack, charge, skill, attack, charge, skill, burst, skill, attack, charge, skill, attack, charge, skill'
