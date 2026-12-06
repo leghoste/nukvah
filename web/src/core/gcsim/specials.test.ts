@@ -46,6 +46,12 @@ const CASES: [string, string[], string, [RegExp, number][]?][] = [
   ['Xianyun: Starwicker flat DMG on a plunge after her Burst, A1 Crit Rate', ['Diluc', 'Xianyun'], 'xianyun skill, high_plunge, burst; diluc jump, high_plunge, jump, high_plunge;'],
   // gcsim has Venti's Burst multipliers for it (37.6% / 18.8% at level 1); the game's are 80.8% / 24.8%
   ['Anemo Traveler: Gust Surge with the game\'s multipliers, absorbed element', ['TravelerAnemo', 'Bennett'], 'bennett skill, burst; lumineanemo burst, attack:5;', [[/^TravelerAnemo\.burst0/, 0.808 / 0.376], [/^TravelerAnemo\.absorb_/, 0.248 / 0.188]]],
+  // the characters our gcsim build adds from open gcsim pull requests (tools/gcsim-patches 0002-0005)
+  ['Vodyanitsa C6 (HP build): Song, Lead Vocal/Chorus by hit, C1/C2/C4/C6', ['Vodyanitsa:6::hp_/hp_/hp_', 'KamisatoAyaka', 'Sucrose', 'Shenhe'], 'vodyanitsa skill; shenhe skill; sucrose skill; kamisatoayaka skill, burst, attack:3, charge, attack:3; vodyanitsa burst; kamisatoayaka attack:3, charge;'],
+  ['Vodyanitsa C0 with Neuvillette', ['Vodyanitsa', 'Neuvillette', 'Furina', 'KaedeharaKazuha'], 'vodyanitsa skill, burst; furina skill, burst; kaedeharakazuha skill, high_plunge; neuvillette skill, charge, charge, charge, burst, charge;'],
+  ['Linnea C2: Field Catalog on Lunar-Crystallize parts, C2 CRIT DMG, Crush', ['Linnea:2', 'Columbina', 'Zhongli', 'Furina'], 'zhongli skill[hold=1]; furina skill; columbina skill, burst; linnea skill, burst, aim, aim; columbina attack:3, charge; linnea skill, skill, skill, skill, aim;'],
+  ['Kachina C6: A1 on herself, C4 DEF, C6 hit', ['Kachina:6', 'Navia', 'Xilonen', 'Zhongli'], 'zhongli skill[hold=1]; xilonen skill, attack:2; kachina skill, attack:3, burst; navia burst, skill, attack:3, skill; kachina skill[hold=1], attack:2, charge; zhongli skill[hold=1]; kachina attack:3;'],
+  ['Nefer C6: Veils, Phantasm EM at the hit, C1/C6, Nahida C2 Lunar-Bloom crit', ['Nefer:6', 'Columbina', 'Nahida:2', 'Xingqiu'], 'nahida skill; columbina skill, burst; xingqiu skill, burst; nefer skill, charge, charge, burst, charge, charge, charge, attack:2;'],
 ]
 
 // (a member as Key:constellation:WeaponKey takes that weapon; Key:c:Weapon:sands/goblet/circlet those main stats, e.g. Vodyanitsa:6::hp_/hp_/hp_) SPECIAL_AD="Heizou,Bennett|bennett skill; heizou skill, attack:3;": one more case for a look (with SPECIAL=ad it prints)
