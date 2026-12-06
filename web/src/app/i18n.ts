@@ -72,6 +72,7 @@ const S = {
   rotationLen: { en: 'rotation', ru: 'ротация' },
   sec: { en: 's', ru: 'с' },
   share: { en: 'Copy link', ru: 'Скопировать ссылку' },
+  shareOpen: { en: 'Share', ru: 'Поделиться' },
   copied: { en: 'Link copied', ru: 'Ссылка скопирована' },
   compare: { en: 'Add to comparison', ru: 'Добавить в сравнение' },
   comparison: { en: 'Comparison', ru: 'Сравнение' },

@@ -7,7 +7,11 @@ import { PRESETS } from './core/presets'
 import { recFor } from './core/recs'
 import { calculate, condRows, condValue, type CalcResult } from './app/calc'
 import { decodeState, defaultMember, encodeState, type AppState, type TeamState } from './app/state'
-import { copyPending, resolveShort, shorten, shortIdOf, shortUrl } from './app/shortLink'
+import { resolveShort, shorten, shortIdOf, shortUrl } from './app/shortLink'
+import { ShareDialog } from './app/ShareDialog'
+import type { CardInput } from './app/shareCard'
+import { defaultActions, type GcsimAction } from './core/gcsim/config'
+import { parseScript } from './core/presets/edit'
 import { SimProgressBar, type SimProgress } from './app/simProgress'
 import { parseGood, type ImportedChar } from './app/importGood'
 import { ENEMIES, enemyByKey, enemyWith, openWorldHp } from './app/enemies'
@@ -92,7 +96,7 @@ export default function App() {
   const [optimizing, setOptimizing] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>('dmg')
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [sharing, setSharing] = useState(false)
   // a short link being read (the address keeps it until the team is in), or the error when it could not be
   const [shortOpen, setShortOpen] = useState<'loading' | 'missing' | 'offline' | null>(SHORT_AT_OPEN ? 'loading' : null)
   // secondary sections (hit lists, damage sources) stay closed until asked for; the choice is remembered
@@ -288,15 +292,38 @@ export default function App() {
   const addToPool = () => setState((s) => ({ ...s, pool: [...s.pool, structuredClone({ ...team, name: '' })] }))
   const poolName = (p: TeamState, i: number) => p.name || `#${i + 1} ${p.members.map((m) => getCharacter(m.key).name[lang]).join(' / ')}`
 
-  const share = async () => {
-    // the short form of this team's link (…/#p/FrE654iK) from the site's Worker; without it, the full link as before
-    const link = shorten(encodeState(state)).then((id) => shortUrl(id)).catch(() => location.href)
-    // phones: the system's share sheet (messengers, copy); a wide window copies the link
-    if (narrow && navigator.share) { const url = await link; try { await navigator.share({ title: document.title, url }) } catch { /* closed */ } return }
-    try { await copyPending(link) } catch { return }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
+  // this team's short link (…/#p/FrE654iK) from the site's Worker, made once per state; without it, the full link
+  const linkFor = useRef<{ enc: string; p: Promise<{ url: string; short: boolean }> } | null>(null)
+  const teamLink = () => {
+    const enc = encodeState(state)
+    if (linkFor.current?.enc !== enc) {
+      const p = shorten(enc).then((id) => ({ url: shortUrl(id), short: true }), () => { linkFor.current = null; return { url: location.href, short: false } })
+      linkFor.current = { enc, p }
+    }
+    return linkFor.current.p
   }
+  // the rotation the results come from, as actions for the picture: a preset's own script (the page shows the preset's
+  // rotation: app/calc.ts rotationOf), else the rotation panel's list (the team's gcsim run)
+  const cardActions = (): GcsimAction[] => {
+    const keys = team.members.map((m) => m.key)
+    const own = team.gcsimFor === teamSig
+    const tryParse = (sc?: string) => { if (!sc) return undefined; try { return parseScript(sc, keys) } catch { return undefined } }
+    const fromPreset = res.preset && (team.enemy.count ?? 1) <= 1 ? tryParse(res.preset.script) : undefined
+    return fromPreset ?? (own ? tryParse(team.script) ?? team.gcsimActions : undefined) ?? tryParse(res.preset?.script) ?? defaultActions(toCtx(team))
+  }
+  const cardOf = (link?: string): CardInput => {
+    const sim = res.sim!, rot = res.rotation!, n = rot.rotations
+    return {
+      // (a preset's name in the language now shown: the team keeps the one it was picked in)
+      lang, title: (res.preset && Object.values(res.preset.name).includes(team.name) ? res.preset.name[lang] : team.name || autoName()).replace(GCSIM_SUFFIX, ''),
+      total: sim.total / n, dps: sim.dps, seconds: rot.duration / n, rotations: n, duration: rot.duration,
+      members: team.members.map((m, i) => ({ m, stats: res.stats[i] ?? {}, dmg: sim.byMember[i] / n, share: sim.total > 0 ? sim.byMember[i] / sim.total : 0 })),
+      events: sim.events.map((e) => ({ t: e.t, member: e.member, dmg: e.dmg })),
+      actions: cardActions().filter((x) => x.member < team.members.length),
+      link,
+    }
+  }
+  const cardFile = `nukvah-${team.members.map((m) => m.key).join('-') || 'team'}.png`
 
   const series: Series[] = useMemo(() => {
     const pick = (r: CalcResult) => (tab === 'dmg' ? r.series?.dmg : tab === 'base' ? r.series?.base : r.series?.dps)
@@ -403,7 +430,7 @@ export default function App() {
             }
             catch (err) { setImported({ chars: [], skipped: [], picked: [], error: (err as Error).message }) }
           }} />
-          <button className="ghost" onClick={share}>{copied ? tr(lang, 'copied') : narrow && 'share' in navigator ? (lang === 'ru' ? 'Поделиться' : 'Share') : narrow ? (lang === 'ru' ? 'Ссылка' : 'Link') : tr(lang, 'share')}</button>
+          <button className="ghost share-btn" onClick={() => setSharing(true)}>{tr(lang, 'shareOpen')}</button>
         </div>
       </div>
       {imported && (
@@ -647,6 +674,10 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+      {sharing && (
+        <ShareDialog lang={lang} narrow={narrow} link={teamLink} card={res.sim && res.rotation && team.members.length ? cardOf : null}
+          fileName={cardFile} onClose={() => setSharing(false)} />
       )}
       {optimizing !== null && lib && team.members[optimizing] && (
         <OptimizerDialog lang={lang} team={team} member={optimizing} lib={lib} saveLib={saveLib} onClose={() => setOptimizing(null)}

@@ -18,6 +18,13 @@ an old flow is a bug.
   resets every section's tour and opens the start tab, the calculator, from the top, wherever it was pressed; an empty
   team is replaced by the first-visit one there (`App.tsx`, `TOUR_FRESH`), so the steps have something to frame.
 
+## What the calculator's tour frames
+
+In order: the team menu; the phone's member strip; a member's card (portrait, level, constellation, talents, weapon,
+set); the stats modes; the build finder; the team's damage (the results column, or the phone's bottom bar); the
+rotation timeline; the action order; **Share** (`.share-btn`, since 0.15.0: a choice between the team's picture,
+`app/shareCard.ts`, and its short link); the sections menu. The other sections' steps are in `tourSteps.ts`.
+
 ## When the site changes
 
 - **A control moved, renamed or restyled:** keep the step's selectors pointing at it. Prefer a stable class of the
