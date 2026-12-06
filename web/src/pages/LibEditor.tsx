@@ -1,6 +1,8 @@
 // Adding and editing library items by hand (spec §3.4): a character, a weapon, an artifact (set, slot, main stat, up
 // to four substats, with a plausibility check of each substat against the game's roll values), and a build (a
 // character, a weapon of its type, a piece for each slot, sorted by the character's substat priorities).
+import { BuildCompare } from '../app/BuildCompare'
+import { charBuilds } from '../app/compareBuilds'
 import { PickExtras, PickRoles, richPick } from '../app/PickTile'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBackdropClose } from '../app/backdrop'
@@ -320,6 +322,13 @@ function CharForm({ t, lang, lib, item, onSave, del, scope, onClose }: { t: T; l
             ))}
           </div>
         </section>
+
+        {item && charBuilds(lib, item.id).length > 0 && (
+          <section className="le-sec">
+            <h4 className="csec">{t('Builds', 'Сборки')}</h4>
+            <BuildCompare lang={lang} lib={lib} charId={item.id} />
+          </section>
+        )}
       </div>
       <Actions t={t} ok onOk={save} del={del} onClose={onClose} />
     </>
