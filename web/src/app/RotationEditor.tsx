@@ -22,7 +22,12 @@ export const ACTS: { a: string; en: string; ru: string }[] = [
 ]
 /** the action as the list of moves names it: parameters other than a Skill's hold left out (`charge[ticks=3]` is a Charged Attack) */
 const plainOf = (a: string) => { const b = a.replace(/\[[^\]]*\]/, ''); return /^skill\[.*hold=[1-9]/.test(a) ? 'skill[hold=1]' : b }
-export const actLabel = (a: string, lang: Lang, key?: string) => (key ? bowForm(key, a)?.short?.[lang] : undefined) ?? ACTS.find((x) => x.a === a || x.a === plainOf(a))?.[lang] ?? a
+export const actLabel = (a: string, lang: Lang, key?: string): string => {
+  // (gcsim's `charge:3` is the move three times, as a preset's script may write it; `attack:3` is the string to N3)
+  const rep = /^([a-z_]+):(\d+)$/.exec(a)
+  if (rep && rep[1] !== 'attack') return `${actLabel(rep[1], lang, key)} ×${rep[2]}`
+  return (key ? bowForm(key, a)?.short?.[lang] : undefined) ?? ACTS.find((x) => x.a === a || x.a === plainOf(a))?.[lang] ?? a
+}
 // what gcsim implements per character (data/gcsimActions.json, written by the action audit): the editor offers only that
 type Caps = { charge: 0 | 1 | 2; aim: 0 | 1; hold: 0 | 1; high: string; low: string }
 export const CAPS = (gcsimActions as unknown as { chars: Record<string, Caps> }).chars
