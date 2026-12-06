@@ -20,9 +20,13 @@ export interface Form {
   less?: Record<string, number>
   /** its length is decided as the fight goes, for this reason (Vesna's Windborne Sword waiting for a Sword Essence) */
   variable?: Txt
+  /** which of the table's entries (gcsim keeps some as lists: Xianyun's leaps 1..3) */
+  idx?: number
+  /** frames more before any next action (Sigewinne's Burst at C4 lasts longer) */
+  extra?: number
 }
 /** a form with the frame table / cooldown the estimate needs (no label of its own when `form` is undefined) */
-const w = (form: Form | undefined, extra: Pick<Form, 'table' | 'cd' | 'frames' | 'less'>): Form => ({ ...form, ...extra })
+const w = (form: Form | undefined, extra: Pick<Form, 'table' | 'cd' | 'frames' | 'less' | 'idx' | 'extra'>): Form => ({ ...form, ...extra })
 /** a field state from the Skill or the Burst in which moves use other frame tables of gcsim's (until the character
  * leaves the field; the state's own timer is not followed): Hu Tao's Paramita, Mavuika's Flamestrider... */
 function stateRule(from: 'skill' | 'burst', tables: Record<string, string>, toggle = false): Rule {
@@ -86,6 +90,11 @@ const F = {
   kachinaOff: f('E: dismount', 'E: спешиться', 'Off Turbo Twirly: it goes on alone', 'Слезть с Турбовихря: он продолжает сам'),
   yelanBarb: f('Breakthrough Barb', 'прорывная стрела', 'Breakthrough Barb', 'Прорывная стрела'),
   chascaFire: f('Multitarget Fire', 'огонь по целям', 'Multitarget Fire', 'Огонь по множеству целей'),
+  freminetPressure: f('E: Shattering Pressure', 'E: Дробящее давление', 'Shattering Pressure (the Skill again after Upward Thrust, no cooldown)', 'Дробящее давление (навык повторно после подброса, без отката)'),
+  dilucSlash: (n: number) => f(`E${n}`, `E${n}`, `Searing Onslaught, slash ${n} of 3 (no cooldown)`, `Огненный натиск, ${n}-й удар из 3 (без отката)`),
+  lanyanRings: f('E: rings', 'E: кольца', 'Feathermoon Rings (the Skill again after its hit, no cooldown)', 'Кольца лунного пера (навык повторно после попадания, без отката)'),
+  xianyunLeap: (n: number) => f(`E: leap ${n}`, `E: прыжок ${n}`, `Skyladder, leap ${n} of one Cloud Transmogrification (no cooldown)`, `Небесная лестница, ${n}-й прыжок одного Превращения облаков (без отката)`),
+  xianyunWave: (n: number) => f(`Driftcloud Wave (${n})`, `волна (${n})`, `Driftcloud Wave after ${n} leap${n > 1 ? 's' : ''}`, `Волна плывущих облаков после прыжков: ${n}`),
 }
 
 /** a Skill pressed again soon after is its recast, without the cooldown (Keqing's Stiletto, Odette's, Vesna's
@@ -103,11 +112,35 @@ function recastRule(times = 1, table?: string): Rule {
   }
 }
 
+/** Linnea's Skill frames in our gcsim patch (0002: skillFrames and skillRecastFrames; the Skill again 16 frames on) */
+const LINNEA_SKILL = { default: 44, Attack: 33, Aim: 44, Burst: 15, Jump: 14, Walk: 32, Dash: 14, Swap: 13, Skill: 16 }
+
 const RULES: Record<string, Rule> = {
   Keqing: recastRule(1, 'skillRecastFrames'),
   Odette: recastRule(1, 'skillRecastFrames'),
   Dehya: recastRule(1, 'skillRecastFrames'),
-  Chiori: recastRule(1),
+  // (Chiori's Tailoring window is timed: estimate.ts CD_RULES)
+  // Pers Time after Upward Thrust: the Skill again is Shattering Pressure, without a cooldown (gcsim freminet/skill.go)
+  Freminet: {
+    init: () => ({ pers: false }),
+    step: (s, a) => {
+      if (!isSkill(a)) return undefined
+      if (s.pers) { s.pers = false; return w(F.freminetPressure, { table: 'skillPressureFrames', cd: null }) }
+      s.pers = true
+      return w(undefined, { table: 'skillThrustFrames' })
+    },
+  },
+  // Searing Onslaught: three slashes on one cooldown, each within 4 s of the one before (gcsim diluc/skill.go)
+  Diluc: {
+    init: () => ({ n: 0 }),
+    step: (s, a) => {
+      if (!isSkill(a)) return undefined
+      const n = +s.n
+      s.n = (n + 1) % 3
+      return w(n ? F.dilucSlash(n + 1) : undefined, { table: 'skillFrames', idx: n, ...(n ? { cd: null } : {}) })
+    },
+    out: (s) => { s.n = 0 },
+  },
   HuTao: stateRule('skill', { attack: 'ppAttackFrames', charge: 'ppChargeFrames' }),
   Mavuika: stateRule('burst', { attack: 'bikeAttackFrames', charge: 'bikeChargeFrames', chargeFinal: 'bikeChargeFinalFrames' }),
   Clorinde: stateRule('skill', { attack: 'skillAttackFrames', burst: 'burstSkillStateFrames', skill: 'skillDashFrames' }),
@@ -115,11 +148,62 @@ const RULES: Record<string, Rule> = {
   Cyno: stateRule('burst', { attack: 'attackBFrames', charge: 'chargeBFrames', skill: 'skillBFrames' }),
   Wanderer: stateRule('skill', { attack: 'attackFramesE', charge: 'chargeFramesE', burst: 'burstFramesE', dash: 'dashFramesE' }, true),
   Kinich: stateRule('skill', { attack: 'skillAttackFrames', skill: 'scalespikerFrames' }),
-  Mualani: stateRule('skill', { attack: 'sharkBiteFrames' }),
+  Mualani: stateRule('skill', { attack: 'sharkBiteFrames', skill: 'skillCancelFrames' }, true),
   Xilonen: stateRule('skill', { attack: 'rollerFrames' }),
-  Ifa: stateRule('skill', { attack: 'skillAttackTapFrames', charge: 'skillAttackHoldFrames' }),
-  Nilou: stateRule('skill', { attack: 'swordDanceFrames' }),
-  Zibai: stateRule('skill', { skill: 'skillSkillFrames' }),
+  Ifa: stateRule('skill', { attack: 'skillAttackTapFrames', charge: 'skillAttackHoldFrames', skill: 'skillCancelFrames' }, true),
+  // Spirit Steed's Stride: the Skill again in her state, for 70 Radiance (the estimate counts the Radiance from time
+  // and her hits; Lunar-Crystallize reactions bring more, gcsim's run counts them) (gcsim zibai/skill.go)
+  Zibai: {
+    init: () => ({ on: false }),
+    step: (s, a) => {
+      if (!isSkill(a)) return undefined
+      if (!s.on) { s.on = true; return undefined }
+      return { ...w(undefined, { table: 'skillSkillFrames', cd: null }), variable: { en: 'waits for 70 Radiance (Lunar-Crystallize reactions bring it sooner)', ru: 'ждёт 70 Сияния (реакции лунной кристаллизации дают его быстрее)' } }
+    },
+    out: (s) => { s.on = false },
+  },
+  // Nilou's dance after her Skill: three steps, each a Whirling Steps (the Skill again, no cooldown) or a Sword Dance
+  // (a Normal Attack) (gcsim nilou/skill.go)
+  Nilou: {
+    init: () => ({ on: false, steps: 0 }),
+    step: (s, a) => {
+      const b = a.replace(/[:[].*$/, '')
+      if (isSkill(a)) {
+        if (s.on && +s.steps < 3) { s.steps = +s.steps + 1; if (+s.steps >= 3) s.on = false; return w(undefined, { table: 'whirlingStepsFrames', cd: null }) }
+        s.on = true; s.steps = 0
+        return undefined
+      }
+      if (b === 'attack' && s.on) {
+        s.steps = +s.steps + Math.max(1, +(a.match(/^attack:(\d+)/)?.[1] ?? 1))
+        if (+s.steps >= 3) s.on = false
+        return w(undefined, { table: 'swordDanceFrames' })
+      }
+      return undefined
+    },
+    out: (s) => { s.on = false },
+  },
+  // the Skill's hit lets her leap back: the Skill right after is Feathermoon Rings, without a cooldown (gcsim
+  // lanyan/skill.go; the hit frames, as it lands)
+  LanYan: {
+    init: () => ({ rings: false }),
+    step: (s, a) => {
+      if (!isSkill(a)) { s.rings = false; return undefined }
+      if (s.rings) { s.rings = false; return w(F.lanyanRings, { table: 'ringsFrames', cd: null }) }
+      s.rings = true
+      return w(undefined, { table: 'skillHitFrames' })
+    },
+  },
+  // C4: her Burst's beam lasts up to 425 frames instead of about 242 (gcsim sigewinne.go burstMaxDuration)
+  Sigewinne: { init: () => ({}), step: (_s, a, cons) => (isBurst(a) && cons >= 4 ? w(undefined, { extra: 184 }) : undefined) },
+  // Shadow Pursuit: the Skill again ends it (estimate.ts: the cooldown runs from then) (gcsim jahoda/skill.go)
+  Jahoda: {
+    init: () => ({ on: false }),
+    step: (s, a) => {
+      if (!isSkill(a)) return undefined
+      s.on = !s.on
+      return s.on ? undefined : w(undefined, { table: 'skillCancelFrames' })
+    },
+  },
   // Judgment runs until it ends (no table in gcsim: about 3.5 s in its runs)
   Neuvillette: { init: () => ({}), step: (_s, a) => (a.startsWith('charge') ? w(undefined, { frames: { default: 210 } }) : undefined) },
   Flins: {
@@ -301,8 +385,8 @@ const RULES: Record<string, Rule> = {
     step: (s, a) => {
       if (!isSkill(a)) { s.presses = 0; return undefined }
       s.presses = +s.presses + 1
-      if (+s.presses === 4) { s.presses = 0; return w(F.linneaCrush, { cd: null }) }
-      return +s.presses > 1 ? w(F.linneaRecast(+s.presses), { cd: null }) : undefined
+      if (+s.presses === 4) { s.presses = 0; return w(F.linneaCrush, { cd: null, frames: LINNEA_SKILL }) }
+      return +s.presses > 1 ? w(F.linneaRecast(+s.presses), { cd: null, frames: LINNEA_SKILL }) : w(undefined, { frames: LINNEA_SKILL })
     },
     out: (s) => { s.presses = 0 },
     options: [{ id: 'skill#crush', label: { en: 'E: Million Ton Crush (four presses)', ru: 'E: Мегатонный молот (четыре нажатия)' }, add: (s) => Array(4 - +s.presses).fill('skill') }],
@@ -332,11 +416,34 @@ const RULES: Record<string, Rule> = {
       return undefined
     },
   },
+  // Cloud Transmogrification: up to three Skyladder leaps on one cooldown, each with frames of its own; a Plunge in it is
+  // Driftcloud Wave (stronger after more leaps); no Normal or Charged Attacks in it. The state's timers are the
+  // estimate's (estimate.ts CD_RULES: 3 s off the next cooldown when it ends without a Wave; C6) (gcsim xianyun)
+  Xianyun: {
+    init: () => ({ leaps: 0 }),
+    step: (s, a) => {
+      const b = a.replace(/[:[].*$/, '')
+      if (isSkill(a)) {
+        const n = +s.leaps < 3 ? +s.leaps : 0
+        s.leaps = n + 1
+        return w(n ? F.xianyunLeap(n + 1) : undefined, { table: 'skillLeapFrames', idx: n, ...(n ? { cd: null } : {}) })
+      }
+      if (b === 'high_plunge' || b === 'low_plunge') {
+        const n = +s.leaps
+        s.leaps = 0
+        return n ? w(F.xianyunWave(n), { table: 'driftcloudFrames', idx: n - 1 }) : undefined
+      }
+      if (b === 'attack' || b === 'charge') s.leaps = 0
+      return undefined
+    },
+    out: (s) => { s.leaps = 0 },
+    options: [{ id: 'high_plunge#wave', label: { en: 'E E E P: three leaps, Driftcloud Wave', ru: 'E E E P: три прыжка и Волна плывущих облаков' }, add: (s) => [...Array(Math.max(0, 3 - +s.leaps)).fill('skill'), 'high_plunge'] }],
+  },
   // the Skill toggles her Nightsoul's Blessing, in which her aiming is Multitarget Fire
   Chasca: {
     init: () => ({ on: false }),
     step: (s, a) => {
-      if (isSkill(a)) { s.on = !s.on; return undefined }
+      if (isSkill(a)) { s.on = !s.on; return s.on ? undefined : w(undefined, { table: 'skillCancelFrames' }) }
       // (Multitarget Fire's hold, six shells: about 2.1 s in gcsim's runs)
       if (a.startsWith('aim') && s.on) return w(F.chascaFire, { frames: { default: 126 } })
       if (isAttack(a) && s.on) return w(undefined, { table: 'attackSkillTapFrames' })

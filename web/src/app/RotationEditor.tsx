@@ -8,9 +8,10 @@ import { imgUrl } from './icons'
 import { Sheet } from './Sheet'
 import type { Lang, TeamCtx } from '../core/engine/types'
 import type { GcsimAction } from '../core/gcsim/config'
-import { getCharacter } from '../core/engine/registry'
+import { getCharacter, getWeapon } from '../core/engine/registry'
+import artifactSets from '../data/artifactSets.json'
 import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
-import { estimate, fillFor, hitsOf, paramOf, withoutParam, withParam, type Variable } from '../core/gcsim/estimate'
+import { estimate, fillFor, hitsOf, paramOf, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
 import gcsimActions from '../data/gcsimActions.json'
 
 export const ACTS: { a: string; en: string; ru: string }[] = [
@@ -66,7 +67,10 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   const keys = ctx.members.map((m) => m.key)
   const cons = ctx.members.map((m) => m.constellation)
   const forms = useMemo(() => formsOf(acts, keys, cons), [JSON.stringify(acts), keys.join('|'), cons.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const est = useMemo(() => estimate(acts, keys, cons, forms, measured), [forms, measured]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (gear that cuts cooldowns: Sacrificial weapons, Thundering Fury, the Gambler; opponents for Xiao's C6)
+  const opts: EstOpts = useMemo(() => ({ gear: ctx.members.map((m) => ({ weapon: m.weapon.key, refinement: m.weapon.refinement, sets: m.artifacts.sets })), enemies: ctx.enemy.count ?? 1 }),
+    [JSON.stringify(ctx.members.map((m) => [m.weapon.key, m.weapon.refinement, m.artifacts.sets])), ctx.enemy.count]) // eslint-disable-line react-hooks/exhaustive-deps
+  const est = useMemo(() => estimate(acts, keys, cons, forms, measured, opts), [forms, measured, opts]) // eslint-disable-line react-hooks/exhaustive-deps
   // the action whose length is being set (variable actions with a gcsim parameter)
   const [lenAt, setLenAt] = useState<number | null>(null)
   const setLen = (i: number, v: Variable, value: number | null) => {
@@ -126,7 +130,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
     const k = keys[who]
     if (!k) return []
     const out: { id: string; label: string; title?: string; group: Group; frames: number }[] = []
-    const lenOf = (adds: string[]) => estimate([...acts, ...adds.map((a) => ({ member: who, a }))], keys, cons).steps.at(-1)?.full ?? 0
+    const lenOf = (adds: string[]) => estimate([...acts, ...adds.map((a) => ({ member: who, a }))], keys, cons, undefined, undefined, opts).steps.at(-1)?.full ?? 0
     const plain = (a: string, group: Group, label?: string, title?: string) => { if (gcsimAllows(k, a)) out.push({ id: a, label: label ?? actLabel(a, lang, k), title, group, frames: lenOf([a]) }) }
     plain('skill', 'skill'); plain('skill[hold=1]', 'skill')
     plain('burst', 'burst')
@@ -149,12 +153,20 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   const off = runSeconds ? est.total / 60 / runSeconds - 1 : 0
   const cdName = (i: number) => (est.steps[i].waitFor === 'skill' ? 'E' : est.steps[i].waitFor === 'burst' ? 'Q' : labelAt(i))
   const elem = (i: number) => eleColor[getCharacter(keys[acts[i].member]).element]
+  const setName = (k: string) => (artifactSets as unknown as Record<string, { name: Record<Lang, string> }>)[k]?.name[lang] ?? k
+  /** what may cut a wait short: a Sacrificial weapon by chance, or gear the estimate does not follow */
+  const cutText = (x: CutBy) => (x.kind === 'sacrificial'
+    ? t(`${getWeapon(x.weapon).name.en}: ${Math.round(x.p * 100)}% chance it ends right after the previous Skill's hit (once per ${x.icd / 60} s; in gcsim's run as it falls)`,
+      `${getWeapon(x.weapon).name.ru}: ${Math.round(x.p * 100)}% что откат снимется сразу после попадания прошлого навыка (раз в ${x.icd / 60} с; в прогоне gcsim как выпадет)`)
+    : x.kind === 'thunderingFury' ? t(`${setName('ThunderingFury')}: 1 s shorter per Electro reaction (once per 0.8 s)`, `${setName('ThunderingFury')}: на 1 с короче за каждую электро-реакцию (раз в 0,8 с)`)
+      : t(`${setName('Gambler')}: ends when an opponent is defeated (once per 15 s)`, `${setName('Gambler')}: снимается, когда побеждён враг (раз в 15 с)`))
   return (
     <div className="actions-edit flat">
       <p className="est-line">
         ≈ <b>{sec(est.total)} {t('s', 'с')}</b> {est.steps.some((x) => x.fromRun) ? t('by gcsim’s frame data, variable lengths from its run', 'по кадрам gcsim, переменные длины из прогона') : t('by gcsim’s frame data, before a run', 'по кадрам gcsim, до запуска')}
         {est.cut > 0 && <> · {t('cancels cut', 'отмены срезали')} <span className="est-cut">{sec(est.cut)} {t('s', 'с')}</span></>}
-        {pauses > 0 && <> · {t('pauses', 'паузы')} <span className="est-wait">{sec(pauses)} {t('s', 'с')}</span></>}
+        {pauses > 0 && <> · {t('pauses', 'паузы')} <span className="est-wait">{sec(pauses)} {t('s', 'с')}</span>
+          {est.waitsAvg < est.waits - 3 && <span title={t('Sacrificial weapons may end a cooldown at once: the pauses on average with their chance', 'Церемониальное оружие может сразу снять откат: паузы в среднем с учётом шанса')}> ({t('on average', 'в среднем')} {sec(est.swaps + est.waitsAvg)} {t('s', 'с')})</span>}</>}
         {est.steps.some((x) => x.variable && !x.fromRun) && <> · <span className="est-var" title={t('Their length is decided as the fight goes: a typical one is counted until a run, then gcsim’s', 'Их длину решает бой: до запуска взята типичная, после запуска из прогона gcsim')}>≈ {est.steps.filter((x) => x.variable && !x.fromRun).length} {t('of variable length', 'переменной длины')}</span></>}
         {runSeconds !== undefined && <> · gcsim: <b className={Math.abs(off) > 0.05 ? 'est-off' : undefined} title={Math.abs(off) > 0.05 ? t('The estimate is more than 5% off gcsim’s run (energy, timers, hitlag)', 'Оценка расходится с прогоном gcsim больше чем на 5% (энергия, таймеры, хитлаг)') : undefined}>{runSeconds.toFixed(1).replace('.', lang === 'ru' ? ',' : '.')} {t('s', 'с')}</b></>}
       </p>
@@ -224,8 +236,10 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
           const items = []
           if (i > 0 && seg) items.push(<li key={'s' + i} className="sep swap" title={t('Character swap', 'Смена персонажа')}>⇄ {sec(s.swap)} {t('s', 'с')}</li>)
           if (s.wait > 0) {
-            items.push(<li key={'w' + i} className="sep wait">⏳ {sec(s.wait)} {t('s', 'с')}: {t('cooldown of', 'откат')} «{cdName(i)}»</li>)
-            const fill = fillFor(acts, keys, cons, i)
+            items.push(<li key={'w' + i} className="sep wait">⏳ {sec(s.wait)} {t('s', 'с')}: {s.waitFor === 'field'
+              ? t(`${getCharacter(keys[acts[i - 1].member]).name.en} cannot leave the field before the state ends`, `${getCharacter(keys[acts[i - 1].member]).name.ru} не может уйти с поля до конца состояния`)
+              : <>{t('cooldown of', 'откат')} «{cdName(i)}»</>}{s.cutBy?.map((x) => <span key={x.kind} className="cut-by"> · {cutText(x)}</span>)}</li>)
+            const fill = fillFor(acts, keys, cons, i, opts)
             if (fill) items.push(
               <li key={'f' + i} className="sugg">
                 <button onClick={() => onEdit([...acts.slice(0, i), ...fill.a.map((a) => ({ member: x.member, a })), ...acts.slice(i)])} title={t('Insert before it: the rotation gets no longer', 'Вставить перед ним: ротация не станет длиннее')}>
@@ -240,7 +254,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
             <li key={i} style={{ borderColor: eleColor[c.element] }} draggable={!narrow}
               className={[dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : '', s.variable ? 'var' : ''].filter(Boolean).join(' ') || undefined}
               onClick={narrow ? () => setChip(i) : undefined}
-              title={[forms[i]?.name?.[lang], auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.drops !== undefined ? t(`Sourcewater Droplets taken: ${s.drops}`, `взято Капель источника: ${s.drops}`) : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
+              title={[forms[i]?.name?.[lang], s.free ? t('takes no cooldown', 'без отката') : '', auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.drops !== undefined ? t(`Sourcewater Droplets taken: ${s.drops}`, `взято Капель источника: ${s.drops}`) : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
               onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move' }}
               onDragOver={(e) => { e.preventDefault(); setDragOver(i) }}
               onDragLeave={() => setDragOver((d) => (d === i ? null : d))}

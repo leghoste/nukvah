@@ -772,7 +772,7 @@ new file mode 100644
 index 000000000..f415788ef
 --- /dev/null
 +++ b/internal/characters/linnea/skill.go
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,320 @@
 +package linnea
 +
 +import (
@@ -828,6 +828,8 @@ index 000000000..f415788ef
 +	skillFrames[action.ActionWalk] = 32
 +	skillFrames[action.ActionDash] = 14
 +	skillFrames[action.ActionSwap] = 13
++	// (the Skill again comes within its 0.6 s recast window, as the recasts do: KQM's [4E] gives Million Ton Crush)
++	skillFrames[action.ActionSkill] = 16
 +
 +	skillRecastFrames = make([]int, len(skillFrames))
 +	copy(skillRecastFrames, skillFrames)
@@ -853,6 +855,8 @@ index 000000000..f415788ef
 +
 +	c.c1OnSkill()
 +	c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
++	// the Skill pressed again within 0.6 s is its recast (four presses: Million Ton Crush)
++	c.AddStatus(skillRecastKey, skillRecastDur, true)
 +
 +	return action.Info{
 +		Frames:          frames.NewAbilFunc(skillFrames),
@@ -870,7 +874,7 @@ index 000000000..f415788ef
 +	if c.recastCount == 3 {
 +		c.DeleteStatus(skillRecastKey)
 +		c.summonLumiUltimate(src)
-+		c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
++		// (the cooldown runs from the first press, which set it)
 +	} else {
 +		c.AddStatus(skillRecastKey, skillRecastDur, true)
 +		c.QueueCharTask(func() {

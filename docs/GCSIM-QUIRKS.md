@@ -10,6 +10,8 @@ pairing problems on this engine's side and are kept as a record.
 - every preset member at C0..C6: `CONS_CHECK=1 CONS_SPEC=2 CONS_SHARD=i/4 CONS_OUT=<file> npx vitest run src/core/gcsim/gcsimRun.test.ts -t "constellations of every preset"`
 - any team: `SPECIAL=ad SPECIAL_AD="Durin:1,Furina,Bennett,Xingqiu|<gcsim script>" npx vitest run src/core/gcsim/specials.test.ts -t "ad hoc"`
 - every action of some characters alone: `AUDIT=1 AUDIT_CONS=<c> AUDIT_CHARS=Nicole,Navia AUDIT_OUT=<file> npx vitest run src/core/gcsim/actionAudit.test.ts`
+- the editor's timing estimate (cooldowns, charges, resets, free uses) against gcsim for every character at C0..C6: `CHARGES_AUDIT=1 [CHARGES_CHARS=Xiao,Xianyun] [CHARGES_CONS=0,6] [CHARGES_DBG=1] CHARGES_OUT=<file> npx vitest run src/core/gcsim/chargesAudit.test.ts`
+- gcsim's own cooldowns (length and start, every move, C0..C6) into data/cooldowns.json: `GEN_CDS=1 [GEN_CDS_CHARS=a,b] npx vitest run src/core/gcsim/cooldowns.gen.test.ts`
 
 ## Entries
 
@@ -75,3 +77,6 @@ pairing problems on this engine's side and are kept as a record.
   Every character of the site runs in gcsim now. A status the run never had leaves a status rule's condition at its
   default (on): Lohen's statuses are read per hit with q.up instead, and his permanent modifiers have keys of their own
   (a permanent modifier with a status's key reads as that status always up).
+- Linnea (our patch 0002, from gcsim PR #2596): the first press never opened the 0.6 s recast window and its Skill-to-Skill frames (44) were longer than the window, so gcsim never let her press again: no Million Ton Crush in any run, the second press waited the whole 18 s. FIXED 7 Dec in the patch: the first press opens the window, Skill to Skill 16 frames (as the recasts already had), and the fourth press no longer sets the cooldown a second time (that panicked: "charges less than 0"); the cooldown runs from the first press. KQM: [4E] gives Million Ton Crush.
+- Cyno with Witch's Revelation (gcsim default on, as the site): a Skill out of his Burst grants Pactsworn Pathclearer for 379 frames (stellar.go), so a second Skill within it is Mortuary Rite on its own 3 s cooldown. Not a bug: the estimate follows it (estimate.ts CD_RULES).
+- Qiqi with Witch's Revelation: gcsim takes 15 s off the Skill's 30 s CD right after it is set (stellar.go, "implemented as a 15 s reduction in game"); the estimate follows it.
