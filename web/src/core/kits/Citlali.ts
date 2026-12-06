@@ -53,7 +53,7 @@ export const Citlali: Kit = extendGeneric(data, {
     },
     {
       id: 'c6', label: t('C6: DMG per Nightsoul consumed', 'C6: урон за потраченную Ночную душу'), target: 'team', minConst: 6,
-      cond: { id: 'c6NsConsumed', label: t('Nightsoul points consumed', 'Потрачено очков Ночной души'), kind: 'stacks', max: 40, default: 40 },
+      cond: { id: 'c6NsConsumed', label: t('Nightsoul points consumed', 'Потрачено очков Ночного духа'), kind: 'stacks', max: 40, default: 40 },
       value: (c) => {
         const n = Math.min(num(c.cond('c6NsConsumed')), scalar(sp, 'constellation6', 3))
         const out: Record<string, number> = { pyro_dmg_: n * scalar(sp, 'constellation6', 0), hydro_dmg_: n * scalar(sp, 'constellation6', 1) }

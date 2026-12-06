@@ -43,6 +43,8 @@ export function TimelinePortrait({ lang, members, rotation, sim, conds, windows,
     const out: Track[] = []
     for (const k of keys) {
       const row = byKey.get(k)
+      // a condition no buff of this team reads has no name: it stays off the timeline (RotationTimeline.tsx does the same)
+      if (!row) continue
       let spans: Span[] = windows?.[k] ?? []
       if (!spans.length) {
         spans = []
@@ -57,7 +59,7 @@ export function TimelinePortrait({ lang, members, rotation, sim, conds, windows,
         })
         if (cur) spans.push(cur)
       }
-      if (spans.length) out.push({ key: k, label: row?.label ?? k, owner: row?.owner ?? -1, row, spans })
+      if (spans.length) out.push({ key: k, label: row.track ?? row.label, owner: row.owner, row, spans })
     }
     return out
   }, [rotation, conds, windows])

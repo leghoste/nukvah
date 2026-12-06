@@ -1,7 +1,7 @@
 // Read-only rotation timeline (stage 3 of the timeline plan): a time axis, one track of hits per character and one
 // track per buff / debuff / condition, grouped by type, as the rotation sets them hit by hit. A buff counts for a hit
 // only when its window covers the hit's moment, which is how the totals above are computed.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { reactionMarks, type Rotation, type RotationResult } from '../core/engine/rotation'
 import type { Lang, TeamCtx } from '../core/engine/types'
 import { getCharacter } from '../core/engine/registry'
@@ -56,7 +56,7 @@ const REACTION_ORDER = Object.keys(REACTION_NAME)
 const decayOf = (g: number) => (0.8 * g) / (2.5 * g + 7)
 
 interface Span { a: number; b: number; v: number | boolean }
-interface Track { key: string; label: string; type: string; spans: Span[]; info?: BuffInfo }
+interface Track { key: string; label: string; owner: number; type: string; spans: Span[]; info?: BuffInfo }
 
 const ROW = 22
 const fmtU = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en', { maximumFractionDigits: 2 })
@@ -100,6 +100,21 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   const [drag, setDrag] = useState<{ key: string; i: number; x0: number; dt: number } | null>(null)
   const [blocked, setBlocked] = useState<string | null>(null)
   const [hover, setHover] = useState<{ x: number; y: number; text: string[] } | null>(null)
+  // the tooltip goes below and right of the pointer; where it would leave the screen it turns to the left or above, and
+  // it always stays inside the window (Max, 2026-12-06: a hit at the right edge pushed it off the screen)
+  const tipRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = tipRef.current
+    if (!el || !hover) return
+    const GAP = 12, EDGE = 8
+    const { width: w, height: h } = el.getBoundingClientRect()
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight
+    let x = hover.x + GAP, y = hover.y + GAP
+    if (x + w > vw - EDGE) x = hover.x - GAP - w
+    if (y + h > vh - EDGE) y = hover.y - GAP - h
+    el.style.left = `${Math.max(EDGE, Math.min(x, vw - EDGE - w))}px`
+    el.style.top = `${Math.max(EDGE, Math.min(y, vh - EDGE - h))}px`
+  }, [hover])
   const end = Math.max(rotation.duration, ...sim.events.map((e) => e.t)) || 1
 
   // the action lane: each executed action, the Normal Attack hits with their dash cancel point and whole animation,
@@ -135,12 +150,17 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   const [dashDrag, setDashDrag] = useState<{ j: number; x0: number; dx: number } | null>(null)
 
   const tracks = useMemo(() => {
-    const labelOf = new Map(conds.map((r) => [r.key, r.label]))
+    const rowOf = new Map(conds.map((r) => [r.key, r]))
     const evs = [...rotation.events].sort((a, b) => a.t - b.t)
     const keys = new Set<string>()
     for (const e of evs) for (const k of Object.keys(e.conds ?? {})) keys.add(k)
     const out: Track[] = []
     for (const k of keys) {
+      // a condition no buff of this team reads (a rotation's helper flag, Geo Resonance with one Geo character) has no
+      // name to show: it stays off the timeline rather than as a raw key
+      const row = rowOf.get(k)
+      const label = row ? (row.track ?? row.label) : labelFor?.(k)
+      if (!label || label === k || label === k.replace(/^gcsim:/, '')) continue
       const spans: Span[] = []
       let cur: Span | null = null
       evs.forEach((e, i) => {
@@ -167,7 +187,7 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
         shown = []
         for (const w of grown) { const last = shown.at(-1); if (last && w.a <= last.b + (dur ? 0 : 0.5)) last.b = Math.max(last.b, w.b); else shown.push({ ...w }) }
       }
-      out.push({ key: k, label: labelOf.get(k) ?? labelFor?.(k) ?? k, type: info?.type ?? 'condition', spans: shown, info })
+      out.push({ key: k, label, owner: row?.owner ?? -1, type: info?.type ?? 'condition', spans: shown, info })
     }
     return out
   }, [rotation, conds, windows, moved, labelFor])
@@ -220,9 +240,11 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
 
   // the left column is as wide as its longest label needs, up to 40% of the panel
   const names = team.members.map((m) => getCharacter(m.key).name[lang])
-  const longest = Math.max(...tracks.map((t) => t.label.length), ...names.map((n) => n.length + 20), 20)
+  // (a buff's row starts after its owner's portrait, as the hit rows do)
+  const longest = Math.max(...tracks.map((t) => t.label.length + 4), ...names.map((n) => n.length + 20), 20)
   const LEFT = Math.round(Math.min(W * 0.4, 24 + longest * CHAR))
   const fit = Math.floor((LEFT - 24) / CHAR)
+  const fitTrack = fit - 4
   const X = (t: number) => LEFT + (Math.min(Math.max(t, 0), end) / end) * (RIGHT - LEFT)
   const groups = GROUPS.map((g) => ({ ...g, tracks: tracks.filter((t) => t.type === g.type) })).filter((g) => g.tracks.length)
   const members = team.members.map((m) => getCharacter(m.key))
@@ -288,10 +310,15 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   }
 
   // which buffs actually counted for a hit: the hit's own conditions (per-hit coverage), not the drawn windows
-  const labelOfKey = new Map(tracks.map((t) => [t.key, t.label]))
+  const trackOf = new Map(tracks.map((t) => [t.key, t]))
+  // the buffs on a hit, by their timeline names and whose they are (two holders of one set read alike otherwise); the
+  // conditions the timeline leaves out stay out of the tooltip too
   const coveredAt = (t: number, member: number) => {
     const ev = rotation.events.find((e) => Math.abs(e.t - t) < 1e-6 && ('member' in e ? e.member === member : true))
-    return Object.entries(ev?.conds ?? {}).filter(([, v]) => (typeof v === 'number' ? v > 0 : !!v)).map(([k, v]) => (labelOfKey.get(k) ?? k) + (typeof v === 'number' && v !== 1 ? ` (${fmtV(v)})` : ''))
+    return Object.entries(ev?.conds ?? {}).filter(([k, v]) => trackOf.has(k) && (typeof v === 'number' ? v > 0 : !!v)).map(([k, v]) => {
+      const tr = trackOf.get(k)!
+      return (tr.owner >= 0 ? `${members[tr.owner].name[lang]} · ` : '') + tr.label + (typeof v === 'number' && v !== 1 ? ` (${fmtV(v)})` : '')
+    })
   }
 
   // the reaction a hit triggered (amplifying or catalyze), for its tooltip
@@ -469,8 +496,9 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
               <text className="tl-group" x={12} y={head + 4}>{g[lang]}</text>
               {rows.map(({ t, y: ry }) => (
                 <g key={t.key}>
-                  <title>{t.label}{t.info?.durationS ? ` · ${t.info.durationS}${lang === 'ru' ? ' с' : 's'}` : ''}{t.info?.note ? ` · ${t.info.note}` : ''}</title>
-                  <text className="tl-label" x={12} y={ry + 4}>{t.label.length > fit ? t.label.slice(0, fit - 1) + '…' : t.label}</text>
+                  <title>{t.owner >= 0 ? `${members[t.owner].name[lang]}: ` : ''}{t.label}{t.info?.durationS ? ` · ${t.info.durationS}${lang === 'ru' ? ' с' : 's'}` : ''}</title>
+                  {t.owner >= 0 && <image href={imgUrl('s', team.members[t.owner].key)} x={10} y={ry - 10} width={19} height={19} />}
+                  <text className="tl-label" x={36} y={ry + 4}>{t.label.length > fitTrack ? t.label.slice(0, fitTrack - 1) + '…' : t.label}</text>
                   {t.spans.map((s, j) => {
                     const dt = drag && drag.key === t.key && drag.i === j ? drag.dt : 0
                     return (
@@ -509,7 +537,7 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
           })}
         </svg>
         {hover && (
-          <div className="tl-tip" style={{ left: hover.x + 12, top: hover.y + 12 }}>
+          <div ref={tipRef} className="tl-tip" style={{ left: hover.x + 12, top: hover.y + 12 }}>
             {hover.text.map((l, i) => <div key={i} className={i === 1 ? 'num' : ''}>{l}</div>)}
           </div>
         )}

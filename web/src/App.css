@@ -271,7 +271,7 @@ h2::before, .conds legend::before, .member-hits summary::before { content: '✦'
 .tl-stacks, .tl-charges { fill: #b5801a; stroke: #b5801a; }
 .tl-condition { fill: #646b7e; stroke: #646b7e; }
 .tl-v { fill: var(--ink); font-size: 10.5px; }
-.tl-tip { position: fixed; z-index: 50; background: #211b3c; color: var(--parch); padding: 7px 10px; border-radius: 7px; font-size: 12px; max-width: 360px; pointer-events: none; box-shadow: 0 0 0 1px rgba(211, 188, 142, .5), 0 8px 20px rgba(0, 0, 0, .4); }
+.tl-tip { position: fixed; z-index: 50; background: #211b3c; color: var(--parch); padding: 7px 10px; border-radius: 7px; font-size: 12px; width: max-content; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; pointer-events: none; box-shadow: 0 0 0 1px rgba(211, 188, 142, .5), 0 8px 20px rgba(0, 0, 0, .4); }
 .tl-tip .num { font-weight: 700; text-align: left; color: var(--gold-hi); font-size: 14px; }
 .tl-drag { cursor: grab; }
 .tl-drag:active { cursor: grabbing; }

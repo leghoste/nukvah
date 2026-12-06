@@ -38,7 +38,7 @@ export const Mitya: Kit = extendGeneric(data, {
   ],
   buffs: [
     // A0: while in a Polestar Field Mitya is in Radiance: Stellar-Conduct (gear such as Starsealed Edict asks for it)
-    { id: 'radiance', label: t('Radiance: Stellar-Conduct (in a Polestar Field)', 'Сияние - Звёздный проводник (в Пределе путеводной звезды)'), target: 'self',
+    { id: 'radiance', label: t('Radiance: Stellar-Conduct (in a Polestar Field)', 'Сияние: Звёздный проводник (в Пределе путеводной звезды)'), target: 'self',
       cond: { id: 'a0StellarRadianceSc', label: t('In a Polestar Field', 'В Пределе путеводной звезды'), kind: 'toggle', default: true }, value: () => ({}) },
     { id: 'detonation', label: t('Core detonation: Gradient Beacons consumed', 'Детонация ядра: поглощено градиентных маяков'), target: 'self',
       cond: { id: 'skillDetonation', label: t('Beacons', 'Маяков'), kind: 'stacks', max: 5, maxFor: beacons.maxFor, default: 1 }, value: () => ({}) },
