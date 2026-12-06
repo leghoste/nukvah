@@ -43,7 +43,7 @@ import { MiniBar } from './app/MiniBar'
 import { PartyStrip, ResultBar } from './app/PartyStrip'
 import { TimelinePortrait } from './app/TimelinePortrait'
 import { OptimizerDialog } from './app/OptimizerDialog'
-import { answerTour, readTour } from './app/tourState'
+import { answerTour, readTour, RESTART_EVENT, TOUR_FRESH } from './app/tourState'
 import { TourAsk } from './app/Tour'
 
 const ELE_COLOR: Record<string, string> = {
@@ -150,6 +150,17 @@ export default function App() {
   }, [])
 
   const setTeam = useCallback((t: TeamState) => setState((s) => ({ ...s, team: t })), [])
+  // the tour started over (Help in the footer, here or on another section): an empty team has no cards, results or
+  // rotation to show, so the first-visit team comes in; a team with members stays as it is
+  useEffect(() => {
+    const fresh = () => {
+      sessionStorage.removeItem(TOUR_FRESH)
+      setState((s) => (s.team.members.length ? s : { ...s, team: presetTeam('mavuika-natlan', s.lang) }))
+    }
+    if (sessionStorage.getItem(TOUR_FRESH)) fresh()
+    addEventListener(RESTART_EVENT, fresh)
+    return () => removeEventListener(RESTART_EVENT, fresh)
+  }, [])
   // the library (Allogenes): a build sent from its page joins the team (in place of the same character, else of the
   // last slot when the team is full)
   const { lib, save: saveLib } = useLibrary()

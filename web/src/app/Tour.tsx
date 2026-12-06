@@ -151,13 +151,14 @@ export function Tour({ page, lang }: { page: TourPage; lang: Lang }) {
     const id = setInterval(() => {
       if (document.querySelector(MODALS)) return
       const i = seek(at, 1)
-      // (a zone drawn a moment later, a section still loading its data: a few more tries before passing it over)
-      if (i === null && ++tries < 6) return
+      // (a zone drawn a moment later, a section still loading its data or a slow phone: it keeps looking for a while;
+      // a section whose zones never come is left as it was, not marked as seen, so the tour is there next time)
+      if (i === null && ++tries < 40) return
       clearInterval(id)
-      if (i === null) finish(); else show(i)
+      if (i !== null) show(i)
     }, 250)
     return () => clearInterval(id)
-  }, [live, cur, at, seek, finish, show])
+  }, [live, cur, at, seek, show])
 
   // the zone followed on every frame (scrolling, a layout that moves, pictures loading)
   useEffect(() => {
