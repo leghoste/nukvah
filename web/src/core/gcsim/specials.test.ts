@@ -48,7 +48,7 @@ const CASES: [string, string[], string, [RegExp, number][]?][] = [
   ['Anemo Traveler: Gust Surge with the game\'s multipliers, absorbed element', ['TravelerAnemo', 'Bennett'], 'bennett skill, burst; lumineanemo burst, attack:5;', [[/^TravelerAnemo\.burst0/, 0.808 / 0.376], [/^TravelerAnemo\.absorb_/, 0.248 / 0.188]]],
 ]
 
-// (a member as Key:constellation:WeaponKey takes that weapon) SPECIAL_AD="Heizou,Bennett|bennett skill; heizou skill, attack:3;": one more case for a look (with SPECIAL=ad it prints)
+// (a member as Key:constellation:WeaponKey takes that weapon; Key:c:Weapon:sands/goblet/circlet those main stats, e.g. Vodyanitsa:6::hp_/hp_/hp_) SPECIAL_AD="Heizou,Bennett|bennett skill; heizou skill, attack:3;": one more case for a look (with SPECIAL=ad it prints)
 if (proc.env.SPECIAL_AD) { const [m, sc] = proc.env.SPECIAL_AD.split('|'); CASES.push(['ad hoc', m.startsWith('@') ? [m.split(',')[0]] : m.split(','), sc ?? m.split(',')[1]]) }
 
 describe.skipIf(!have)('special mechanics against gcsim', () => {
@@ -65,7 +65,7 @@ describe.skipIf(!have)('special mechanics against gcsim', () => {
       const preset = members[0].startsWith('@') ? PRESETS.find((x) => x.id === members[0].slice(1)) : undefined
       if (preset) members = preset.team().members.map((m) => m.key)
       const team: TeamCtx = preset ? { ...preset.team(), members: preset.team().members.map((m) => (m.key === script.split(':')[0] ? { ...m, constellation: +script.split(':')[1] } : m)) }
-        : { members: members.map((m) => { const [k, c, w] = m.split(':'); const a = auditMember(k); return { ...a, constellation: +(c ?? 0), weapon: w ? { ...a.weapon, key: w } : a.weapon } }), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
+        : { members: members.map((m) => { const [k, c, w, mains] = m.split(':'); const a = auditMember(k); const [sands, goblet, circlet] = (mains ?? '').split('/'); return { ...a, constellation: +(c ?? 0), weapon: w ? { ...a.weapon, key: w } : a.weapon, artifacts: { ...a.artifacts, ...(sands ? { sands } : {}), ...(goblet ? { goblet } : {}), ...(circlet ? { circlet } : {}) } } }), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
       const res = JSON.parse(preset ? (globalThis as unknown as G).sample!(gcsimConfig(team, expandScript(preset.timeline!.script), { duration: 120, loop: true }), '1')
         : (globalThis as unknown as G).sample!(gcsimConfig(team, script, { duration: 40 }).replace('swap_delay=12', 'swap_delay=12 ignore_burst_energy=true'), '1'))
       if (res.error && proc.env.SPECIAL_CFG) console.log(gcsimConfig(team, script, { duration: 40 }))
@@ -84,14 +84,14 @@ describe.skipIf(!have)('special mechanics against gcsim', () => {
         const mine = simulate(team, { ...r.rotation, events: [mt.event] }).total / (known?.find(([re]) => re.test(mt.label))?.[1] ?? 1)
         per[mem].g += mt.gcsim; per[mem].m += mine
         const d = (mine / mt.gcsim - 1) * 100
-        lines.push(`${(mt.event.t * 60).toFixed(0).padStart(5)} ${members[mem].padEnd(16)} ${mt.label.padEnd(44)} gcsim ${mt.gcsim.toFixed(0).padStart(8)} here ${mine.toFixed(0).padStart(8)} ${Math.abs(d) > 0.5 ? d.toFixed(1) + '%  <<< ' + JSON.stringify(mt.event.conds) + ('condsBy' in mt.event && mt.event.condsBy ? ' BY ' + JSON.stringify(mt.event.condsBy) : '') : ''}`)
+        lines.push(`${(mt.event.t * 60).toFixed(0).padStart(5)} ${members[mem].padEnd(16)} ${mt.label.padEnd(44)} gcsim ${mt.gcsim.toFixed(0).padStart(8)} here ${mine.toFixed(0).padStart(8)} ${Math.abs(d) > 0.5 || proc.env.SPECIAL_ALL ? d.toFixed(1) + '%  <<< ' + JSON.stringify(mt.event.conds) + ('condsBy' in mt.event && mt.event.condsBy ? ' BY ' + JSON.stringify(mt.event.condsBy) : '') : ''}`)
       }
       const off = per.map((p, i) => `${members[i]} ${p.g ? ((p.m / p.g - 1) * 100).toFixed(1) : '0.0'}%`)
       if (proc.env.SPECIAL && name.includes(proc.env.SPECIAL)) proc.stdout.write(lines.join('\n') + `\nunmatched: ${r.unmatched.join(' ; ')}\n`)
       // SPECIAL_AT=<frame>[,..]: gcsim's own record of the hits on those frames; SPECIAL_LOG=<regex>: its raw log lines
       if (proc.env.SPECIAL && name.includes(proc.env.SPECIAL)) {
         for (const f of (proc.env.SPECIAL_AT ?? '').split(',').filter(Boolean).map(Number)) for (const h of fx.hits.filter((x) => x.f === f))
-          proc.stdout.write(`AT ${f} c=${h.c} ${h.abil} a=${h.a} src=${h.src ?? '-'} off=${JSON.stringify(h.off ?? [])} fl=${h.fl ?? '-'} mods=${(h.mods ?? []).filter((x) => /^(proc|ign):/.test(x)).join(',')} ${Object.entries(h.modStats ?? {}).map(([k, v]) => `${k}:${Object.entries(v).filter(([x]) => x !== 'expiry_frame').map(([x, y]) => `${x}=${y}`).join('/')}`).join(' ')}\n`)
+          proc.stdout.write(`AT ${f} c=${h.c} ${h.abil} a=${h.a} src=${h.src ?? '-'} off=${JSON.stringify(h.off ?? [])} fl=${h.fl ?? '-'} mods=${(h.mods ?? []).filter((x) => /^(proc|ign):/.test(x)).join(',')} ${Object.entries(h.modStats ?? {}).map(([k, v]) => `${k}:${Object.entries(v).filter(([x]) => x !== 'expiry_frame').map(([x, y]) => `${x}=${y}`).join('/')}`).join(' ')}${h.contrib ? ` contrib=${h.contrib.join(',')}` : ''}${h.contribInfo ? ` parts=${JSON.stringify(h.contribInfo)}` : ''}\n`)
         if (proc.env.SPECIAL_LOG) for (const e of (res.logs as { frame: number; msg: string; char_index: number; logs: unknown }[]).filter((e) => new RegExp(proc.env.SPECIAL_LOG, 'i').test(e.msg)))
           proc.stdout.write(`LOG ${e.frame} c=${e.char_index} ${e.msg} ${JSON.stringify(e.logs).slice(0, +(proc.env.SPECIAL_LEN ?? 260))}\n`)
       }

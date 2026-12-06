@@ -33,7 +33,7 @@ import wanderer from './fixtures/gcsim-wanderer.json'
 export interface Fixture {
   note: string
   /** mv: gcsim talent multiplier; HP-scaling hits have mv 0 and their scaled part in fl (flat), with the hitter's hp */
-  hits: { f: number; c: number; a: number; e: number; mv: number; avg: number; amp: string; abil: string; fl?: number; hp?: number; off?: string[]; snap?: number; src?: number; sa?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; contrib?: number[]; /** Stellar Swirl: what gcsim lists for each contributor's part (stat modifiers, reaction bonuses) */ contribInfo?: Record<number, { mods: string[]; modStats: Record<string, Record<string, number>> }> }[]
+  hits: { f: number; c: number; a: number; e: number; mv: number; avg: number; amp: string; abil: string; fl?: number; hp?: number; off?: string[]; snap?: number; src?: number; sa?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; contrib?: number[]; /** Stellar Swirl: what gcsim lists for each contributor's part (stat modifiers, reaction bonuses); a Lunar reaction: what procs added to each part */ contribInfo?: Record<number, { mods?: string[]; modStats: Record<string, Record<string, number>> }> }[]
   /** a: on-field character (older fixtures leave it out: the triggering character is assumed on field) */
   /** crit: gcsim gave the reaction a CRIT Rate (a fresh run's log; absent in older samples) */
   trans: { f: number; c: number; a?: number; r: string; ele: string; avg: number; crit?: boolean; /** an addition gcsim names in the reaction's hit ("(Mizuki C1)") */ proc?: string; procAdd?: number; /** reaction bonuses gcsim listed for it, by modifier name */ rb?: Record<string, number> }[]
@@ -899,9 +899,12 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // (a Stellar Swirl contributor's part has its own list in gcsim's log)
     const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods, modStats: ci.modStats } : hit0 }
     const hit = hitOf(g.c)
+    // (a Lunar reaction's parts are worked out on its source frame and land some frames later: the state of that frame,
+    // as a Burst's buff that ended in between still counted)
+    const at = g.r !== 'stellarswirl' && g.r !== 'stellardetonation' && g.ev.src !== undefined && g.ev.src >= 0 && g.ev.src < g.f ? g.ev.src + 1 : g.f
     // (the reaction is credited to its trigger, who need not be among those whose parts count: at least the first of them)
-    const condsBy = Object.fromEntries(g.contrib.filter((i) => i !== g.c || g.ev.contribInfo).map((i) => [i, condsAt(g.f, i, g.a, hitOf(i))]))
-    matches.push({ event: { t: g.f / 60, reaction: g.r, ...(g.mult !== undefined ? { mult: g.mult } : {}), contributors: g.contrib, count: 1, owner: g.c, conds: condsAt(g.f, g.c, g.a, hit), ...(Object.keys(condsBy).length ? { condsBy } : {}), active: g.a }, gcsim: g.avg, label: `${key(g.c)}.${g.r}` })
+    const condsBy = Object.fromEntries(g.contrib.filter((i) => i !== g.c || g.ev.contribInfo).map((i) => [i, condsAt(at, i, g.a, hitOf(i))]))
+    matches.push({ event: { t: g.f / 60, reaction: g.r, ...(g.mult !== undefined ? { mult: g.mult } : {}), contributors: g.contrib, count: 1, owner: g.c, conds: condsAt(at, g.c, g.a, hit), ...(Object.keys(condsBy).length ? { condsBy } : {}), active: g.a }, gcsim: g.avg, label: `${key(g.c)}.${g.r}` })
   }
   // a transformative reaction is logged without modifiers: its owner's gear effects are read off that character's own
   // hits. The first hit built within 2s after it comes first (what the reaction itself set off, as Gilded Dreams' EM,

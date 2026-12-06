@@ -15,11 +15,15 @@ const boosts = { c3: 'skill', c5: 'burst' } as const
 // stack (3); C6 during the Song: Stellar Swirl special DMG +25%, Hydro/Cryo DMG +60%
 const a4 = (c: BuffCtx): Record<string, number> => {
   if (ascOf(c.member(c.owner)) < 4) return {}
+  // (a gcsim run gives what the stack added as the hit landed: her Max HP then, C4 stacks included)
+  const amt = c.cond('a4Amount')
+  if (typeof amt === 'number') return num(c.cond('a4Kind')) === 2 ? { stellarswirl_dmgInc: amt } : { hydro_dmgInc: amt, cryo_dmgInc: amt }
   const over = Math.max(0, (ownerTotal(c, 'hp') - scalar(sp, 'passive2', 2)) / 1000)
   const ele = Math.min(over * scalar(sp, 'passive2', 4), scalar(sp, 'passive2', 6))
   return { hydro_dmgInc: ele, cryo_dmgInc: ele, stellarswirl_dmgInc: Math.min(over * scalar(sp, 'passive2', 3), scalar(sp, 'passive2', 5)) }
 }
 const song = (c: BuffCtx) => !!num(c.cond('skillSong'))
+const stackHit = (c: BuffCtx): boolean | undefined => { const v = c.cond('a4Hit'); return v === undefined ? undefined : !!v }
 
 export const Vodyanitsa: Kit = extendGeneric(data, {
   drop: ['burst0'],
@@ -35,11 +39,14 @@ export const Vodyanitsa: Kit = extendGeneric(data, {
       value: (c) => { const v = at(S[7], talentLevelOf(c.member(c.owner), boosts, 'skill')); return { hydro_enemyRes_: -v, cryo_enemyRes_: -v } } },
     { id: 'a1', label: t('A1: enemy Anemo RES −35%', 'A1: анемо сопротивление врага −35%'), target: 'team', minAsc: 1,
       cond: { id: 'a1Vortex', label: t('Vortex', 'Вихрь'), kind: 'toggle', default: true }, value: () => ({ anemo_enemyRes_: -scalar(sp, 'passive1', 0) }) },
-    { id: 'a4lead', label: t('A4 Lead Vocal: on-field Hydro/Cryo/Stellar Swirl DMG from her Max HP', 'A4 солист: гидро/крио/звёздное рассеивание активного от её макс. HP'), target: 'active',
-      cond: { id: 'a4LeadVocal', label: t('Lead Vocal', 'Солист'), kind: 'toggle', default: true }, value: a4 },
+    // (a gcsim run says per hit whether it took a stack, a4Hit; the hit's own on-field state then decides nothing more:
+    // a snapshotted Burst may land after a swap)
+    { id: 'a4lead', label: t('A4 Lead Vocal: on-field Hydro/Cryo/Stellar Swirl DMG from her Max HP', 'A4 солист: гидро/крио/звёздное рассеивание активного от её макс. HP'), target: 'team',
+      cond: { id: 'a4LeadVocal', label: t('Lead Vocal', 'Солист'), kind: 'toggle', default: true },
+      value: (c) => (stackHit(c) !== undefined ? (stackHit(c) ? a4(c) : {}) : c.team.active === c.target ? a4(c) : {}) },
     { id: 'a4chorus', label: t('A4 Chorus: off-field teammates Hydro/Cryo/Stellar Swirl DMG from her Max HP', 'A4 хор: гидро/крио/звёздное рассеивание союзников вне поля от её макс. HP'), target: 'team',
       cond: { id: 'a4Chorus', label: t('Chorus', 'Хор'), kind: 'toggle', default: true },
-      value: (c) => (c.team.active === c.target ? {} : a4(c)) },
+      value: (c) => (stackHit(c) !== undefined ? (stackHit(c) ? a4(c) : {}) : c.team.active === c.target ? {} : a4(c)) },
     { id: 'c1', label: t('C1: party ATK + 0.8% of her Max HP', 'C1: атака отряда + 0,8% её макс. HP'), target: 'team', minConst: 1,
       cond: { id: 'c1Heal', label: t('After her healing (5s)', 'После её лечения (5 с)'), kind: 'toggle', default: true },
       value: (c) => ({ atk_total: scalar(sp, 'constellation1', 0) * ownerTotal(c, 'hp') }) },

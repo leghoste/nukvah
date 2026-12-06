@@ -151,7 +151,9 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   },
   Arlecchino: { status: [on('arlecchino-c6', 'Arlecchino.c6AfterSkill')], timed: (q, i) => ({ 'Arlecchino.bondPercent': q.counter('B', i) ?? 0 }) },
   // (the Burst's Tri-Karma bonus by Pyro count is an attack modifier of hers, listed with the hits it is up for)
-  Nahida: { status: [on('nahida-a1', 'Nahida.condA1ActiveInBurst', 'any'), on('nahida-q', 'Nahida.partyInBurst')] },
+  Nahida: { status: [on('nahida-a1', 'Nahida.condA1ActiveInBurst', 'any'), on('nahida-q', 'Nahida.partyInBurst')],
+    // (C2 on a direct Lunar-Bloom hit: as gcsim had the mark for it)
+    timed: (q, _i, _hp, _n, m) => ((m?.constellation ?? 0) >= 2 && q.hit?.mods ? { 'Nahida.c2LunarMarked': q.hit.mods.includes('nahida-c2-lunarbloom') } : {}) },
   Alhaitham: {
     // C4: the EM the others got for the Mirrors the Burst consumed, the Dendro DMG he got for those it gave back
     // (C2: each Mirror made gives its own 8s stack; C6: the CRIT while its status runs)
@@ -182,10 +184,12 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
     timed: (q, i) => ({ 'Shenhe.quill': q.hit?.mods ? q.hit.mods.includes('shenhe-quill') : q.hit?.e === 'cryo' && (q.hit.fl ?? 0) > 0, 'Shenhe.c4': q.counter('shenhe-c4', i) ?? 0, ...(q.hit?.mods ? { 'Shenhe.c2InField': q.hit.mods.includes('shenhe-c2') } : {}) }),
     snapshot: (i) => [{ abil: /^Divine Maiden's Deliverance/, at: 'cast', c: i, action: 'burst' }],
   },
+  // (gcsim snapshots Soumetsu at its first hit, burstHitmark after the cast: QueueAttack's snapshot delay; its log's
+  // source frame is the cast. Seen with Vodyanitsa's C4 Max HP stacks moving her C1 ATK in between.)
   KamisatoAyaka: {
     status: [on('ayaka-a1', 'KamisatoAyaka.afterSkillA1'), on('ayaka-a4', 'KamisatoAyaka.afterApplySprint')],
     timed: (q, i) => (q.hitter === i ? { 'KamisatoAyaka.afterSprint': q.hit?.e !== 'physical' } : {}),
-    snapshot: (i) => [{ abil: /^Hyouka$/, at: 'cast', c: i, action: 'skill' }, { abil: /^Soumetsu/, at: 'source', orCast: true, c: i, action: 'burst' }],
+    snapshot: (i) => [{ abil: /^Hyouka$/, at: 'cast', c: i, action: 'skill' }, { abil: /^Soumetsu/, at: 'first', c: i, action: 'burst' }],
   },
   SangonomiyaKokomi: { status: [on('kokomiburst', 'SangonomiyaKokomi.burst', 'any', true), on('kokomi-c6', 'SangonomiyaKokomi.c6')], snapshot: (i) => [{ abil: /^Bake-Kurage$/, at: 'cast', c: i, action: 'skill' }] },
   // (C6's Pyro bonus is on each member while Pyronado spins; C1's shred is on the enemy for 6s from Guoba's hit)
@@ -311,6 +315,54 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
       'Valeriy.c6Hit': q.hit.mods.includes('pre:valeriy-c6'),
     }
   } },
+  // Vodyanitsa (gcsim PR #3274 in our build): Song of Ages Past is her Skill's status; the RES shreds and C1/C2/C4
+  // ride on the hits; Lead Vocal / Chorus on exactly the hits that took a stack (our build logs them as procs)
+  Vodyanitsa: { status: [on('vodyanitsa-skill', 'Vodyanitsa.skillSong', 'any')], timed: (q, i) => {
+    // (C4: our build keeps each Max HP stack as a status "vodyanitsa-c4-stack-<n>"; her C1 ATK for others reads it too)
+    const c4 = { 'Vodyanitsa.c4State': Math.min(3, q.count(/^vodyanitsa-c4-stack-/, i)) }
+    if (!q.hit?.mods) return c4
+    const m = q.hit.mods, st = q.hit.modStats
+    return { ...c4,
+      'Vodyanitsa.skillHit': m.includes('res:vodyanitsa-skill-hydro') || m.includes('res:vodyanitsa-skill-cryo'),
+      'Vodyanitsa.a1Vortex': m.includes('res:vodyanitsa-a1'),
+      'Vodyanitsa.a4LeadVocal': m.includes('proc:vodyanitsa-lead-vocal'),
+      'Vodyanitsa.a4Chorus': m.includes('proc:vodyanitsa-chorus'),
+      // (one of the two, whoever was on the field: a4LeadVocal and a4Chorus apply as one then)
+      'Vodyanitsa.a4Hit': m.includes('proc:vodyanitsa-lead-vocal') || m.includes('proc:vodyanitsa-chorus'),
+      ...((st?.['proc:vodyanitsa-lead-vocal'] ?? st?.['proc:vodyanitsa-chorus'])?.amt !== undefined
+        ? { 'Vodyanitsa.a4Amount': (st?.['proc:vodyanitsa-lead-vocal'] ?? st?.['proc:vodyanitsa-chorus'])!.amt, 'Vodyanitsa.a4Kind': /Stellar[- ]Swirl/.test(q.hit.abil ?? '') ? 2 : 1 } : {}),
+      'Vodyanitsa.c1Heal': m.includes('vodyanitsa-c1'),
+      'Vodyanitsa.c2State': !!st?.['vodyanitsa-c2']?.cd,
+    }
+  } },
+  // Linnea (gcsim PR #2596 in our build): Field Catalog by the amount each hit took (our build logs it), C2/C4 after
+  // Moondrift Harmony by their modifiers on the hit
+  // (a Lunar-Crystallize reaction's parts carry no modifiers, only what Field Catalog added to each)
+  Linnea: { timed: (q, i) => {
+    const amt = q.hit?.modStats?.['proc:linnea-c1']?.amt
+    const base = { 'Linnea.c4Moondrift': q.up('linnea-c4-self', i), ...(amt !== undefined ? { 'Linnea.c1TeamStacks': true, 'Linnea.c1Amount': amt } : {}) }
+    if (!q.hit?.mods) return base
+    const m = q.hit.mods, st = q.hit.modStats
+    return {
+      ...base,
+      ...(q.hitter !== i && st?.['linnea-c4'] ? { 'Linnea.c4Moondrift': !!st['linnea-c4']['def%'] } : {}),
+      'Linnea.c1TeamStacks': amt !== undefined,
+      'Linnea.c2Moondrift': m.includes('linnea-c2'),
+    }
+  } },
+  // Kachina (gcsim PR #2697 in our build, A1 on herself as the game text has it): A1 by its status, live (an attack
+  // modifier); C4 by the DEF% the active character has from the field
+  Kachina: { status: [on('kachina-a1-geo-buff', 'Kachina.a1NightsoulBurst', 'hitter', true)], timed: (q) => {
+    const d = q.hit?.modStats?.['kachina-c4-def']?.['def%']
+    return q.hit?.mods ? { 'Kachina.c4Opponents': d ? [0.08, 0.12, 0.16, 0.2].findIndex((x) => Math.abs(x - d) < 1e-6) + 1 : 0 } : {}
+  } },
+  // Nefer (gcsim PR #3285 in our build): the Veils held at a Phantasm hit and those her Burst absorbed (our build keeps
+  // them as statuses), the EM buff by its own modifier, C4 by its RES shred
+  Nefer: { status: [on('nefer-c4-res-shred', 'Nefer.c4ShadowDance', 'any', true)], timed: (q, i) => ({
+    'Nefer.a1VeilStacks': q.count(/^nefer-veil-\d$/, i),
+    'Nefer.burstVeilsAbsorbed': [0, 1, 2, 3, 4, 5].find((k) => q.up(`nefer-burst-veils-${k}`, i)) ?? 0,
+    'Nefer.veilEm': q.up('nefer-veil-em-buff-c2', i) ? 200 : q.up('nefer-veil-em-buff', i) ? 100 : 0,
+  }) },
   // C2: the stacks from the CRIT DMG gcsim lists on a beam (40% + 20% each)
   Sandrone: { retry: { 'Sandrone.a1Tactics': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'Sandrone.a1Decoding': [true, false] }, timed: (q, i, _hp, _n, m) => ({
     // (C1 in Decoding mode: on a Stellar hit by the reaction bonuses gcsim lists for it)
@@ -321,7 +373,9 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   // (her A1 stacks on a hit of her own come from the Crit Rate gcsim lists with it; a Lunar reaction she contributes to
   // has no such list)
   Columbina: {
-    status: [on('columbina-q', 'Columbina.burstDomain', 'any'),
+    // (her Burst's Lunar bonus is a modifier renewed every 0.8s in the domain that outlasts the domain by a little: a
+    // reaction worked out just after it ended still has it)
+    status: [on('columbina-q', 'Columbina.burstDomain', 'any'), on('columbina-q-buff', 'Columbina.burstDomain'),
       on('columbina-c6-lc', 'Columbina.c6Charged'), on('columbina-c6-lb', 'Columbina.c6Bloom'), on('columbina-c6-lcr', 'Columbina.c6Crystallize')],
     timed: (q, i) => ({
       ...(q.hit?.mods ? {} : { 'Columbina.a1Stacks': q.up('columbina-a1', i) ? q.counter('columbina-a1', i) ?? 1 : 0 }),
