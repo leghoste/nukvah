@@ -123,10 +123,15 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
  * E N1 E sQ 2[N4D] N2 E sQ N4D N5; C1+ E N2 E sQ N4D N3 E sQ N4D N2 E sQ N4), Varesa's Rush, Charged Attack and
  * Plunge with Volcano Kablam after the Fiery Passion Plunge (C0 2x ECP ECP sQ; C2+ ECP sQ x4), Skirk's
  * Havoc: Extinction in Seven-Phase Flash (tE N5Q N5D N5C N5; hE Q off the field), Tartaglia's Ranged Burst before
- * Melee Stance (Q E then mN3C), Durin's White form 2[E]Q (Dark E N1 Q on the field). As the first member / as a support. */
+ * Melee Stance (Q E then mN3C), Durin's White form 2[E]Q (Dark E N1 Q on the field). Alhaitham's Burst first, with no
+ * Mirrors: it then makes 3 of them 2s later (3 minus the Mirrors it consumed, game text; gcsim burst.go), so E Q at
+ * the start throws the Mirrors away; Normals in N3 strings with a dash, the Skill in the middle (the KQM-validated
+ * gcsim DB rotation for Alhaitham/Nahida/Xingqiu/Kuki: Q 2[N3D] N1E N3D N3C 3[N3D] N3; with Max's build 74k DPS
+ * against 57k for E Q 3[N3], 75.5k in his in-game run). As the first member / as a support. */
 const ECP = ['skill', 'charge', 'high_plunge']
 const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
+  Alhaitham: ['burst', 'attack:3', 'dash', 'attack:3', 'dash', 'attack', 'skill', 'attack:3', 'dash', 'attack:3', 'charge', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3'],
   Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'],
   Flins: (c) => (c >= 1
     ? ['skill', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:3', 'skill', 'burst', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4']
