@@ -24,19 +24,21 @@ const hit = (id: string, en: string, ru: string, talent: 'skill' | 'burst', mv: 
 
 export const Durin: Kit = extendGeneric(data, {
   dropTalents: ['skill', 'burst'],
+  // (the Burst's hits are of the form it is cast in: Principle of Purity in White, of Darkness in Dark; its third hit has
+  // the same multiplier in both)
   hits: [
     hit('purity', 'Skill: Confirmation of Purity', 'Навык: Утверждение чистоты', 'skill', S[0]),
     hit('denial1', 'Skill: Denial of Darkness 1', 'Навык: Отрицание тьмы 1', 'skill', S[1]),
     hit('denial2', 'Skill: Denial of Darkness 2', 'Навык: Отрицание тьмы 2', 'skill', S[2]),
     hit('denial3', 'Skill: Denial of Darkness 3', 'Навык: Отрицание тьмы 3', 'skill', S[3]),
-    hit('burstPurity1', 'Burst: Principle of Purity 1', 'Взрыв: Принцип чистоты 1', 'burst', B[0], c6(false)),
-    hit('burstPurity2', 'Burst: Principle of Purity 2', 'Взрыв: Принцип чистоты 2', 'burst', B[1], c6(false)),
-    hit('burstPurity3', 'Burst: Principle of Purity 3', 'Взрыв: Принцип чистоты 3', 'burst', B[2], c6(false)),
-    hit('burstDark1', 'Burst: Principle of Darkness 1', 'Взрыв: Принцип тьмы 1', 'burst', B[3], c6(true)),
-    hit('burstDark2', 'Burst: Principle of Darkness 2', 'Взрыв: Принцип тьмы 2', 'burst', B[4], c6(true)),
-    hit('burstDark3', 'Burst: Principle of Darkness 3', 'Взрыв: Принцип тьмы 3', 'burst', B[5], c6(true)),
+    hit('burstPurity1', 'Burst: Principle of Purity 1', 'Взрыв: Принцип чистоты 1', 'burst', B[0], c6(false), undefined, (c) => !dark(c)),
+    hit('burstPurity2', 'Burst: Principle of Purity 2', 'Взрыв: Принцип чистоты 2', 'burst', B[1], c6(false), undefined, (c) => !dark(c)),
+    hit('burstPurity3', 'Burst: Principle of Purity 3', 'Взрыв: Принцип чистоты 3', 'burst', B[2], c6(false), undefined, (c) => !dark(c)),
+    hit('burstDark1', 'Burst: Principle of Darkness 1', 'Взрыв: Принцип тьмы 1', 'burst', B[3], c6(true), undefined, dark),
+    hit('burstDark2', 'Burst: Principle of Darkness 2', 'Взрыв: Принцип тьмы 2', 'burst', B[4], c6(true), undefined, dark),
+    hit('burstDark3', 'Burst: Principle of Darkness 3', 'Взрыв: Принцип тьмы 3', 'burst', B[5], c6(true), undefined, dark),
     hit('whiteDragon', 'Dragon of White Flame', 'Дракон белого пламени', 'burst', B[6], c6(false), dragonMult, (c) => !dark(c)),
-    hit('decayDragon', 'Dragon of Dark Decay', 'Дракон тёмного тления', 'burst', B[7], c6(true), dragonMult, dark),
+    hit('decayDragon', 'Dragon of Dark Decay', 'Дракон чёрного разложения', 'burst', B[7], c6(true), dragonMult, dark),
   ],
   buffs: [
     { id: 'form', label: t('Burst form: Dark (off = White)', 'Форма взрыва: тьма (выкл. = свет)'), target: 'self',
@@ -47,13 +49,18 @@ export const Durin: Kit = extendGeneric(data, {
         if (dark(c)) return {}
         // Pyro RES and the RES of the element reacting with the White dragon (Dendro/Electro/Anemo/Geo members present;
         // gcsim durin-a1-<element>)
-        const v = -scalar(sp, 'passive1', 0) * a1x(c)
-        const out: Record<string, number> = { pyro_enemyRes_: v }
-        for (const e of ['dendro', 'electro', 'anemo', 'geo']) if ((c.tally.element[e] ?? 0) >= 1) out[`${e}_enemyRes_`] = v
+        // (a rotation says which of them the enemy has at the hit: a1White_<element>)
+        const v = -scalar(sp, 'passive1', 0) * a1x(c), out: Record<string, number> = {}
+        for (const e of ['pyro', 'dendro', 'electro', 'anemo', 'geo']) {
+          const told = c.cond(`a1White_${e}`)
+          if (told === undefined ? e === 'pyro' || (c.tally.element[e] ?? 0) >= 1 : told) out[`${e}_enemyRes_`] = v
+        }
         return out
       } },
+    // (from the Dark Burst on, while its dragon is out: a Skill that chose Dark gives nothing before it; gcsim durin-a1-black)
     { id: 'a1dark', label: t('A1 (Dark): Vaporize/Melt DMG +40%', 'A1 (тьма): урон пара/таяния +40%'), target: 'self', minAsc: 1,
-      value: (c) => (dark(c) ? { vaporize_dmg_: scalar(sp, 'passive1', 2) * a1x(c), melt_dmg_: scalar(sp, 'passive1', 3) * a1x(c) } : {}) },
+      cond: { id: 'a1DarkDragon', label: t('Dragon of Dark Decay is out', 'Дракон чёрного разложения призван'), kind: 'toggle', default: true },
+      value: (c) => (dark(c) && num(c.cond('a1DarkDragon')) ? { vaporize_dmg_: scalar(sp, 'passive1', 2) * a1x(c), melt_dmg_: scalar(sp, 'passive1', 3) * a1x(c) } : {}) },
     { id: 'a4', label: t('A4: dragon DMG ×(1 + 3% per 100 ATK)', 'A4: урон дракона ×(1 + 3% за 100 атаки)'), target: 'self',
       cond: { id: 'a4Stack', label: t('Stacks gained', 'Стаки получены'), kind: 'toggle', default: true }, value: () => ({}) },
     HEXEREI_TOGGLE,
@@ -83,6 +90,7 @@ export const Durin: Kit = extendGeneric(data, {
     // C6, White form: an enemy hit by Principle of Purity or the Dragon of White Flame loses 30% DEF for 6s (for everyone)
     { id: 'c6def', label: t('C6 (White): enemy DEF −30% after a Burst hit', 'C6 (свет): защита врага −30% после попадания взрыва'), target: 'team', minConst: 6,
       cond: { id: 'c6DefDown', label: t('After a White Burst hit (6s)', 'После попадания светлого взрыва (6 с)'), kind: 'toggle', default: true },
-      value: (c) => (dark(c) ? {} : { enemyDefRed_: scalar(sp, 'constellation6', 1) }) },
+      // (an enemy White hits debuffed keeps it for its 6s after a switch to Dark: a rotation that reads it says so, c6Read)
+      value: (c) => (dark(c) && c.cond('c6Read') === undefined ? {} : { enemyDefRed_: scalar(sp, 'constellation6', 1) }) },
   ],
 })
