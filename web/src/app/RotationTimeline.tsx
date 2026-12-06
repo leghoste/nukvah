@@ -9,6 +9,10 @@ import buffWindows from '../data/buffWindows.json'
 import type { CondRow } from './calc'
 import { fmtInt } from './i18n'
 import { imgUrl } from './icons'
+import type { GcsimAction } from '../core/gcsim/config'
+import { formsOf } from '../core/gcsim/forms'
+import { baseOf, countOf, dashAfter, dashCancel, hitsOf, variableOf } from '../core/gcsim/estimate'
+import { actLabel } from './RotationEditor'
 
 type BuffInfo = { type?: string; durationS?: number; cooldownS?: number; note?: string; source?: string }
 const WINDOWS = (buffWindows as { buffs: Record<string, BuffInfo> }).buffs
@@ -61,7 +65,7 @@ const CHAR = 6.5
 
 const auraText = (a: Record<string, number>, lang: Lang) => Object.entries(a).filter(([, v]) => v > 0).map(([k, v]) => `${AURA_NAME[k]?.[lang] ?? k} ${fmtU(v)}U`).join(', ') || '—'
 
-export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, windows, moved, onMove, labelFor }: {
+export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, windows, moved, onMove, labelFor, actions, acts, onActs }: {
   team: TeamCtx
   rotation: Rotation
   sim: RotationResult
@@ -75,6 +79,12 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   onMove?: (key: string, ws: { a: number; b: number }[] | null) => void
   /** names for condition keys the rows do not cover (gcsim statuses) */
   labelFor?: (key: string) => string
+  /** gcsim's executed actions of the pass (frames from its start) and the editor's list: a lane of actions under each
+   * character's hits, where a dash cuts a Normal Attack (Max, 5 Dec 2026: dash cancels placed on the timeline, the
+   * timing left to the player, with the earliest cancel frame from gcsim's tables shown as the recommended point) */
+  actions?: { f: number; c: number; a: string }[]
+  acts?: GcsimAction[]
+  onActs?: (next: GcsimAction[]) => void
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
   // the drawing is as wide as its panel (1 unit = 1 px), so text keeps its size on wide screens
@@ -91,6 +101,38 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   const [blocked, setBlocked] = useState<string | null>(null)
   const [hover, setHover] = useState<{ x: number; y: number; text: string[] } | null>(null)
   const end = Math.max(rotation.duration, ...sim.events.map((e) => e.t)) || 1
+
+  // the action lane: each executed action, the Normal Attack hits with their dash cancel point and whole animation,
+  // each tied to its place in the list (`attack:4` = four of them) so a dash can be put after any hit
+  const lane = useMemo(() => {
+    if (!actions || !acts) return null
+    const keys = team.members.map((m) => m.key), cons = team.members.map((m) => m.constellation)
+    const forms = formsOf(acts, keys, cons)
+    const ex = actions.filter((x) => !/^(swap|wait|delay)/.test(x.a))
+    const at: { i: number; k: number }[] = []
+    acts.forEach((x, i) => { for (let k = 0; k < countOf(x.a); k++) at.push({ i, k }) })
+    // (edits only when the pass is the list as written: gcsim ran every action once)
+    const ok = !!onActs && at.length === ex.length && ex.every((x, j) => acts[at[j].i]?.member === x.c && baseOf(acts[at[j].i].a) === baseOf(x.a))
+    const counter: number[] = []
+    let prev = -1
+    const items = ex.map((x, j) => {
+      if (prev >= 0 && prev !== x.c) counter[prev] = 0
+      prev = x.c
+      const pos = ok ? at[j] : undefined
+      const b = baseOf(x.a)
+      let cut: { at: number; full: number } | undefined
+      if (b === 'attack') {
+        const h = counter[x.c] ?? 0
+        const d = dashCancel(keys[x.c], pos ? acts[pos.i].a : 'attack', h, pos ? forms[pos.i] : undefined)
+        cut = { at: x.f / 60 + d.at / 60, full: x.f / 60 + d.full / 60 }
+        counter[x.c] = (h + 1) % hitsOf(keys[x.c])
+      } else counter[x.c] = 0
+      const variable = variableOf(keys[x.c], pos ? acts[pos.i].a : x.a, pos ? forms[pos.i] : undefined)
+      return { c: x.c, a: x.a, t: x.f / 60, end: (ex[j + 1]?.f ?? x.f + 30) / 60, pos, cut, variable, label: pos ? (forms[pos.i]?.short?.[lang] ?? actLabel(acts[pos.i].a, lang, keys[x.c])) : actLabel(x.a, lang, keys[x.c]) }
+    })
+    return { items, ok }
+  }, [actions, acts, onActs, team.members, lang])
+  const [dashDrag, setDashDrag] = useState<{ j: number; x0: number; dx: number } | null>(null)
 
   const tracks = useMemo(() => {
     const labelOf = new Map(conds.map((r) => [r.key, r.label]))
@@ -191,7 +233,7 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   const bands: { key: keyof typeof SECTION; y: number; note?: string }[] = []
   const band = (key: keyof typeof SECTION, note?: string) => { y += bands.length ? 16 : 4; bands.push({ key, y: y + 12, note }); y += 16 }
   band('chars')
-  const hitRows = members.map((c, i) => ({ c, i, y: (y += ROW) }))
+  const hitRows = members.map((c, i) => ({ c, i, y: (y += ROW + (lane ? 24 : 0)) }))
   y += 8
   // gcsim's HP, Bond of Life, Fanfare and healing per character (from the run's log)
   const KIND_LABEL = { hp: { en: 'HP %', ru: 'HP, %' }, bond: { en: 'Bond of Life, % HP', ru: 'Долг жизни, % HP' }, fanfare: { en: 'Fanfare', ru: 'Фанфары' }, heal: { en: 'Healing received', ru: 'Получено лечения' } } as const
@@ -219,6 +261,19 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
   // dragging a window (stage 4): only gcsim-timed boolean buffs; same length, inside the rotation, cooldown kept
   const draggable = (k: string) => !!windows?.[k]?.length && !!onMove
   const toSec = (px: number) => { const r = svgRef.current!.getBoundingClientRect(); return (px / r.width) * W / (RIGHT - LEFT) * end }
+  const timeAt = (clientX: number) => { const r = svgRef.current!.getBoundingClientRect(); return (((clientX - r.left) / r.width) * W - LEFT) / (RIGHT - LEFT) * end }
+  const sec2 = (s: number) => s.toFixed(1).replace('.', lang === 'ru' ? ',' : '.')
+  // a dash dropped on a Normal Attack hit of its character: moved there in the list (the string split after that hit)
+  const dropDash = (j: number, clientX: number) => {
+    if (!lane?.ok || !acts || !onActs) return
+    const d = lane.items[j], t = timeAt(clientX)
+    const hit = lane.items.filter((x) => x.c === d.c && x.cut && x.t <= t && t <= Math.max(x.end, x.cut.full)).at(-1)
+    if (!hit?.pos || !d.pos) return
+    const without = acts.filter((_, i) => i !== d.pos!.i)
+    const i = hit.pos.i - (d.pos.i < hit.pos.i ? 1 : 0)
+    if (hit.pos.i === d.pos.i - 1 && hit.pos.k === countOf(acts[hit.pos.i].a) - 1) return
+    onActs(dashAfter(without, i, hit.pos.k))
+  }
   const finish = () => {
     if (!drag || !onMove) return setDrag(null)
     const tr = tracks.find((x) => x.key === drag.key)!
@@ -258,6 +313,11 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
       <div className="tl-wrap" ref={wrapRef} onMouseLeave={() => setHover(null)}>
         {blocked && <div className="tl-blocked">{blocked}</div>}
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={lang === 'ru' ? 'Таймлайн ротации' : 'Rotation timeline'}>
+          <defs>
+            <pattern id="tl-cut-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="rgba(76, 138, 30, .08)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(76, 138, 30, .55)" strokeWidth="2" />
+            </pattern>
+          </defs>
           <g className="tl-axis">
             {ticks.map((s) => (
               <g key={s}>
@@ -277,6 +337,52 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
             <g key={i}>
               <image href={imgUrl('s', team.members[i].key)} x={8} y={ry - 13} width={22} height={22} />
               <text className="tl-label tl-who" x={36} y={ry + 4} fill={eleColor[c.element]}>{c.name[lang]}</text>
+              {lane && (
+                <g className={`tl-lane${lane.ok ? ' edit' : ''}`}>
+                  <rect className="tl-lane-bg" x={LEFT} y={ry + 10} width={RIGHT - LEFT} height={26} />
+                  {lane.items.map((it, j) => {
+                    if (it.c !== i) return null
+                    const next = lane.items[j + 1]
+                    const dashed = next && next.c === i && baseOf(next.a) === 'dash'
+                    const isDash = baseOf(it.a) === 'dash'
+                    const x0 = X(it.t) + (dashDrag?.j === j ? dashDrag.dx : 0)
+                    const tip = [`${it.t.toFixed(2)}${lang === 'ru' ? ' с' : 's'} · ${c.name[lang]}: ${it.label}`, ...(it.variable ? [`≈ ${it.variable.why[lang]} (${lang === 'ru' ? 'длина по прогону' : 'length as run'}: ${sec2(it.end - it.t)} ${lang === 'ru' ? 'с' : 's'})`] : [])]
+                    if (isDash) return (
+                      <g key={j} className={`tl-dash${lane.ok ? ' drag' : ''}`}
+                        onPointerDown={lane.ok ? (ev) => { (ev.target as Element).setPointerCapture(ev.pointerId); setDashDrag({ j, x0: ev.clientX, dx: 0 }) } : undefined}
+                        onPointerMove={(ev) => { if (dashDrag?.j === j) setDashDrag({ ...dashDrag, dx: toSec(ev.clientX - dashDrag.x0) / end * (RIGHT - LEFT) }) }}
+                        onPointerUp={(ev) => { if (dashDrag?.j === j) { const moved = Math.abs(ev.clientX - dashDrag.x0) > 3; setDashDrag(null); if (moved) dropDash(j, ev.clientX) } }}
+                        onMouseEnter={(ev) => setHover({ x: ev.clientX, y: ev.clientY, text: [...tip, lane.ok ? (lang === 'ru' ? 'тянется на другую атаку этого персонажа' : 'drag it onto another Normal Attack of this character') : ''].filter(Boolean) })}>
+                        <rect className="tl-dash-hit" x={x0 - 8} y={ry + 8} width={Math.max(16, X(it.end) - X(it.t)) + 16} height={30} />
+                        <line x1={x0} x2={x0} y1={ry + 10} y2={ry + 24} />
+                        <rect x={x0 - 1} y={ry + 23} width={Math.max(18, X(it.end) - X(it.t))} height={12} rx={6} />
+                        <text x={x0 + 4} y={ry + 32}>⇔</text>
+                      </g>
+                    )
+                    return (
+                      <g key={j}>
+                        <rect className={`tl-act${it.variable ? ' var' : ''}`} x={X(it.t)} y={ry + 13} width={Math.max(2, X(it.end) - X(it.t) - 1)} height={8} rx={2} fill={eleColor[c.element]} stroke={it.variable ? eleColor[c.element] : undefined}
+                          onMouseEnter={(ev) => setHover({ x: ev.clientX, y: ev.clientY, text: tip })} />
+                        {it.variable && <text className="tl-var" x={X(it.t) + 2} y={ry + 11}>≈</text>}
+                        {it.cut && dashed && ((cut) => (
+                          <g>
+                            <rect className="tl-cut" x={X(next.t)} y={ry + 13} width={Math.max(0, X(cut.full) - X(next.t))} height={8} />
+                            <line className="tl-rec" x1={X(cut.at)} x2={X(cut.at)} y1={ry + 8} y2={ry + 26}
+                              onMouseEnter={(ev) => setHover({ x: ev.clientX, y: ev.clientY, text: [lang === 'ru' ? `рекомендуемая отмена: ${sec2(cut.at - it.t)} с от начала удара (раньше рывок срывает удар)` : `recommended cancel: ${sec2(cut.at - it.t)}s into the hit (earlier, the dash cancels the hit itself)`, lang === 'ru' ? `срезано: ${sec2(cut.full - next.t)} с анимации` : `cut: ${sec2(cut.full - next.t)}s of animation`] })} />
+                          </g>
+                        ))(it.cut)}
+                        {it.cut && !dashed && lane.ok && (
+                          <g className="tl-adddash" onClick={() => onActs!(dashAfter(acts!, it.pos!.i, it.pos!.k))}
+                            onMouseEnter={(ev) => setHover({ x: ev.clientX, y: ev.clientY, text: [lang === 'ru' ? `+ рывок здесь: отмена на ${sec2(it.cut!.at - it.t)} с от начала удара, срезает ${sec2(it.cut!.full - it.cut!.at)} с` : `+ dash here: a cancel ${sec2(it.cut!.at - it.t)}s into the hit, cutting ${sec2(it.cut!.full - it.cut!.at)}s`] })}>
+                            <line x1={X(it.cut.at)} x2={X(it.cut.at)} y1={ry + 9} y2={ry + 25} />
+                            <circle cx={X(it.cut.at)} cy={ry + 17} r={5} />
+                          </g>
+                        )}
+                      </g>
+                    )
+                  })}
+                </g>
+              )}
               {sim.events.filter((e) => e.member === i).map((e, j) => {
                 const h = 4 + 14 * Math.sqrt(e.dmg / maxHit)
                 return (

@@ -54,9 +54,12 @@ export const Lauma: Kit = extendGeneric(data, {
       },
     },
     {
-      id: 'a1', label: t('A1: Lunar-Bloom CRIT (Ascendant Gleam)', 'A1: крит лунной бутонизации (Высшее сияние)'), target: 'team', minAsc: 1,
+      id: 'a1', label: t('A1: Bloom, Hyperbloom and Burgeon crit (Nascent Gleam) or Lunar-Bloom CRIT (Ascendant Gleam)', 'A1: крит бутонизации, вегетации и цветения (Зарождающееся сияние) или лунной бутонизации (Высшее сияние)'), target: 'team', minAsc: 1,
       cond: { id: 'a1AfterSkill', label: t('After Skill (20s)', 'После навыка (20 с)'), kind: 'toggle', default: true },
-      value: (c) => (c.tally.moonsign >= 2 ? { [`${LB}_critRate_`]: scalar(sp, 'passive1', 2), [`${LB}_critDMG_`]: scalar(sp, 'passive1', 3) } : {}),
+      // Nascent Gleam: the party's Bloom, Hyperbloom and Burgeon can crit, CRIT Rate 15% (adding to Nahida's C2), CRIT
+      // DMG fixed at 100% (game text, gcsim lauma/asc.go a1Nascent)
+      value: (c) => (c.tally.moonsign >= 2 ? { [`${LB}_critRate_`]: scalar(sp, 'passive1', 2), [`${LB}_critDMG_`]: scalar(sp, 'passive1', 3) }
+        : Object.fromEntries(['bloom', 'hyperbloom', 'burgeon'].flatMap((r) => [[`${r}_critRate_`, scalar(sp, 'passive1', 0)], [`${r}_critDMG_`, scalar(sp, 'passive1', 1)]]))),
     },
     {
       id: 'a4', label: t('A4: Skill DMG from EM', 'A4: урон навыка от МС'), target: 'self', minAsc: 4,

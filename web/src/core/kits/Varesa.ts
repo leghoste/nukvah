@@ -29,7 +29,7 @@ function impactExtra(c: BuffCtx, fp: boolean, volcano = false): Record<string, n
 const hit = (id: string, en: string, ru: string, talent: Talent, move: Move, mv: number[], extra?: HitDef['extra']): HitDef => ({
   id, label: t(en, ru), talent, element: 'electro', move, kind: { type: 'talent', scaling: { atk: mv } }, extra,
 })
-const fpTag = (fp: boolean) => (fp ? ['Fiery Passion ', 'Пылкая страсть: '] : ['', ''])
+const fpTag = (fp: boolean) => (fp ? ['Fiery Passion ', 'Пылающее воодушевление: '] : ['', ''])
 
 function autoSet(fp: boolean): HitDef[] {
   const o = fp ? 8 : 0
@@ -51,12 +51,12 @@ export const Varesa: Kit = extendGeneric(data, {
   hits: [
     ...autoSet(false),
     ...autoSet(true),
-    hit('rush', 'Skill: Rush', 'Навык: рывок', 'skill', 'skill', S[0]),
-    hit('fpRush', 'Skill: Fiery Passion Rush', 'Навык: рывок пылкой страсти', 'skill', 'skill', S[1]),
-    hit('kick', 'Burst: Flying Kick', 'Взрыв: удар в прыжке', 'burst', 'burst', B[0]),
-    hit('fpKick', 'Burst: Fiery Passion Flying Kick', 'Взрыв: удар в прыжке пылкой страсти', 'burst', 'burst', B[1]),
+    hit('rush', 'Skill: Rush', 'Навык: выпад', 'skill', 'skill', S[0]),
+    hit('fpRush', 'Skill: Fiery Passion Rush', 'Навык: выпад Пылающего воодушевления', 'skill', 'skill', S[1]),
+    hit('kick', 'Burst: Flying Kick', 'Взрыв: удар в полёте', 'burst', 'burst', B[0]),
+    hit('fpKick', 'Burst: Fiery Passion Flying Kick', 'Взрыв: удар в полёте Пылающего воодушевления', 'burst', 'burst', B[1]),
     // counted as Plunging Attack DMG, so Burst DMG bonuses do not apply
-    hit('volcano', 'Burst: Volcano Kablam', 'Взрыв: Вулкан Кабламм', 'burst', 'plunging', B[4], (c) => impactExtra(c, true, true)),
+    hit('volcano', 'Burst: Volcano Kablam', 'Взрыв: Обрушение вулкана', 'burst', 'plunging', B[4], (c) => impactExtra(c, true, true)),
   ],
   buffs: [
     { id: 'a1', label: t('A1: Rainbow Crash (plunge impact DMG)', 'A1: радужный удар (урон удара в падении)'), target: 'self',
@@ -64,10 +64,10 @@ export const Varesa: Kit = extendGeneric(data, {
     { id: 'a4', label: t('A4: ATK +35% per Nightsoul Burst', 'A4: атака +35% за вспышку Ночного духа'), target: 'self',
       cond: { id: 'a4NsBurst', label: t('Stacks', 'Стаки'), kind: 'stacks', max: 2, default: 2 },
       value: (c) => (ascOf(c.member(c.owner)) >= 4 ? { atk_: Math.min(2, num(c.cond('a4NsBurst'))) * scalar(sp, 'passive2', 0) } : {}) },
-    { id: 'c4d', label: t('C4: plunge impact +500% ATK (not in Fiery Passion)', 'C4: удар в падении +500% атаки (вне пылкой страсти)'), target: 'self', minConst: 4,
+    { id: 'c4d', label: t('C4: plunge impact +500% ATK (not in Fiery Passion)', 'C4: удар в падении +500% атаки (вне Пылающего воодушевления)'), target: 'self', minConst: 4,
       cond: { id: 'c4Diligent', label: t('Diligent Refinement', 'Усердная закалка'), kind: 'toggle', default: false }, value: () => ({}) },
-    { id: 'c4a', label: t('C4: Burst / Volcano DMG +100% (Fiery Passion)', 'C4: урон взрыва / вулкана +100% (пылкая страсть)'), target: 'self', minConst: 4,
-      cond: { id: 'c4FpApex', label: t('Used in Fiery Passion', 'Применён в пылкой страсти'), kind: 'toggle', default: true },
+    { id: 'c4a', label: t('C4: Burst / Volcano DMG +100% (Fiery Passion)', 'C4: урон взрыва / Обрушения вулкана +100% (Пылающее воодушевление)'), target: 'self', minConst: 4,
+      cond: { id: 'c4FpApex', label: t('Used in Fiery Passion', 'Применён в Пылающем воодушевлении'), kind: 'toggle', default: true },
       value: (c) => (num(c.cond('c4FpApex')) ? { burst_dmg_: scalar(sp, 'constellation4', 2) } : {}) },
     { id: 'c6', label: t('C6: Plunge/Burst CRIT +10%/+100%', 'C6: крит удара в падении/взрыва +10%/+100%'), target: 'self', minConst: 6,
       value: () => ({ plunging_critRate_: scalar(sp, 'constellation6', 0), plunging_critDMG_: scalar(sp, 'constellation6', 1), burst_critRate_: scalar(sp, 'constellation6', 0), burst_critDMG_: scalar(sp, 'constellation6', 1) }) },

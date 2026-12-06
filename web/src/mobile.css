@@ -320,6 +320,10 @@
   .actions-edit.flat li:not(.add) .ctl { display: none; }
   .actions-edit.flat li.picked { box-shadow: 0 0 0 2px var(--gold); }
   .actions-edit.flat li.add.quick button { min-height: 36px; }
+  .act-picker { grid-template-columns: 1fr; padding: 10px; }
+  .act-faces { justify-content: space-between; }
+  .act-group button { min-height: 38px; padding: 4px 11px; }
+  .actions-edit.flat li.sep, .actions-edit.flat li.seg-face, .actions-edit.flat li.sugg { min-height: 0; cursor: default; }
 }
 .act-sheet .sheet-title img { border-radius: 50%; box-shadow: 0 0 0 1px rgba(243, 223, 174, .6); align-self: center; }
 .act-sheet .sheet-title::before { display: none; }

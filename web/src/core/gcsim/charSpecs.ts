@@ -19,6 +19,21 @@ const ELES = ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro', 'phy
 const on = (key: string, cond: string, who: 'hitter' | 'any' = 'hitter', live?: boolean): Status => ({ key, cond, on: true, off: false, who, ...(live ? { live } : {}) })
 const ABSORB_IDX: Partial<Record<Element, number>> = { pyro: 1, hydro: 2, electro: 3, cryo: 4 }
 
+/** Durin's form: his Burst's while its dragon is out (the latest Burst cast or status, as gcsim's log keeps no ends of
+ *  the statuses a new cast deletes), else the one his Skill chose last; A1 Dark is on from a Dark Burst's first hit */
+function durinForm(q: Query, i: number): Conds {
+  const sk = (k: string) => q.since(k, i, true)
+  const newer = (a?: number, b?: number) => a !== undefined && (b === undefined || a < b)
+  const chose = newer(sk('denial-of-darkness'), sk('confirmation-of-purity'))
+  const black = sk('durin-burst-black'), white = sk('durin-burst-white')
+  const last = black === undefined ? white : white === undefined ? black : Math.min(black, white)
+  const cast = q.sinceAction?.(i, /^burst/)
+  // (a Burst cast after the latest dragon came out has not added its own yet: it takes the chosen form)
+  const burst = cast !== undefined && (last === undefined || cast < last) ? (chose ? 'dark' : 'white') : last === undefined ? undefined : newer(black, white) ? 'dark' : 'white'
+  // (the A1 White toggle itself stays on: its elements, read off the enemy's statuses, say what the hit had)
+  return { 'Durin.darkForm': burst ? burst === 'dark' : chose, 'Durin.a1DarkDragon': burst === 'dark', 'Durin.a1White': true }
+}
+
 export const CHAR_SPECS: Record<string, CharSpec> = {
   Bennett: { status: [on('bennett-field', 'Bennett.activeInArea')] },
   // C4: the Skill is 1.5 times stronger while Raincutter is up (gcsim xingqiu/skill.go)
@@ -57,14 +72,18 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   // Durin's A4: ten Primordial Fusion stacks a Burst, one a dragon attack; the attacks after them deal plain damage
   Durin: {
     retry: { 'Durin.a4Stack': [true, false] },
-    status: [on('durin-c6', 'Durin.c6DefDown', 'any', true), ...['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro'].map((e) => on(`durin-c2-${e}`, `Durin.c2_${e}`))],
+    status: [on('durin-c6', 'Durin.c6DefDown', 'any', true), ...['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro'].map((e) => on(`durin-c2-${e}`, `Durin.c2_${e}`)),
+      // A1 White: the RES of Pyro and of the element that reacted with it, 6s on the enemy
+      ...['pyro', 'dendro', 'electro', 'anemo', 'geo'].map((e) => on(`durin-a1-${e}`, `Durin.a1White_${e}`, 'any', true))],
     // (C1: gcsim logs each hit that spent a stack of Cycle of Enlightenment, with the amount: his ATK as it lands, which
     // keeps Bennett's field for its 2s after he leaves it)
-    timed: (q, _i, _hp, _n, m) => ({
+    timed: (q, i, _hp, _n, m) => ({
       ...((m?.constellation ?? 0) >= 1 && q.hit?.mods ? { 'Durin.c1Cycle': q.hit.mods.includes('proc:durin-c1') } : {}),
       ...((m?.constellation ?? 0) >= 1 && typeof q.hit?.modStats?.['proc:durin-c1']?.amt === 'number' ? { 'Durin.c1Amount': q.hit.modStats['proc:durin-c1'].amt } : {}),
       // (the C2 toggle itself stays on: its elements above say what the hitter has)
       ...((m?.constellation ?? 0) >= 2 ? { 'Durin.c2Active': true } : {}),
+      ...((m?.constellation ?? 0) >= 6 ? { 'Durin.c6Read': true } : {}),
+      ...durinForm(q, i),
     }),
   },
   Neuvillette: { timed: (q, i, hp, _n, m) => ({ 'Neuvillette.a1Stacks': Math.min(3, q.count(/^neuvillette-a1-/, i) + ((m?.constellation ?? 0) >= 1 ? 1 : 0)), 'Neuvillette.a4Hp': Math.max(0, Math.min(50, hp(i) - 30)) }) },
@@ -366,6 +385,16 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   // Vesna (our gcsim patch): Radiance and Armed for Action by her statuses, Disciplinary Action stacks one status each
   Vesna: { status: [on('radiance-stellar-swirl', 'Vesna.a0StellarRadiance'), on('vesna-armed', 'Vesna.skillArmed')],
     timed: (q, i) => ({ 'Vesna.a1Stacks': q.count(/^vesna-a1-\d$/, i) }) },
+  // Lohen (our gcsim patch): High Spirits, A4's ATK (on whoever got it), Hexerei's +40% and C2's EM by their statuses; the
+  // Will to Win his last Etched or Burst consumed (our build logs it)
+  // (read per hit, not as status rules: a status the run never had leaves a rule's condition at its default, on)
+  Lohen: { timed: (q, i) => ({
+    'Lohen.willConsumed': q.counter('LW', i) ?? 0,
+    'Lohen.a0HighSpirits': q.up('lohen-high-spirits', i),
+    'Lohen.a4MasterCryo': q.up('lohen-a4', q.hitter),
+    'Lohen.lockBuff': q.up('lohen-hexerei', i),
+    'Lohen.c2Blade': q.up('lohen-c2-em', i),
+  }) },
   // C2: the stacks from the CRIT DMG gcsim lists on a beam (40% + 20% each)
   Sandrone: { retry: { 'Sandrone.a1Tactics': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'Sandrone.a1Decoding': [true, false] }, timed: (q, i, _hp, _n, m) => ({
     // (C1 in Decoding mode: on a Stellar hit by the reaction bonuses gcsim lists for it)
@@ -390,7 +419,13 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
       ...(q.hitter === i && q.hit && /^Gravity Interference/.test(q.hit.abil ?? '') ? { 'Columbina.c4Ready': (q.hit.fl ?? 0) > 0 } : {}),
     }),
   },
-  Lauma: { status: [on('lauma-skill-shred-dendro', 'Lauma.skillAfterHit', 'any', true), on('lauma-skill-shred-hydro', 'Lauma.skillAfterHit', 'any', true), on('lauma-hymn', 'Lauma.burstPaleHymn', 'any', true)] },
+  // A1 for 20s after her Skill (gcsim's Ascendant Gleam branch has no such window: always on); the held Skill's
+  // Lunar-Bloom hit is one hit times the Verdant Dew it spent (up to 3), which gcsim logs as its multiplier
+  Lauma: {
+    status: [on('lauma-skill-shred-dendro', 'Lauma.skillAfterHit', 'any', true), on('lauma-skill-shred-hydro', 'Lauma.skillAfterHit', 'any', true), on('lauma-hymn', 'Lauma.burstPaleHymn', 'any', true),
+      on('light-for-the-frosty-night', 'Lauma.a1AfterSkill', 'any')],
+    retry: { 'Lauma.skillVerdantDew': [3, 2, 1] },
+  },
   Ineffa: { status: [on('ineffa-a4', 'Ineffa.a4AfterBurst', 'any')] },
   Xiao: { status: [on('xiaoburst', 'Xiao.inBurst', 'any')] },
   // (C2: Fatal Reckoning stacks spent by the Burst, in its flat damage)

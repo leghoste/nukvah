@@ -58,5 +58,5 @@ table for them comes from the same code. Error bars are the authors'; none are s
 Columbina/Nahida C2/Xingqiu. Also checked by hand: Linnea C0 and C6 (C6 with Columbina C2 within 1.3% in total: two
 reactions on one frame swap parts), Nefer C0 and C2 without a second Moonsign member.
 
-Known gap, not from these characters: Lauma's own hits are 8-9% under gcsim on the current site too (her teams with
-Nefer show it). Kept apart for a fix of its own.
+Lauma's own Skill hits are 8-9% under gcsim at low EM: gcsim's A4 is ten times the game's (see GCSIM-QUIRKS.md), the
+engine follows the game; from 800 EM on both give 32%.

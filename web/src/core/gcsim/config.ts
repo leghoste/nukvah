@@ -118,9 +118,25 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
 
 /** Characters whose own moves the plain default misses (Mitya's damage is his special Charged Attack after a held
  * Skill: Prydwen's combo hE CA Q CA; Valeriy's Normal Attack right after his Skill is his Mortar, which gives the
- * party Offensive Directive). As the first member / as a support. */
-const MAIN_COMBO: Record<string, string[]> = { Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'], Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'] }
-const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'] }
+ * party Offensive Directive), and those whose Burst has another form (core/gcsim/forms.ts), in KQM's quick guides'
+ * combos (keqingmains.com/q/<name>-quickguide, Combos): Flins's short Bursts after Northland Spearstorm (C0
+ * E N1 E sQ 2[N4D] N2 E sQ N4D N5; C1+ E N2 E sQ N4D N3 E sQ N4D N2 E sQ N4), Varesa's Rush, Charged Attack and
+ * Plunge with Volcano Kablam after the Fiery Passion Plunge (C0 2x ECP ECP sQ; C2+ ECP sQ x4), Skirk's
+ * Havoc: Extinction in Seven-Phase Flash (tE N5Q N5D N5C N5; hE Q off the field), Tartaglia's Ranged Burst before
+ * Melee Stance (Q E then mN3C), Durin's White form 2[E]Q (Dark E N1 Q on the field). As the first member / as a support. */
+const ECP = ['skill', 'charge', 'high_plunge']
+const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
+  Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
+  Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'],
+  Flins: (c) => (c >= 1
+    ? ['skill', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:3', 'skill', 'burst', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4']
+    : ['skill', 'attack', 'skill', 'burst', 'attack:4', 'dash', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:5']),
+  Varesa: (c) => (c >= 2 ? [...ECP, 'burst', ...ECP, 'burst', ...ECP, 'burst', ...ECP, 'burst'] : [...ECP, ...ECP, 'burst', ...ECP, ...ECP, 'burst']),
+  Skirk: ['skill', 'attack:5', 'burst', 'attack:5', 'dash', 'attack:5', 'charge', 'attack:5'],
+  Tartaglia: ['burst', 'skill', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge'],
+  Durin: ['skill', 'attack', 'burst', 'attack:4', 'attack:4', 'attack:4'],
+}
+const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
  * (or the combos above for the characters that need their own). */
@@ -128,6 +144,7 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   const out: GcsimAction[] = []
   if (!team.members.length) return out
   team.members.forEach((m, i) => { if (i) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a }) })
-  for (const a of MAIN_COMBO[team.members[0].key] ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
+  const main = MAIN_COMBO[team.members[0].key]
+  for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
   return out
 }
