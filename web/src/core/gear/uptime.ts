@@ -15,7 +15,7 @@ export function gearUptimes(team: TeamCtx, rot: Rotation, units?: { member: numb
   const out: Record<string, number | boolean> = {}
   const hits = rot.events.filter((e): e is HitEvent => 'hit' in e).sort((a, b) => a.t - b.t)
   team.members.forEach((m, i) => {
-    const items: [string, { conds?: Meta[] } | undefined][] = [[m.weapon.key, goWeapon(m.weapon.key)], ...Object.entries(m.artifacts.sets).filter(([, n]) => n >= 2).map(([k]) => [k, goSet(k)] as [string, { conds?: Meta[] } | undefined])]
+    const items: [string, { conds?: Meta[]; team?: Record<string, unknown> } | undefined][] = [[m.weapon.key, goWeapon(m.weapon.key)], ...Object.entries(m.artifacts.sets).filter(([, n]) => n >= 2).map(([k]) => [k, goSet(k)] as [string, { conds?: Meta[]; team?: Record<string, unknown> } | undefined])]
     for (const [item, it] of items)
       for (const c of it?.conds ?? []) {
         // an effect while the holder is off-field (Golden Troupe's and Aubade's 4-piece, Sacrificial Jade, Rainbow
@@ -48,7 +48,10 @@ export function gearUptimes(team: TeamCtx, rot: Rotation, units?: { member: numb
           let ext = 0
           for (const h of hits) if (h.member === i && h.t > w.a && h.t <= w.b && ext < (c.extendMax ?? Infinity)) { const d = Math.min(c.extend, (c.extendMax ?? Infinity) - ext); w.b += d; ext += d }
         }
-        const recv = hits.filter((h) => (c.team ? true : h.member === i))
+        // (GO marks some self buffs as shown to the team, Gilded Dreams' and Engulfing Lightning's: an effect reaches the
+        // others only when the item has a team part)
+        const teamWide = c.team && Object.keys(it?.team ?? {}).length > 0
+        const recv = hits.filter((h) => (teamWide ? true : h.member === i))
         if (!recv.length) continue
         const covered = recv.filter((h) => ws.some((w) => h.t >= w.a && h.t <= w.b)).length / recv.length
         out[`${m.key}.${goCondId(item, c.id)}`] = covered >= 0.995 ? true : covered <= 0.005 ? false : Math.round(covered * 100) / 100

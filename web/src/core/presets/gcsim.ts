@@ -772,6 +772,9 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     return any
   }
   // frame and on-field character whose conditions a hit uses (snapshot rules)
+  // (the character on the field as the hit lands, where its buffs are read in another's state without a snapshot
+  // time: a hit built while its own character was on the field; set effects timed by the field read it)
+  const fieldOf = (ev: Fixture['hits'][number], w: { f: number; a: number }) => (w.f >= ev.f - 1 && w.a !== ev.a && ev.a !== undefined ? { field: ev.a } : {})
   const when = (ev: Fixture['hits'][number]): { f: number; a: number } => {
     // a hit whose snapshot frame the fixture names (e.g. Lyney's Pyrotechnic Strike: when its Grin-Malkin Hat appeared)
     if (ev.snap !== undefined) return { f: ev.snap + 1, a: ev.a }
@@ -829,7 +832,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
       const conds = condsAt(w.f, ev.c, w.a, { e: ELE[ev.e], fl: ev.fl, hp: ev.hp, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats }, ev.f)
       // (amplified like any hit: Klee's Charged Attack with a spark may Vaporize)
       const amp = (ev.amp || undefined) as AmpOrCatalyze | undefined
-      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: named.hit, conds, active: w.a, ...(amp ? { reaction: amp } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${named.hit}${amp ? `+${amp}` : ''}` })
+      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: named.hit, conds, active: w.a, ...fieldOf(ev, w), ...(amp ? { reaction: amp } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${named.hit}${amp ? `+${amp}` : ''}` })
       continue
     }
     const amp = (ev.amp || undefined) as AmpOrCatalyze | undefined
@@ -858,7 +861,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // rows split into unequal parts (Hu Tao's "Fatal Rainscreen 0" / "1") still match as a group below
     if (found) {
       const hit = found.h
-      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: hit.id, conds, active: w.a, reaction: amp, share: found.share, ...(found.element ? { element: found.element } : {}), ...(w.f < ev.f - 1 || (ev.src !== undefined && (amp === 'aggravate' || amp === 'spread')) ? { ...(w.f < ev.f - 1 ? { snap: (w.f - 1) / 60 } : {}), ...(amp === 'aggravate' || amp === 'spread' ? { live: { conds: condsAt(ev.f, ev.c, ev.a, { e: ELE[ev.e], fl: ev.fl, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats, liveRead: true }, ev.f), active: ev.a } } : {}) } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${hit.id}${found.share ? ' (part)' : ''}${amp ? `+${amp}` : ''}` })
+      matches.push({ event: { t: ev.f / 60, member: ev.c, hit: hit.id, conds, active: w.a, ...fieldOf(ev, w), reaction: amp, share: found.share, ...(found.element ? { element: found.element } : {}), ...(w.f < ev.f - 1 || (ev.src !== undefined && (amp === 'aggravate' || amp === 'spread')) ? { ...(w.f < ev.f - 1 ? { snap: (w.f - 1) / 60 } : {}), ...(amp === 'aggravate' || amp === 'spread' ? { live: { conds: condsAt(ev.f, ev.c, ev.a, { e: ELE[ev.e], fl: ev.fl, off: ev.off, mv: ev.mv, abil: ev.abil, a: ev.a, mods: ev.mods, modStats: ev.modStats, liveRead: true }, ev.f), active: ev.a } } : {}) } : {}) }, gcsim: ev.avg, label: `${key(ev.c)}.${hit.id}${found.share ? ' (part)' : ''}${amp ? `+${amp}` : ''}` })
       continue
     }
     // split parts differ only in their last number: "Fatal Rainscreen 0"/"1", "Ravaging Confession (Hit 1)"/"(Hit 2)"
