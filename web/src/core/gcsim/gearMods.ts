@@ -242,9 +242,13 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
     // effects on the enemy that a reaction meets (4-piece Viridescent Venerer, Deepwood Memories): gcsim keeps them as
     // statuses of the enemy, up from the frame after the hit that set them
     const enemy: Conds = {}
-    if (trans) for (const it of items) {
+    // (a Lunar reaction's or a Stellar Swirl's part meets them too: its hit lists no modifiers of its own, and without
+    // these its RES shred would keep the default, Viridescent Venerer's on for every element)
+    const part = !!q0.hit?.reactionPart
+    if (trans || part) for (const it of items) {
       if (it.key === 'ViridescentVenerer') for (const e of ELEMENTS) for (const c of it.conds) if (c.id.toLowerCase().includes(e)) enemy[keyOf(it, c.id)] = q0.up(`vv${e}`)
       if (it.key === 'DeepwoodMemories') for (const c of it.conds) enemy[keyOf(it, c.id)] = q0.up('dm-4pc')
+      if (part) continue
       // Flower of Paradise Lost: its stacks act on reactions only (no hit lists them); gcsim logs each one gained, and
       // they last while its 10s effect does
       if (it.key === 'FlowerOfParadiseLost' && it.owner === q0.hitter) {
@@ -365,7 +369,10 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
         for (const c of it.conds) if (c.team && c.states.length === 1) out[keyOf(it, c.id)] = up.some((m) => condsFor(m, it).includes(c))
       }
       Object.assign(out, enemy)
-    } else for (const it of items) if (it.conds.some((c) => out[keyOf(it, c.id)])) shown.add(it)
+    } else {
+      for (const it of items) if (it.conds.some((c) => out[keyOf(it, c.id)])) shown.add(it)
+      if (part) Object.assign(out, enemy)
+    }
     return out
   }
 }

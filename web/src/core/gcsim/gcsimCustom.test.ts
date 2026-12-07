@@ -173,3 +173,34 @@ describe.skipIf(!have)('Vodyanitsa in a Stellar Swirl team', () => {
     expect(parts.some((p) => (p?.modStats?.['proc:vodyanitsa-chorus']?.amt ?? p?.modStats?.['proc:vodyanitsa-lead-vocal']?.amt ?? 0) > 0)).toBe(true)
   }, 60000)
 })
+
+// Lunar-Charged ticks meet the enemy's RES as gcsim has it: Viridescent Venerer's Electro shred only after a Swirl with
+// its holder on the field. The ticks' parts list no modifiers, and before 7 Dec they took the set's default (shred on
+// for every element): with Sucrose first and her Swirls off the field (her Burst) the engine's ticks were 27.8% above
+// gcsim's. In a Moonsign team the default actions put the Anemo supports last, right before the first member.
+describe.skipIf(!have)('Lunar-Charged ticks and Viridescent Venerer', () => {
+  const team: TeamCtx = { members: ['Flins', 'Columbina', 'Ineffa', 'Sucrose'].map(mem), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
+  team.members[3] = { ...team.members[3], artifacts: { ...team.members[3].artifacts, sets: { ViridescentVenerer: 4 }, goblet: 'eleMas', sands: 'eleMas', circlet: 'eleMas' } }
+  it('each tick within 1% of gcsim, with no shred until Sucrose swirls on the field', async () => {
+    await load()
+    const g = globalThis as unknown as G
+    const script = 'sucrose skill, burst; columbina skill, burst; ineffa skill, burst; flins skill, attack, skill, burst, attack:4, dash, attack:4; sucrose skill; flins attack:4;'
+    const res = JSON.parse(g.sample!(gcsimConfig(team, script, { duration: 40 }), '1'))
+    expect(res.error).toBeUndefined()
+    const fx = fixtureFromLogs(res)
+    const sp = specFor(team), gear = gearTimed(team), chars = charTimed(team)
+    const r = rotationFromGcsim({ fixture: fx, team: () => team, conds: {}, script: '', ...sp, timed: (q) => ({ ...sp.timed!(q), ...gear(q), ...chars(q) }) })
+    const lc = r.matches.filter((m) => /\.lunarcharged$/.test(m.label))
+    expect(lc.length).toBeGreaterThan(4)
+    const shred = (m: (typeof lc)[number]) => (m.event as { conds?: Record<string, unknown> }).conds?.['Sucrose.ViridescentVenerer.swirlelectro']
+    expect(lc.some((m) => shred(m) === false) && lc.some((m) => shred(m) === true)).toBe(true)
+    for (const m of lc) expect(Math.abs(simulate(team, { ...r.rotation, events: [m.event] }).total / m.gcsim - 1), `${m.label} at ${(m.event.t).toFixed(2)}s`).toBeLessThan(0.01)
+  }, 60000)
+  it('default actions: the Anemo support last, before the first member', () => {
+    const t: TeamCtx = { ...team, members: ['Flins', 'Sucrose', 'Columbina', 'Ineffa'].map(mem) }
+    const order = [...new Set(defaultActions(t).map((a) => t.members[a.member].key))]
+    expect(order).toEqual(['Columbina', 'Ineffa', 'Sucrose', 'Flins'])
+    const other: TeamCtx = { ...team, members: ['Diluc', 'Sucrose', 'Xingqiu', 'Bennett'].map(mem) }
+    expect([...new Set(defaultActions(other).map((a) => other.members[a.member].key))]).toEqual(['Sucrose', 'Xingqiu', 'Bennett', 'Diluc'])
+  })
+})

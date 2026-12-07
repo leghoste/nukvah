@@ -99,3 +99,9 @@ pairing problems on this engine's side and are kept as a record.
 - Linnea (our patch 0002, from gcsim PR #2596): the first press never opened the 0.6 s recast window and its Skill-to-Skill frames (44) were longer than the window, so gcsim never let her press again: no Million Ton Crush in any run, the second press waited the whole 18 s. FIXED 7 Dec in the patch: the first press opens the window, Skill to Skill 16 frames (as the recasts already had), and the fourth press no longer sets the cooldown a second time (that panicked: "charges less than 0"); the cooldown runs from the first press. KQM: [4E] gives Million Ton Crush.
 - Cyno with Witch's Revelation (gcsim default on, as the site): a Skill out of his Burst grants Pactsworn Pathclearer for 379 frames (stellar.go), so a second Skill within it is Mortuary Rite on its own 3 s cooldown. Not a bug: the estimate follows it (estimate.ts CD_RULES).
 - Qiqi with Witch's Revelation: gcsim takes 15 s off the Skill's 30 s CD right after it is set (stellar.go, "implemented as a 15 s reduction in game"); the estimate follows it.
+- Viridescent Venerer 4pc: gcsim applies the RES shred only from a Swirl with the holder on the field (viridescent.go,
+  "ignore if character not on field"); Swirls of an off-field Burst (Sucrose's, Kazuha's field) set none. Not confirmed
+  in the TCL; the engine follows gcsim's enemy statuses. Lunar-Charged ticks: RESOLVED 7 Dec. Their parts list no
+  modifiers, so they took the set's default (shred on for every element): +27.8% a tick where gcsim had none (Flins /
+  Columbina / Ineffa / Sucrose with Sucrose first: engine +4.3% over gcsim). They now read gcsim's vv<element> statuses
+  as the transformative reactions do (gearMods `reactionPart`).

@@ -3,7 +3,7 @@
 import framesData from '../../data/frames.json'
 import { artifactStatsOf } from '../engine/kqms'
 import type { MemberInput, TeamCtx } from '../engine/types'
-import { getWeapon } from '../engine/registry'
+import { getCharacter, getKit, getWeapon } from '../engine/registry'
 
 const FRAMES = (framesData as unknown as { chars: Record<string, { gcsim: string; weapon: string; approximate?: { reference: string } }> }).chars
 
@@ -182,11 +182,20 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
 const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
- * (or the combos above for the characters that need their own). */
+ * (or the combos above for the characters that need their own). In a team with a Moonsign character the Anemo supports
+ * go last, right before the first member (KQM's Lunar rotations: Ineffa E Q > Columbina Q E > Sucrose E Q > Flins): their
+ * Swirls then meet the Hydro and Electro already on the enemy, so Viridescent Venerer's Electro shred is up for the
+ * Lunar-Charged hits (gcsim applies it only from a Swirl with the holder on the field), and Thrilling Tales goes to the
+ * first member. Sucrose first, with nothing yet to swirl, cost Flins / Columbina / Ineffa / Sucrose 10% (119k against
+ * 132k with her last, team of Conquer30's DPS Test Dummy++ run, video 1q14Pblp5nw: damage shares 49/21/28/2 in the game,
+ * 45/23/30/2 with Sucrose last, 40/21/36/2 with her first). */
 export function defaultActions(team: TeamCtx): GcsimAction[] {
   const out: GcsimAction[] = []
   if (!team.members.length) return out
-  team.members.forEach((m, i) => { if (i) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a }) })
+  const supports = team.members.map((m, i) => ({ m, i })).slice(1)
+  const anemoLast = (x: { m: MemberInput }) => (getCharacter(x.m.key).element === 'anemo' ? 1 : 0)
+  if (team.members.some((m) => getKit(m.key)?.isMoonsign)) supports.sort((a, b) => anemoLast(a) - anemoLast(b))
+  for (const { m, i } of supports) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
   for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
   return out

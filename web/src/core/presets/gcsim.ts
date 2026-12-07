@@ -102,7 +102,7 @@ export interface Query {
   /** seconds since character c last started an action matching re (skill, burst...), if it has */
   sinceAction?: (c: number, re: RegExp) => number | undefined
   /** the gcsim hit being matched: element, flat_dmg, rejected mods, mv, ability, on-field character at the hit */
-  hit?: { e: Element; fl?: number; /** the hitter's Max HP, logged with a hit that has flat damage */ hp?: number; off?: string[]; mv?: number; abil?: string; a?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; /** read statuses as they stand at the hit's frame, not from the modifiers listed with it (those are of the moment its stats were taken) */ liveRead?: boolean }
+  hit?: { e: Element; fl?: number; /** the hitter's Max HP, logged with a hit that has flat damage */ hp?: number; off?: string[]; mv?: number; abil?: string; a?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; /** read statuses as they stand at the hit's frame, not from the modifiers listed with it (those are of the moment its stats were taken) */ liveRead?: boolean; /** one contributor's part of a Lunar reaction or Stellar Swirl hit: the enemy's RES shred as gcsim has it then */ reactionPart?: boolean }
   /** for a transformative reaction, which gcsim logs without modifiers: its owner's hit next to it, for gear effects only */
   borrow?: Query['hit']
 }
@@ -903,13 +903,13 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // Sucrose's A1 on the swirled element's members); gcsim lists no modifiers with the reaction's hit but the
     // Ascendant Gleam bonus
     const gleam = g.ev.modStats?.['ascendant-gleam']
-    const hit0: Query['hit'] = { e: ELE[g.ev.e], ...(gleam ? { modStats: { 'ascendant-gleam': gleam } } : {}) }
+    const hit0: Query['hit'] = { e: ELE[g.ev.e], reactionPart: true, ...(gleam ? { modStats: { 'ascendant-gleam': gleam } } : {}) }
     // (a Stellar Swirl contributor's part has its own list in gcsim's log)
     // (the reaction hit's own RES modifiers, as Viridescent Venerer's Cryo shred on a Detonation, stand for every part:
     // a part's list has its contributor's stat modifiers only)
     const resKeys = (g.ev.mods ?? []).filter((x) => x.startsWith('res:')).map((x) => x.slice(4))
     const resMods = resKeys.flatMap((k) => [k, `res:${k}`]), resStats = Object.fromEntries(resKeys.filter((k) => g.ev.modStats?.[k]).map((k) => [k, g.ev.modStats![k]]))
-    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods ? [...ci.mods, ...resMods] : undefined, modStats: { ...resStats, ...ci.modStats } } : hit0 }
+    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, reactionPart: true, mods: ci.mods ? [...ci.mods, ...resMods] : undefined, modStats: { ...resStats, ...ci.modStats } } : hit0 }
     const hit = hitOf(g.c)
     // (a Lunar reaction's parts are worked out on its source frame and land some frames later: the state of that frame,
     // as a Burst's buff that ended in between still counted)
