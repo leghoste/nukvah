@@ -204,11 +204,11 @@ export const PRESETS: Preset[] = [
     ...fromGcsim(TIMELINES.arle, 'arle'),
   },
   {
-    id: 'alhaitham-quicken',
-    name: { en: 'Alhaitham / Nahida / Fischl / Kuki Shinobu (gcsim timeline)', ru: 'Аль-Хайтам / Нахида / Фишль / Куки Синобу (таймлайн gcsim)' },
+    id: 'alhaitham-hyperbloom',
+    name: { en: 'Alhaitham / Nahida / Xingqiu / Kuki Shinobu (gcsim timeline)', ru: 'Аль-Хайтам / Нахида / Син Цю / Куки Синобу (таймлайн gcsim)' },
     description: {
-      en: 'Nahida E Q → Kuki E → Fischl E → Alhaitham E, N4 ×2, Q, N4 ×2. Spread and Aggravate, Dendro Resonance EM, Nahida’s A1 and Alhaitham’s mirrors follow a gcsim sample; the total matches gcsim within 1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
-      ru: 'Нахида E Q → Куки E → Фишль E → Аль-Хайтам E, N4 ×2, Q, N4 ×2. Разрастания и обострения, МС от дендро-резонанса, A1 Нахиды и зеркала Аль-Хайтама взяты из примера gcsim; сумма совпадает с gcsim до 1%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
+      en: 'Xingqiu E, dash, Q, N1 → Nahida E N1 → Alhaitham Q with no mirrors (3 come 2s later) → Kuki N1 E → Alhaitham N3D ×2, N1 E, N3D, N3C, N3D ×3, N3 C. The rotation of the KQM gcsim database for this team, 22s, in the order of KQM’s Alhaitham hyperbloom guide. Hyperbloom, Spread, Dendro Resonance EM and Alhaitham’s mirrors follow a gcsim sample; the total matches gcsim within 1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats), Xingqiu and Kuki at C6. Change the gear freely, the rotation stays.',
+      ru: 'Син Цю E, рывок, Q, N1 → Нахида E N1 → Аль-Хайтам Q без зеркал (3 зеркала через 2 с) → Куки N1 E → Аль-Хайтам N3D ×2, N1 E, N3D, N3C, N3D ×3, N3 C. Ротация из базы gcsim KQM для этого отряда, 22 с, в порядке гайда KQM по гипербутонизации Аль-Хайтама. Гипербутонизация, разрастания, МС от дендро-резонанса и зеркала Аль-Хайтама взяты из примера gcsim; сумма совпадает с gcsim до 1%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS), Син Цю и Куки C6. Снаряжение можно менять, ротация сохранится.',
     },
     ...fromGcsim(TIMELINES.haitham, 'haitham'),
   },

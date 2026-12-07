@@ -618,6 +618,19 @@ export function teamArleOverload(): TeamCtx {
   }
 }
 
+/** Alhaitham hyperbloom: Alhaitham, Nahida, Xingqiu C6, Kuki Shinobu C6 (the KQM gcsim DB team; Max's own) */
+export function teamAlhaithamHyperbloom(): TeamCtx {
+  return {
+    members: [
+      m('Alhaitham', 'DullBlade', 'eleMas', 'dendro_dmg_', 'critRate_', { critRate_: 8, critDMG_: 8, eleMas: 4 }),
+      m('Nahida', 'ApprenticesNotes', 'eleMas', 'eleMas', 'eleMas', { eleMas: 8, critRate_: 8, critDMG_: 4 }),
+      m('Xingqiu', 'DullBlade', 'atk_', 'hydro_dmg_', 'critRate_', { critRate_: 8, critDMG_: 8, atk_: 4 }, 6),
+      m('KukiShinobu', 'DullBlade', 'eleMas', 'eleMas', 'eleMas', { eleMas: 8, hp_: 8, enerRech_: 4 }, 6),
+    ],
+    active: 0, conds: {}, enemy: { level: 100, res: 0.1 },
+  }
+}
+
 /** Alhaitham quicken: Alhaitham, Nahida, Fischl, Kuki Shinobu */
 export function teamAlhaithamQuicken(): TeamCtx {
   return {

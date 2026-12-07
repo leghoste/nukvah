@@ -25,7 +25,7 @@ import { MemberCard, CondControl, closeUptimeMenus } from './app/MemberCard'
 import { TrendChart, type Series } from './app/TrendChart'
 import { RotationTimeline } from './app/RotationTimeline'
 import { GcsimPanel } from './app/GcsimPanel'
-import { rankWeapons, rankWeaponsGcsim, setRunAverages, setRunRotation, toCtx } from './app/calc'
+import { ownList, rankWeapons, rankWeaponsGcsim, setRunAverages, setRunRotation, toCtx } from './app/calc'
 import { unsupported } from './core/gcsim/config'
 import { Delta, imgUrl } from './app/icons'
 import { Constellation, Divider, BrandHome } from './app/Brand'
@@ -310,7 +310,7 @@ export default function App() {
     const keys = team.members.map((m) => m.key)
     const own = team.gcsimFor === teamSig
     const tryParse = (sc?: string) => { if (!sc) return undefined; try { return parseScript(sc, keys) } catch { return undefined } }
-    const fromPreset = res.preset && (team.enemy.count ?? 1) <= 1 ? tryParse(res.preset.script) : undefined
+    const fromPreset = res.preset && !ownList(team) && (team.enemy.count ?? 1) <= 1 ? tryParse(res.preset.script) : undefined
     return fromPreset ?? (own ? tryParse(team.script) ?? team.gcsimActions : undefined) ?? tryParse(res.preset?.script) ?? defaultActions(toCtx(team))
   }
   // each action named as the rotation editor names it: the form it takes (Flins's short Burst, a bow's charge level)
@@ -535,7 +535,7 @@ export default function App() {
           <div className="results-body">
             {res.sim && (
               <>
-                {res.preset && (
+                {res.preset && !ownList(team) && (
                   <p className={`preset-desc ${descOpen ? 'open' : ''}`} onClick={() => setDescOpen(!descOpen)} title={descOpen ? undefined : tr(lang, 'showAll')}>{res.preset.description[lang]}</p>
                 )}
                 <div className="actions">
