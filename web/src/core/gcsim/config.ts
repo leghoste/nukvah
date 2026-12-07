@@ -157,7 +157,10 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
 // her Solo Dance Double, whose Plume and Wing moves then deal their Stellar parts for 20s. Her Burst is "often skipped"
 // there. Skill then Burst, as before, left the Dance Double un-upgraded: in Conquer30's DPS Test Dummy++ run (video
 // IL7YzDfNsRA) her share was 15% with E E against 2% without.)
-const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'] }
+// (Xilonen: E N2, KQM's support combo: her Normal Attacks in Nightsoul's Blessing fill her points, which turns her
+// Samplers on, and only then do they shred the party's elements' RES (36% at C0). Skill then Burst never turned them on:
+// Lohen / Nicole / Durin / Xilonen made 136k that way against 196k with E N2.)
+const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
  * (or the combos above for the characters that need their own). */
