@@ -84,6 +84,11 @@ pairing problems on this engine's side and are kept as a record.
   game; Stellar Swirls come out 8-16% above gcsim with Vodyanitsa's A4 and Detonations 15-30% below. The additions were
   missing from the parts altogether before 7 Dec: a proc logged on the reaction's frame was taken by the reaction's own
   hit (fixture: Stellar Swirl hits now leave them to their parts, as Lunar ones do).
+- Zibai's Lunar Phase Shift Normal Attacks and the 4th hit's Lunar-Crystallize took their multipliers from the Skill
+  talent's rows but at her Normal Attack level (attack.go skillAttack/skillLastAttack: TalentLvlAttack). With the usual
+  Normal Attack 1 / Skill 10 they dealt about 55% of the game's, and fit no row here (left "unmatched" at gcsim's
+  number). Patch 0010 reads the Skill level. Checked on a DPS-checker video (officercharles, Zibai C0 / Columbina /
+  Illuga C6 / Linnea C1): N1-N4 11 379 / 10 719 / 8 137 / 15 886 in the game, 11 380 / 10 720 / 8 138 / 15 887 here.
 - Levels above 90 (95, 100): gcsim wants "95/100"; "95/90" stopped the run ("max level 90 cannot be less than base
   level 95"), so any team with a Lv. 95 or 100 member had no gcsim result.
   Every character of the site runs in gcsim now. A status the run never had leaves a status rule's condition at its
