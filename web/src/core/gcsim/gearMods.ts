@@ -19,7 +19,26 @@ const ALIAS: Record<string, string> = {
   calamity: 'calamityqueller', khaj: 'keyofkhajnisut', elegy: 'elegyfortheend', symphonist: 'symphonistofscents', polar: 'polarstar',
   starsealed: 'starsealededict', scarletsands: 'staffofthescarletsands', desert: 'desertpavilionchronicle', crimson: 'crimsonwitchofflames', bs: 'blizzardstrayer', ohc: 'oceanhuedclam',
   furnace: 'heartofthefurnace', disenchantment: 'disenchantmentindeepshadow',
+  // (gcsim's own short names of the newer and some older items: its modifier keys as its weapon/artifact code adds them;
+  // '|' where two items use the same key)
+  amos: 'amosbow', thus: 'breezebornerefrain', stirring: 'thedaybreakchronicles', heartstrings: 'silvershowerheartstrings',
+  rainbow: 'rainbowserpentsrainbow', scion: 'scionoftheblazingsun', twilight: 'fadingtwilight', windblume: 'windblumeode',
+  pathfinders: 'angelosheptades', cashflow: 'cashflowsupervision', crane: 'cranesechoingcall', dodoco: 'dodocotales',
+  etherlight: 'etherlightspindlelute', jadefall: 'jadefallssplendor', nightweavers: 'nightweaverslookingglass',
+  prayer: 'nightweaverslookingglass', new: 'nightweaverslookingglass', oathsworn: 'oathsworneye', lost: 'lostprayertothesacredwinds',
+  reliquary: 'reliquaryoftruth', solar: 'solarpearl', sunny: 'sunnymorningsleepin', ttds: 'thrillingtalesofdragonslayers',
+  widsith: 'thewidsith', bell: 'thebell', canopy: 'fangofthemountainking', forest: 'forestregalia|sapwoodblade',
+  golden: 'forgedbythegoldenmelody', skyrider: 'skyridergreatsword|skyridersword', spine: 'serpentspine', wolf: 'wolfsgravestone',
+  unforgivable: 'disasterandremorse', irreparable: 'disasterandremorse', dragonbane: 'dragonsbane', missive: 'missivewindspear',
+  stillwood: 'moonpiercer', primordial: 'primordialjadewingedspear', prototype: 'prototypestarglitter', tamayuratei: 'tamayurateinoohanashi',
+  alleyflash: 'thealleyflash', blade: 'athameartis', dockhands: 'thedockhandsassistant', haran: 'harangeppakufutsu', ripping: 'harangeppakufutsu',
+  harbinger: 'harbingerofdawn', blessing: 'adaycarvedfromrisingwinds', resolve: 'adaycarvedfromrisingwinds', archaic: 'archaicpetra',
+  aubade: 'aubadeofmorningstarandmoon', bloodstained: 'bloodstainedchivalry', bolide: 'retracingbolide', maiden: 'maidenbeloved',
+  skys: 'nightoftheskysunveiling', silken: 'silkenmoonsserenade', nd: 'nymphsdream', sodp: 'songofdayspast', ts: 'thundersoother',
+  verm: 'vermillionhereafter', vg: 'vourukashasglow',
 }
+/** keys whose first word two items share: the longer prefix decides */
+const PREFIX: [string, string][] = [['gleaming-moon-intent', 'nightoftheskysunveiling'], ['gleaming-moon-devotion', 'silkenmoonsserenade']]
 const STACK_COUNTER: Record<string, string> = { HuskOfOpulentDreams: 'HK', CalamityQueller: 'CQ' }
 const MILLENNIAL = ['FreedomSworn', 'SongOfBrokenPines', 'ElegyForTheEnd']
 const ELEMENTS = ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro']
@@ -51,8 +70,8 @@ const TRIGGER: Record<string, RegExp> = { skill: /^skill/, burst: /^burst/, skil
 function itemOf(mod: string, items: Item[], q?: Query): Item | undefined {
   const m = mod.toLowerCase()
   const head = m.split(/[-_ %]/)[0]
-  const named = ALIAS[head] ?? (head.startsWith('vv') ? 'viridescentvenerer' : head)
-  let found = items.filter((it) => it.key.toLowerCase() === named)
+  const named = PREFIX.find(([p]) => m.startsWith(p))?.[1] ?? ALIAS[head] ?? (head.startsWith('vv') ? 'viridescentvenerer' : head)
+  let found = items.filter((it) => named.split('|').includes(it.key.toLowerCase()))
   // (the Millennial Movement ATK bonus has one name in gcsim for Freedom-Sworn, Song of Broken Pines and Elegy for the End)
   if (head === 'millennial') found = items.filter((it) => MILLENNIAL.includes(it.key))
   if (!found.length) found = items.filter((it) => m.replace(/[^a-z]/g, '').startsWith(it.key.toLowerCase()))
@@ -223,9 +242,13 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
     // effects on the enemy that a reaction meets (4-piece Viridescent Venerer, Deepwood Memories): gcsim keeps them as
     // statuses of the enemy, up from the frame after the hit that set them
     const enemy: Conds = {}
-    if (trans) for (const it of items) {
+    // (a Lunar reaction's or a Stellar Swirl's part meets them too: its hit lists no modifiers of its own, and without
+    // these its RES shred would keep the default, Viridescent Venerer's on for every element)
+    const part = !!q0.hit?.reactionPart
+    if (trans || part) for (const it of items) {
       if (it.key === 'ViridescentVenerer') for (const e of ELEMENTS) for (const c of it.conds) if (c.id.toLowerCase().includes(e)) enemy[keyOf(it, c.id)] = q0.up(`vv${e}`)
       if (it.key === 'DeepwoodMemories') for (const c of it.conds) enemy[keyOf(it, c.id)] = q0.up('dm-4pc')
+      if (part) continue
       // Flower of Paradise Lost: its stacks act on reactions only (no hit lists them); gcsim logs each one gained, and
       // they last while its 10s effect does
       if (it.key === 'FlowerOfParadiseLost' && it.owner === q0.hitter) {
@@ -266,6 +289,9 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
         if (n !== undefined) out[k] = Math.max(typeof out[k] === 'number' ? (out[k] as number) : 0, n)
       }
     }
+    // Night of the Sky's Unveiling: its Gleaming Moon: Intent CRIT Rate is this engine's own toggle (gear/index.ts
+    // nsuIntent), which a rotation otherwise works out from its Lunar reactions: on the holder's own hit, as gcsim lists it
+    if (!trans) for (const it of items) if (it.key === 'NightOfTheSkysUnveiling' && it.owner === q.hitter && (team.members[it.owner].artifacts.sets.NightOfTheSkysUnveiling ?? 0) >= 4) out[`${team.members[it.owner].key}.nsuIntent`] = q.hit.mods.includes('gleaming-moon-intent-cr')
     // Golden Troupe: gcsim logs the 4-piece Skill bonus on its own (25%, 50% once off field for 2s), this engine's
     // values add the 2-piece too, so the combinations above never fit it
     const gt = q.hit.modStats?.['troupe-4pc']?.['dmg%']
@@ -343,7 +369,10 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
         for (const c of it.conds) if (c.team && c.states.length === 1) out[keyOf(it, c.id)] = up.some((m) => condsFor(m, it).includes(c))
       }
       Object.assign(out, enemy)
-    } else for (const it of items) if (it.conds.some((c) => out[keyOf(it, c.id)])) shown.add(it)
+    } else {
+      for (const it of items) if (it.conds.some((c) => out[keyOf(it, c.id)])) shown.add(it)
+      if (part) Object.assign(out, enemy)
+    }
     return out
   }
 }

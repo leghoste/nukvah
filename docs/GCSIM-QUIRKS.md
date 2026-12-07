@@ -10,6 +10,8 @@ pairing problems on this engine's side and are kept as a record.
 - every preset member at C0..C6: `CONS_CHECK=1 CONS_SPEC=2 CONS_SHARD=i/4 CONS_OUT=<file> npx vitest run src/core/gcsim/gcsimRun.test.ts -t "constellations of every preset"`
 - any team: `SPECIAL=ad SPECIAL_AD="Durin:1,Furina,Bennett,Xingqiu|<gcsim script>" npx vitest run src/core/gcsim/specials.test.ts -t "ad hoc"`
 - every action of some characters alone: `AUDIT=1 AUDIT_CONS=<c> AUDIT_CHARS=Nicole,Navia AUDIT_OUT=<file> npx vitest run src/core/gcsim/actionAudit.test.ts`
+- the editor's timing estimate (cooldowns, charges, resets, free uses) against gcsim for every character at C0..C6: `CHARGES_AUDIT=1 [CHARGES_CHARS=Xiao,Xianyun] [CHARGES_CONS=0,6] [CHARGES_DBG=1] CHARGES_OUT=<file> npx vitest run src/core/gcsim/chargesAudit.test.ts`
+- gcsim's own cooldowns (length and start, every move, C0..C6) into data/cooldowns.json: `GEN_CDS=1 [GEN_CDS_CHARS=a,b] npx vitest run src/core/gcsim/cooldowns.gen.test.ts`
 
 ## Entries
 
@@ -72,6 +74,34 @@ pairing problems on this engine's side and are kept as a record.
   Detonation's multiplier from our build's "stellar vortex detonation" log (modStats['ssw-det']), the reaction hit's RES
   modifiers on every part. Gcsim-only hits (raw) deal nothing against an enemy immune to their element.
 - Lohen is in our gcsim build (6 Dec, 0.14.10): tools/gcsim-patches/0007-lohen.patch, sources in docs/GCSIM-LOHEN.md.
+  His Masterstroke Charged Attack costs 10 Stamina since 7 Dec (0008-lohen-stamina.patch).
+- Hymn of the Maelstrom (Vodyanitsa's signature) is in our gcsim build since 7 Dec (0009-hymn-of-the-maelstrom.patch):
+  upstream has no such weapon, and the 1-star stand-in left her without the weapon's Max HP (its substat and its stacks)
+  and the on-field member without its ATK. A DPS-checker video (ClearinGacha, Vesna C1 / Faruzan / Vodyanitsa /
+  Odette) shows Vesna at 3720 ATK in combat: 2866 on her screen + 18% (her A4) + 20% (Tenacity) + 42% (three stacks,
+  8% each at Vodyanitsa's HP, x1.75 after a Stellar Swirl). The team went from 260k to 310k against the game's 322k.
+- Flat additions to Stellar Swirl (Vodyanitsa's Lead Vocal/Chorus, Qiqi's C6, Mizuki's C1): gcsim adds them inside the
+  reaction's coefficient (0.75 for the hit, 2/3 for a Detonation multiply them too); this engine adds them after it, as
+  for the Lunar reactions (gcsim keeps a Lunar reaction's own multiplier off its flat additions). Not settled against the
+  game; Stellar Swirls come out 8-16% above gcsim with Vodyanitsa's A4 and Detonations 15-30% below. The additions were
+  missing from the parts altogether before 7 Dec: a proc logged on the reaction's frame was taken by the reaction's own
+  hit (fixture: Stellar Swirl hits now leave them to their parts, as Lunar ones do).
+- Zibai's Lunar Phase Shift Normal Attacks and the 4th hit's Lunar-Crystallize took their multipliers from the Skill
+  talent's rows but at her Normal Attack level (attack.go skillAttack/skillLastAttack: TalentLvlAttack). With the usual
+  Normal Attack 1 / Skill 10 they dealt about 55% of the game's, and fit no row here (left "unmatched" at gcsim's
+  number). Patch 0010 reads the Skill level. Checked on a DPS-checker video (officercharles, Zibai C0 / Columbina /
+  Illuga C6 / Linnea C1): N1-N4 11 379 / 10 719 / 8 137 / 15 886 in the game, 11 380 / 10 720 / 8 138 / 15 887 here.
+- Levels above 90 (95, 100): gcsim wants "95/100"; "95/90" stopped the run ("max level 90 cannot be less than base
+  level 95"), so any team with a Lv. 95 or 100 member had no gcsim result.
   Every character of the site runs in gcsim now. A status the run never had leaves a status rule's condition at its
   default (on): Lohen's statuses are read per hit with q.up instead, and his permanent modifiers have keys of their own
   (a permanent modifier with a status's key reads as that status always up).
+- Linnea (our patch 0002, from gcsim PR #2596): the first press never opened the 0.6 s recast window and its Skill-to-Skill frames (44) were longer than the window, so gcsim never let her press again: no Million Ton Crush in any run, the second press waited the whole 18 s. FIXED 7 Dec in the patch: the first press opens the window, Skill to Skill 16 frames (as the recasts already had), and the fourth press no longer sets the cooldown a second time (that panicked: "charges less than 0"); the cooldown runs from the first press. KQM: [4E] gives Million Ton Crush.
+- Cyno with Witch's Revelation (gcsim default on, as the site): a Skill out of his Burst grants Pactsworn Pathclearer for 379 frames (stellar.go), so a second Skill within it is Mortuary Rite on its own 3 s cooldown. Not a bug: the estimate follows it (estimate.ts CD_RULES).
+- Qiqi with Witch's Revelation: gcsim takes 15 s off the Skill's 30 s CD right after it is set (stellar.go, "implemented as a 15 s reduction in game"); the estimate follows it.
+- Viridescent Venerer 4pc: gcsim applies the RES shred only from a Swirl with the holder on the field (viridescent.go,
+  "ignore if character not on field"); Swirls of an off-field Burst (Sucrose's, Kazuha's field) set none. Not confirmed
+  in the TCL; the engine follows gcsim's enemy statuses. Lunar-Charged ticks: RESOLVED 7 Dec. Their parts list no
+  modifiers, so they took the set's default (shred on for every element): +27.8% a tick where gcsim had none (Flins /
+  Columbina / Ineffa / Sucrose with Sucrose first: engine +4.3% over gcsim). They now read gcsim's vv<element> statuses
+  as the transformative reactions do (gearMods `reactionPart`).

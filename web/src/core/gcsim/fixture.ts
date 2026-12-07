@@ -235,7 +235,7 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
       }
       if (info?.off.length) h.off = info.off
       if (info) h.mods = quill.has(`${e.frame}|${e.char_index}`) ? [...info.mods, 'shenhe-quill'] : info.mods
-      { const pk = `${e.frame}|${e.char_index}`, pl = procs.get(pk); if (info && pl?.length && !/^lunar/.test(abil)) { /* (a Lunar reaction's own hit takes none: procs on its frame belong to the parts of another being worked out) */ /* (Dawn Star's addition is on the Normal/Charged hit, not on a Shooting Star of the same frame) */ const u = [...new Set(pl)].filter((x) => (x !== 'proc:layla-c4' || (h.fl ?? 0) >= (dawn.get(pk) ?? 0) - 1) && tookProc(pk, x, Number(L.flat_dmg) || 0)); h.mods = [...h.mods!, ...u]; for (const x of u) { const a = procTook.get(`${pk}|${x}`); procTook.delete(`${pk}|${x}`); if (a !== undefined && x !== 'proc:nicole-c4' && x !== 'proc:durin-c1') h.modStats = { ...h.modStats, [x]: { amt: a } } } if (u.includes('proc:nicole-c4')) { const amt = blessing.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:nicole-c4': { amt } } } if (u.includes('proc:durin-c1')) { const amt = cycle.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:durin-c1': { amt } }; if (amt && h.fl && h.fl > amt && !(L.talent as number)) h.fl -= amt } const rest = [...pl]; for (const x of u) rest.splice(rest.indexOf(x), 1); procs.set(pk, rest) } }
+      { const pk = `${e.frame}|${e.char_index}`, pl = procs.get(pk); if (info && pl?.length && !/^(lunar|Stellar Swirl)/.test(abil)) { /* (a Lunar or Stellar Swirl reaction's own hit takes none: procs on its frame belong to the parts, its own or of another being worked out) */ /* (Dawn Star's addition is on the Normal/Charged hit, not on a Shooting Star of the same frame) */ const u = [...new Set(pl)].filter((x) => (x !== 'proc:layla-c4' || (h.fl ?? 0) >= (dawn.get(pk) ?? 0) - 1) && tookProc(pk, x, Number(L.flat_dmg) || 0)); h.mods = [...h.mods!, ...u]; for (const x of u) { const a = procTook.get(`${pk}|${x}`); procTook.delete(`${pk}|${x}`); if (a !== undefined && x !== 'proc:nicole-c4' && x !== 'proc:durin-c1') h.modStats = { ...h.modStats, [x]: { amt: a } } } if (u.includes('proc:nicole-c4')) { const amt = blessing.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:nicole-c4': { amt } } } if (u.includes('proc:durin-c1')) { const amt = cycle.get(pk)?.shift(); if (amt) h.modStats = { ...h.modStats, 'proc:durin-c1': { amt } }; if (amt && h.fl && h.fl > amt && !(L.talent as number)) h.fl -= amt } const rest = [...pl]; for (const x of u) rest.splice(rest.indexOf(x), 1); procs.set(pk, rest) } }
       // (DEF the hit ignores: Nicole's C6 gives it by the state of the moment the hit lands)
       if (info && (L.ignore_def as number) > 0) h.mods = [...h.mods!, `ign:${+(L.ignore_def as number).toFixed(3)}`]
       if (info && critAdds.get(e.char_index)?.some((x) => Math.abs(x - (L.cd as number)) < 1e-6)) h.mods = [...h.mods!, 'proc:c6-crit']
@@ -300,7 +300,17 @@ export function fixtureFromLogs(s: GcsimSample, note = 'gcsim run in the browser
       }
       if (lc && ck === 'stellar swirl') for (let f = e.frame; f >= e.frame - back; f--) {
         const ci = Object.fromEntries(lc.map((c) => [c, sswInfo.get(`${f}|${c}`)]).filter(([, v]) => v))
-        if (Object.keys(ci).length) { h.contribInfo = ci; break }
+        if (!Object.keys(ci).length) continue
+        // (a proc that adds flat damage to a contributor's part, Vodyanitsa's Lead Vocal and Chorus: logged on that
+        // contributor as the reaction is worked out, at its own frame or the snapshot's)
+        for (const c of Object.keys(ci)) for (const at of new Set([e.frame, f])) {
+          const k = `${at}|${c}`, pl = procs.get(k)
+          if (!pl?.length) continue
+          const info = ci[c]!
+          ci[c] = { mods: [...info.mods, ...pl.filter((x) => !info.mods.includes(x))], modStats: { ...info.modStats, ...Object.fromEntries([...new Set(pl)].map((x) => [x, { amt: procAdd.get(k)?.get(x)?.[0] ?? 0 }])) } }
+        }
+        h.contribInfo = ci
+        break
       }
       // abilities that read the buffs of the moment they were created (Lyney's Pyrotechnic Strike: its hat appearing)
       // (the strike leaves when its hat goes; the hat's own creation frame is logged with that removal)

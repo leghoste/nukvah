@@ -287,8 +287,12 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
     // (no Dance Double, no stacks of her own either: a Stellar Swirl she only contributes to lists nothing)
     const party: Conds = { 'Odette.a1TeamSplendor': q.counter('OS', i) ?? 0, ...(q.up('odette-dance-double', i) ? {} : { 'Odette.selfSplendor': 0 }) }
     if (!q.hit?.mods) return party
+    // (her own hit named for its Radiance, a Plume or Wing move's Stellar part or Coda's last hit: that Radiance, whatever
+    // the field's status says on that frame; gcsim decided it as it queued the hit)
+    const named = q.hitter !== i ? undefined : /\(Stellar-Conduct\)$/.test(q.hit.abil ?? '') ? 1 : /\(Stellar Swirl\)$/.test(q.hit.abil ?? '') ? 2 : undefined
     return {
       ...party,
+      ...(named !== undefined ? { 'Odette.a0StellarRadiance': named } : {}),
       ...(st?.['react-bonus'] ? { [k]: Math.round((st['odette-a1-buff']?.amt ?? 0) / 0.15) } : (m?.constellation ?? 0) >= 2 ? { [k]: Math.round((st?.['odette-c2']?.['atk%'] ?? 0) / 0.07) } : {}),
       // (the RES stays 2s on the enemy, also past her Radiance: which pair it is, by the element gcsim lists for the hit)
       'Odette.c2Double': true,
@@ -377,9 +381,14 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   } },
   // Nefer (gcsim PR #3285 in our build): the Veils held at a Phantasm hit and those her Burst absorbed (our build keeps
   // them as statuses), the EM buff by its own modifier, C4 by its RES shred
-  Nefer: { status: [on('nefer-c4-res-shred', 'Nefer.c4ShadowDance', 'any', true)], timed: (q, i) => ({
+  // (her Shade 1 and Shade 2 at 172.8% of EM and her second Phantasm hit's 57.66% ATK + 115.14% EM add up to one
+  // multiplier at talent 10: the hit's name decides)
+  Nefer: { abilRows: [[/\(Shade 1\)$/, 'shade1'], [/\(Shade 2\)$/, 'shade2'], [/\(Shade 3\)$/, 'shade3'], [/\(Nefer 1\)$/, 'phantasm1'], [/\(Nefer 2\)$/, 'phantasm2']],
+    status: [on('nefer-c4-res-shred', 'Nefer.c4ShadowDance', 'any', true)], timed: (q, i) => ({
     'Nefer.a1VeilStacks': q.count(/^nefer-veil-\d$/, i),
-    'Nefer.burstVeilsAbsorbed': [0, 1, 2, 3, 4, 5].find((k) => q.up(`nefer-burst-veils-${k}`, i)) ?? 0,
+    // (her Burst's hits land well after the cast that set the status, and a Burst before it may have left another count
+    // up: the latest one standing at the hit)
+    'Nefer.burstVeilsAbsorbed': [0, 1, 2, 3, 4, 5].map((k) => ({ k, s: q.sinceAtHit(`nefer-burst-veils-${k}`, i, true) })).filter((x) => x.s !== undefined).sort((a, b) => a.s! - b.s!)[0]?.k ?? 0,
     'Nefer.veilEm': q.up('nefer-veil-em-buff-c2', i) ? 200 : q.up('nefer-veil-em-buff', i) ? 100 : 0,
   }) },
   // Vesna (our gcsim patch): Radiance and Armed for Action by her statuses, Disciplinary Action stacks one status each

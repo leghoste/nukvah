@@ -1,7 +1,7 @@
 // Characters gcsim has no implementation of: a team with one is never run in gcsim (another character in their place
 // would deal its own kit's damage and give its own buffs), and their borrowed frames never answer for gcsim's keys.
 import { describe, expect, it } from 'vitest'
-import { charFromGcsim, gcsimChar, unsupported } from './config'
+import { charFromGcsim, gcsimChar, gcsimLevel, gcsimWeapon, unsupported } from './config'
 import { defaultMember } from '../../app/state'
 import type { TeamCtx } from '../engine/types'
 
@@ -22,5 +22,18 @@ describe('characters gcsim lacks', () => {
     expect(charFromGcsim('mitya')).toBe('Mitya')
     expect(charFromGcsim('yaemiko')).toBe('YaeMiko')
     expect(charFromGcsim('keqing')).toBe('Keqing')
+  })
+})
+
+describe('levels and weapons in the config', () => {
+  it('a level past 90 is out of 100, as the game shows it (gcsim refused "95/90")', () => {
+    expect(gcsimLevel({ level: 95 })).toBe('95/100')
+    expect(gcsimLevel({ level: 100 })).toBe('100/100')
+    expect(gcsimLevel({ level: 90 })).toBe('90/90')
+    expect(gcsimLevel({ level: 80, ascended: false })).toBe('80/80')
+    expect(gcsimLevel({ level: 80 })).toBe('80/90')
+  })
+  it('Hymn of the Maelstrom is in our gcsim build (no 1-star stand-in)', () => {
+    expect(gcsimWeapon('HymnOfTheMaelstrom')).toBe('hymnofthemaelstrom')
   })
 })

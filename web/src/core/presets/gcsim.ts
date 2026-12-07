@@ -102,7 +102,7 @@ export interface Query {
   /** seconds since character c last started an action matching re (skill, burst...), if it has */
   sinceAction?: (c: number, re: RegExp) => number | undefined
   /** the gcsim hit being matched: element, flat_dmg, rejected mods, mv, ability, on-field character at the hit */
-  hit?: { e: Element; fl?: number; /** the hitter's Max HP, logged with a hit that has flat damage */ hp?: number; off?: string[]; mv?: number; abil?: string; a?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; /** read statuses as they stand at the hit's frame, not from the modifiers listed with it (those are of the moment its stats were taken) */ liveRead?: boolean }
+  hit?: { e: Element; fl?: number; /** the hitter's Max HP, logged with a hit that has flat damage */ hp?: number; off?: string[]; mv?: number; abil?: string; a?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; /** read statuses as they stand at the hit's frame, not from the modifiers listed with it (those are of the moment its stats were taken) */ liveRead?: boolean; /** one contributor's part of a Lunar reaction or Stellar Swirl hit: the enemy's RES shred as gcsim has it then */ reactionPart?: boolean }
   /** for a transformative reaction, which gcsim logs without modifiers: its owner's hit next to it, for gear effects only */
   borrow?: Query['hit']
 }
@@ -692,7 +692,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
   // constellation first (ids c4...), where a third of another row happens to have the same multiplier
   let consOf: string | undefined
   /** this engine's hit id for a gcsim hit of member c with element e and multiplier mv, under these conditions */
-  const findHit = (conds: Conds, active: number, c: number, e: Element, mv: number, prefer?: string, fl?: number, gfl?: number, only?: string) => {
+  const findHit = (conds: Conds, active: number, c: number, e: Element, mv: number, prefer?: string, fl?: number, gfl?: number, only?: string, named?: string) => {
     const team = { ...base, active, conds: { ...base.conds, ...conds } }
     const ts = stats(team)
     const bc0 = buffCtx(team, ts, c)
@@ -738,7 +738,9 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // character's last Skill/Burst action
     const among = (list: ReturnType<typeof rows>, element?: Element) => {
       // (rows a hair apart, Sandrone's Bombardment 149.97% and her Stellar-Conduct beam 150.1%: the nearer one)
-      const pick = (ok: (x: (typeof list)[number]) => boolean) => list.find((x) => ok(x) && x.h.talent === prefer) ?? list.filter(ok).reduce<(typeof list)[number] | undefined>((b, x) => (!b || Math.abs(x.mv + x.incS - mv) < Math.abs(b.mv + b.incS - mv) - 1e-9 ? x : b), undefined)
+      // (rows of one multiplier that the hit's name tells apart, GcsimTimeline.abilRows: Nefer's Shade 1 at 172.8% of EM
+      // and her second Phantasm hit at 57.66% ATK + 115.14% EM: the named one)
+      const pick = (ok: (x: (typeof list)[number]) => boolean) => (named ? list.find((x) => ok(x) && x.h.id === named) : undefined) ?? list.find((x) => ok(x) && x.h.talent === prefer) ?? list.filter(ok).reduce<(typeof list)[number] | undefined>((b, x) => (!b || Math.abs(x.mv + x.incS - mv) < Math.abs(b.mv + b.incS - mv) - 1e-9 ? x : b), undefined)
       // (loose: only the row's base multiplier fits, not what its state makes of it: a retry of the state may fit whole)
       // (rows of one multiplier that differ by a flat addition, Yae Miko's Sakura bolt and its enhanced one: the row whose
       // addition is the one gcsim logged)
@@ -847,7 +849,8 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     const lastAct = fx.actions.filter((x) => x.c === ev.c && x.f <= ev.f && /^(skill|burst)/.test(x.a)).pop()?.a.replace(/\[.*$/, '')
     consOf = /\(C([1-6])\)/.exec(ev.abil ?? '')?.[1]; consOf = consOf && `c${consOf}`
     stellarOf = /\(Stellar[- ]Conduct\)/.test(ev.abil ?? '') ? 'stellarconduct' : /\(Stellar[- ]Swirl\)/.test(ev.abil ?? '') ? 'stellarswirl' : null
-    let found = findHit(conds, w.a, ev.c, ELE[ev.e], mv, lastAct, ev.mv ? undefined : ev.fl, tl.retry && ev.mv ? ev.fl ?? 0 : undefined)
+    const byName = tl.abilRows?.find(([c, re]) => c === ev.c && re.test(ev.abil))?.[2]
+    let found = findHit(conds, w.a, ev.c, ELE[ev.e], mv, lastAct, ev.mv ? undefined : ev.fl, tl.retry && ev.mv ? ev.fl ?? 0 : undefined, undefined, byName)
     if ((!found || ('loose' in found && found.loose)) && tl.retry) {
       const was = found
       found = undefined
@@ -900,13 +903,13 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // Sucrose's A1 on the swirled element's members); gcsim lists no modifiers with the reaction's hit but the
     // Ascendant Gleam bonus
     const gleam = g.ev.modStats?.['ascendant-gleam']
-    const hit0: Query['hit'] = { e: ELE[g.ev.e], ...(gleam ? { modStats: { 'ascendant-gleam': gleam } } : {}) }
+    const hit0: Query['hit'] = { e: ELE[g.ev.e], reactionPart: true, ...(gleam ? { modStats: { 'ascendant-gleam': gleam } } : {}) }
     // (a Stellar Swirl contributor's part has its own list in gcsim's log)
     // (the reaction hit's own RES modifiers, as Viridescent Venerer's Cryo shred on a Detonation, stand for every part:
     // a part's list has its contributor's stat modifiers only)
     const resKeys = (g.ev.mods ?? []).filter((x) => x.startsWith('res:')).map((x) => x.slice(4))
     const resMods = resKeys.flatMap((k) => [k, `res:${k}`]), resStats = Object.fromEntries(resKeys.filter((k) => g.ev.modStats?.[k]).map((k) => [k, g.ev.modStats![k]]))
-    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, mods: ci.mods ? [...ci.mods, ...resMods] : undefined, modStats: { ...resStats, ...ci.modStats } } : hit0 }
+    const hitOf = (i: number): Query['hit'] => { const ci = g.ev.contribInfo?.[i]; return ci ? { e: ELE[g.ev.e], abil: g.ev.abil, reactionPart: true, mods: ci.mods ? [...ci.mods, ...resMods] : undefined, modStats: { ...resStats, ...ci.modStats } } : hit0 }
     const hit = hitOf(g.c)
     // (a Lunar reaction's parts are worked out on its source frame and land some frames later: the state of that frame,
     // as a Burst's buff that ended in between still counted)

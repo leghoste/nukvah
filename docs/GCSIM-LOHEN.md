@@ -16,7 +16,12 @@ sent upstream). With him, every character of the site runs in gcsim.
 | Energy | 5 Cryo particles from Unforeseen Strike (KQM's ER assumption: "5 Cryo particles on average per field time") | as stated |
 | Gauge | Masterstroke attacks 1U within the 6-in-5s limit; Etched and the Burst 1U on the Skill/Burst ICD | assumption |
 
-Not modelled: C6's extra Etched uses beyond the fourth and its Joy refill; the Charged Attack's stamina.
+Not modelled: C6's extra Etched uses beyond the fourth and its Joy refill.
+
+Stamina (7 Dec, `0008-lohen-stamina.patch`): in Masterstroke his Charged Attack costs 10 (the Skill's table, row
+"Charged Attack Stamina Cost"), outside it the polearm's 25. Before, every Charged Attack cost 25, so a long N1C string
+ran out of Stamina and stalled: found against Conquer30's DPS Test Dummy++ run (video fEKfzZVUI50), where the
+KQM-style string fits in one Masterstroke.
 
 ## Checks
 
