@@ -154,6 +154,23 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   // quick guide: 3[C E] (Q) at C0, 2[C E] (Q) at C1+, the Burst between Charged Attacks). The plain default (E Q N3x3)
   // gave her team 76k against 187k this way (VTonYT's DPS Test Dummy++ run, video H3l0fi4cDBY: 190-197k in the game).
   Sandrone: (c) => (c >= 1 ? ['charge', 'skill', 'burst', 'charge', 'skill'] : ['charge', 'skill', 'charge', 'skill', 'burst', 'charge', 'skill']),
+  // Vesna: The Art of Victory, then a Windborne Sword for every Sword Essence (2 from it, 1 per 6 Wind Pinions: N1C makes
+  // 3, N3C 6; 1 from the Burst): E N1C E N1C E Q N3C E E E is Lv. 1, Lv. 2 and Lv. 3 three times, the limit; at C1 the
+  // first Lv. 3 is free and the limit is 4, so N3C before the Burst and one more E. The plain default (E Q N3x3) made no
+  // Windborne Sword at all: her team 94k against 245k this way (bubskola's DPS Test Dummy++ run, video eBInThy5u-k:
+  // 247k in the game; ClearinGacha's C1 run, uTr8TzdwdEw, the C1 string: 310k against 322k).
+  Vesna: (c) => (c >= 1
+    ? ['skill', 'attack', 'charge', 'skill', 'attack', 'charge', 'skill', 'attack:3', 'charge', 'burst', 'skill', 'skill', 'skill', 'skill']
+    : ['skill', 'attack', 'charge', 'skill', 'attack', 'charge', 'skill', 'burst', 'attack:3', 'charge', 'skill', 'skill', 'skill']),
+  // Zibai: her damage is the N4's Lunar-Crystallize hit in Lunar Phase Shift, one Skill charge after each N4 (KQM and
+  // Prydwen: E 4[N4 E], the Burst in place of a string). Conquer30's DPS Test Dummy++ run (video 2qiirX46TU0: 211k
+  // in the game) made 219k this way with its support moves, 207k with the default ones (the plain default: 128k).
+  Zibai: ['skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack', 'burst'],
+  // Lohen: N1C repeated in Masterstroke, the Skill between (Prydwen: 2[N1C] E, N1C for 6s, E, N1C; the next rotation's
+  // Skill enters Masterstroke again: a fourth press at the end set his 18s CD and stalled the loop). Conquer30's
+  // DPS Test Dummy++ run (video fEKfzZVUI50: 186k in the game) made 191k this way with its support moves, 161k with the
+  // default ones (the plain default: 116k).
+  Lohen: ['skill', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge'],
 }
 // (Odette: E E, KQM's default combo, the second press being Coda at Dawn's Tolling: its Stellar hit, and it upgrades
 // her Solo Dance Double, whose Plume and Wing moves then deal their Stellar parts for 20s. Her Burst is "often skipped"
