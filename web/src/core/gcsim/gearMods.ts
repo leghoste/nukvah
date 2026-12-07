@@ -285,6 +285,9 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
         if (n !== undefined) out[k] = Math.max(typeof out[k] === 'number' ? (out[k] as number) : 0, n)
       }
     }
+    // Night of the Sky's Unveiling: its Gleaming Moon: Intent CRIT Rate is this engine's own toggle (gear/index.ts
+    // nsuIntent), which a rotation otherwise works out from its Lunar reactions: on the holder's own hit, as gcsim lists it
+    if (!trans) for (const it of items) if (it.key === 'NightOfTheSkysUnveiling' && it.owner === q.hitter && (team.members[it.owner].artifacts.sets.NightOfTheSkysUnveiling ?? 0) >= 4) out[`${team.members[it.owner].key}.nsuIntent`] = q.hit.mods.includes('gleaming-moon-intent-cr')
     // Golden Troupe: gcsim logs the 4-piece Skill bonus on its own (25%, 50% once off field for 2s), this engine's
     // values add the 2-piece too, so the combinations above never fit it
     const gt = q.hit.modStats?.['troupe-4pc']?.['dmg%']
