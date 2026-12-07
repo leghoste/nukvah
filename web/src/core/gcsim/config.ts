@@ -132,7 +132,11 @@ const ECP = ['skill', 'charge', 'high_plunge']
 const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
   Alhaitham: ['burst', 'attack:3', 'dash', 'attack:3', 'dash', 'attack', 'skill', 'attack:3', 'dash', 'attack:3', 'charge', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3'],
-  Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'],
+  // Nefer: KQM's preferred combo, each Phantasm Performance cancelled by a dash once its hits are out (E 3[CD] E CD CQ
+  // CD); at C6 the second Nefer hit is Lunar-Bloom, so no dashes (E 3[C] E 3[C]). Without the dashes her team made 112k
+  // against 170k this way (Ranger024's DPS Test Dummy++ run, video ip9pCMOeopM: about 205k in the game).
+  Nefer: (c) => (c >= 6 ? ['skill', 'charge', 'charge', 'charge', 'skill', 'charge', 'charge', 'charge']
+    : ['skill', 'charge', 'dash', 'charge', 'dash', 'charge', 'dash', 'skill', 'charge', 'dash', 'charge', 'burst', 'charge', 'dash']),
   Flins: (c) => (c >= 1
     ? ['skill', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:3', 'skill', 'burst', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4']
     : ['skill', 'attack', 'skill', 'burst', 'attack:4', 'dash', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:5']),

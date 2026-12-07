@@ -166,6 +166,8 @@ export interface RotationResult {
 }
 
 const LUNAR_REACTIONS = new Set<string>(['lunarcharged', 'lunarbloom', 'lunarcrystallize'])
+/** characters whose party turns Bloom into Lunar-Bloom (goGear LUNAR_BLOOMERS) */
+const LUNAR_BLOOM_BY = new Set(['Lauma', 'Nefer'])
 
 /**
  * Set effects whose uptime follows the rotation's own events, written onto each event as conditions (a condition the
@@ -213,6 +215,10 @@ export function timedSets(team: TeamCtx, rot: Rotation): Rotation {
   // triggered on every application of one element onto the other's aura; its damage, a thundercloud's lightning,
   // comes later), else the Lunar reaction damage events. Intent windows per holder: those while it is on the field.
   const kinds = new Set(rot.events.filter(isReaction).map((e) => e.reaction).filter((r) => LUNAR_REACTIONS.has(r)))
+  // (Lunar-Bloom deals no damage of its own, so no reaction event stands for it: with a Lunar-Bloom character in the
+  // party, Dendro onto Hydro and Hydro onto Dendro are its triggers, as gcsim's OnLunarBloom; Columbina's off-field
+  // Hydro on Lauma's Dendro gives an on-field Nefer her Gleaming Moon: Intent)
+  if (team.members.some((m) => !m.ghost && LUNAR_BLOOM_BY.has(m.key))) kinds.add('lunarbloom')
   const PAIRS: Record<string, [string, string][]> = { lunarcharged: [['electro', 'hydro'], ['hydro', 'electro']], lunarbloom: [['dendro', 'hydro'], ['hydro', 'dendro']], lunarcrystallize: [['geo', 'hydro']] }
   const applied = (rot.auras ?? []).filter((a) => a.member >= 0 && [...kinds].some((k) => PAIRS[k].some(([el, on]) => a.element === el && (a.before[on] ?? 0) > 0))).map((a) => a.t)
   const lunarAt = (applied.length ? applied : rot.events.filter((e) => isReaction(e) && LUNAR_REACTIONS.has(e.reaction)).map((e) => e.t)).sort((a, b) => a - b)
