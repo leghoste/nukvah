@@ -136,7 +136,11 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Tartaglia: ['burst', 'skill', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge'],
   Durin: ['skill', 'attack', 'burst', 'attack:4', 'attack:4', 'attack:4'],
 }
-const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'] }
+// (Odette: E E, KQM's default combo, the second press being Coda at Dawn's Tolling: its Stellar hit, and it upgrades
+// her Solo Dance Double, whose Plume and Wing moves then deal their Stellar parts for 20s. Her Burst is "often skipped"
+// there. Skill then Burst, as before, left the Dance Double un-upgraded: in Conquer30's DPS Test Dummy++ run (video
+// IL7YzDfNsRA) her share was 15% with E E against 2% without.)
+const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
  * (or the combos above for the characters that need their own). */

@@ -287,8 +287,12 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
     // (no Dance Double, no stacks of her own either: a Stellar Swirl she only contributes to lists nothing)
     const party: Conds = { 'Odette.a1TeamSplendor': q.counter('OS', i) ?? 0, ...(q.up('odette-dance-double', i) ? {} : { 'Odette.selfSplendor': 0 }) }
     if (!q.hit?.mods) return party
+    // (her own hit named for its Radiance, a Plume or Wing move's Stellar part or Coda's last hit: that Radiance, whatever
+    // the field's status says on that frame; gcsim decided it as it queued the hit)
+    const named = q.hitter !== i ? undefined : /\(Stellar-Conduct\)$/.test(q.hit.abil ?? '') ? 1 : /\(Stellar Swirl\)$/.test(q.hit.abil ?? '') ? 2 : undefined
     return {
       ...party,
+      ...(named !== undefined ? { 'Odette.a0StellarRadiance': named } : {}),
       ...(st?.['react-bonus'] ? { [k]: Math.round((st['odette-a1-buff']?.amt ?? 0) / 0.15) } : (m?.constellation ?? 0) >= 2 ? { [k]: Math.round((st?.['odette-c2']?.['atk%'] ?? 0) / 0.07) } : {}),
       // (the RES stays 2s on the enemy, also past her Radiance: which pair it is, by the element gcsim lists for the hit)
       'Odette.c2Double': true,

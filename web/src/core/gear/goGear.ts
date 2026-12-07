@@ -35,6 +35,21 @@ const GEAR = gearData as unknown as { weapons: Record<string, Item>; sets: Recor
   if (time && time.states.length > 10) time.states = time.states.slice(0, 10)
 }
 
+// A stat that the sheet gives only to hits of one kind of move, by reading the hit ("hit.move" is "burst": Athame
+// Artis's CRIT DMG of Elemental Bursts). Stats here are per member, not per hit, and this engine keeps such bonuses as
+// move-specific stats, so the formula becomes that stat (burst_critDMG_); read as it was, the hit is unknown and the
+// bonus was never given.
+for (const items of [GEAR.weapons, GEAR.sets]) for (const it of Object.values(items)) for (const sec of [it.self, it.team]) {
+  if (!sec) continue
+  for (const [stat, n] of Object.entries(sec)) {
+    const [r, mv, inner, other] = n.o ?? []
+    if (n.op === 'match' && r?.op === 'read' && r.p?.[0] === 'hit' && r.p[1] === 'move' && mv?.op === 'const' && inner && other?.op === 'const' && !other.v) {
+      delete sec[stat]
+      sec[`${mv.v}_${stat}`] = inner
+    }
+  }
+}
+
 export const goWeapon = (key: string): Item | undefined => GEAR.weapons[key]
 export const goSet = (key: string): Item | undefined => GEAR.sets[key]
 
@@ -294,10 +309,13 @@ function evalSection(ctx: BuffCtx, who: number, recv: number, item: string, sec:
       return v
     }
   }
-  const nonStackOf = (st: Map<string, string | undefined>, k: string): string | undefined => {
+  // (an entry may read another one: Celestial Gift's Light's Guidance is given only while no Mortal Hymn of that element
+  // is, so its entry reads Mortal Hymn's; read as empty, both were given and their bonuses added up)
+  const nonStackOf = (st: Map<string, string | undefined>, k: string, seen: ReadonlySet<string> = new Set()): string | undefined => {
     const vals: string[] = []
+    const inner = (k2: string) => (seen.has(k2) || k2 === k ? undefined : nonStackOf(st, k2, new Set([...seen, k])))
     ctx.team.members.forEach((_, j) => {
-      const ej = envFor(ctx, j, j, j === who ? st : others[j].states, () => undefined)
+      const ej = envFor(ctx, j, j, j === who ? st : others[j].states, inner)
       for (const [, it] of itemsOf(ctx, j)) { const n = it.ns?.[k]; if (n) { const v = ev(n, ej); if (typeof v === 'string' && v) vals.push(v) } }
     })
     return vals.sort()[0]

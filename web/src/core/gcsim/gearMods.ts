@@ -19,7 +19,26 @@ const ALIAS: Record<string, string> = {
   calamity: 'calamityqueller', khaj: 'keyofkhajnisut', elegy: 'elegyfortheend', symphonist: 'symphonistofscents', polar: 'polarstar',
   starsealed: 'starsealededict', scarletsands: 'staffofthescarletsands', desert: 'desertpavilionchronicle', crimson: 'crimsonwitchofflames', bs: 'blizzardstrayer', ohc: 'oceanhuedclam',
   furnace: 'heartofthefurnace', disenchantment: 'disenchantmentindeepshadow',
+  // (gcsim's own short names of the newer and some older items: its modifier keys as its weapon/artifact code adds them;
+  // '|' where two items use the same key)
+  amos: 'amosbow', thus: 'breezebornerefrain', stirring: 'thedaybreakchronicles', heartstrings: 'silvershowerheartstrings',
+  rainbow: 'rainbowserpentsrainbow', scion: 'scionoftheblazingsun', twilight: 'fadingtwilight', windblume: 'windblumeode',
+  pathfinders: 'angelosheptades', cashflow: 'cashflowsupervision', crane: 'cranesechoingcall', dodoco: 'dodocotales',
+  etherlight: 'etherlightspindlelute', jadefall: 'jadefallssplendor', nightweavers: 'nightweaverslookingglass',
+  prayer: 'nightweaverslookingglass', new: 'nightweaverslookingglass', oathsworn: 'oathsworneye', lost: 'lostprayertothesacredwinds',
+  reliquary: 'reliquaryoftruth', solar: 'solarpearl', sunny: 'sunnymorningsleepin', ttds: 'thrillingtalesofdragonslayers',
+  widsith: 'thewidsith', bell: 'thebell', canopy: 'fangofthemountainking', forest: 'forestregalia|sapwoodblade',
+  golden: 'forgedbythegoldenmelody', skyrider: 'skyridergreatsword|skyridersword', spine: 'serpentspine', wolf: 'wolfsgravestone',
+  unforgivable: 'disasterandremorse', irreparable: 'disasterandremorse', dragonbane: 'dragonsbane', missive: 'missivewindspear',
+  stillwood: 'moonpiercer', primordial: 'primordialjadewingedspear', prototype: 'prototypestarglitter', tamayuratei: 'tamayurateinoohanashi',
+  alleyflash: 'thealleyflash', blade: 'athameartis', dockhands: 'thedockhandsassistant', haran: 'harangeppakufutsu', ripping: 'harangeppakufutsu',
+  harbinger: 'harbingerofdawn', blessing: 'adaycarvedfromrisingwinds', resolve: 'adaycarvedfromrisingwinds', archaic: 'archaicpetra',
+  aubade: 'aubadeofmorningstarandmoon', bloodstained: 'bloodstainedchivalry', bolide: 'retracingbolide', maiden: 'maidenbeloved',
+  skys: 'nightoftheskysunveiling', silken: 'silkenmoonsserenade', nd: 'nymphsdream', sodp: 'songofdayspast', ts: 'thundersoother',
+  verm: 'vermillionhereafter', vg: 'vourukashasglow',
 }
+/** keys whose first word two items share: the longer prefix decides */
+const PREFIX: [string, string][] = [['gleaming-moon-intent', 'nightoftheskysunveiling'], ['gleaming-moon-devotion', 'silkenmoonsserenade']]
 const STACK_COUNTER: Record<string, string> = { HuskOfOpulentDreams: 'HK', CalamityQueller: 'CQ' }
 const MILLENNIAL = ['FreedomSworn', 'SongOfBrokenPines', 'ElegyForTheEnd']
 const ELEMENTS = ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro']
@@ -51,8 +70,8 @@ const TRIGGER: Record<string, RegExp> = { skill: /^skill/, burst: /^burst/, skil
 function itemOf(mod: string, items: Item[], q?: Query): Item | undefined {
   const m = mod.toLowerCase()
   const head = m.split(/[-_ %]/)[0]
-  const named = ALIAS[head] ?? (head.startsWith('vv') ? 'viridescentvenerer' : head)
-  let found = items.filter((it) => it.key.toLowerCase() === named)
+  const named = PREFIX.find(([p]) => m.startsWith(p))?.[1] ?? ALIAS[head] ?? (head.startsWith('vv') ? 'viridescentvenerer' : head)
+  let found = items.filter((it) => named.split('|').includes(it.key.toLowerCase()))
   // (the Millennial Movement ATK bonus has one name in gcsim for Freedom-Sworn, Song of Broken Pines and Elegy for the End)
   if (head === 'millennial') found = items.filter((it) => MILLENNIAL.includes(it.key))
   if (!found.length) found = items.filter((it) => m.replace(/[^a-z]/g, '').startsWith(it.key.toLowerCase()))
