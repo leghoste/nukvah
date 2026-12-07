@@ -73,6 +73,47 @@ describe('estimate: cooldowns, swaps, cancels', () => {
     expect(measuredFrom([{ f: 0, c: 0, a: 'attack' }, { f: 20, c: 0, a: 'attack' }, { f: 50, c: 0, a: 'charge' }, { f: 260, c: 0, a: 'swap' }, { f: 272, c: 1, a: 'skill' }],
       [{ member: 0, a: 'attack:2' }, { member: 0, a: 'charge' }, { member: 1, a: 'skill' }])).toEqual([50, 210, undefined])
   })
+  it('charges, resets and free uses as gcsim has them (chargesAudit.test.ts checks every character against gcsim)', () => {
+    const run = (key: string, c: number, list: string[], opts = {}) => estimate(list.map((a) => ({ member: 0, a })), [key], [c], undefined, undefined, opts)
+    // Chevreuse C4: after the Burst two held shots take no cooldown, so three in a row with the Skill ready
+    const hold = ['burst', 'skill[hold=1]', 'skill[hold=1]', 'skill[hold=1]']
+    expect(run('Chevreuse', 4, hold).steps.map((s) => s.wait)).toEqual([0, 0, 0, 0])
+    expect(run('Chevreuse', 4, hold).steps.slice(1, 3).every((s) => s.free)).toBe(true)
+    expect(run('Chevreuse', 3, hold).steps[2].wait).toBeGreaterThan(600)
+    // (used before the Burst, the Skill is on cooldown: the free shots wait for it, and the window is gone by then)
+    expect(run('Chevreuse', 6, ['skill[hold=1]', 'burst', 'skill[hold=1]']).steps[2].wait).toBeGreaterThan(600)
+    // Xianyun: three leaps on one cooldown, the Plunge is Driftcloud Wave; a fourth Skill waits, 3 s less when the
+    // leaps end without a Wave (gcsim: 511 frames)
+    expect(run('Xianyun', 0, ['skill', 'skill', 'skill', 'high_plunge']).waits).toBe(0)
+    const four = run('Xianyun', 0, ['skill', 'skill', 'skill', 'skill'])
+    expect(four.steps[3].start - four.steps[2].start).toBeGreaterThan(480)
+    expect(four.steps[3].start - four.steps[2].start).toBeLessThan(540)
+    // C6: after the Burst the Skill takes no cooldown
+    expect(run('Xianyun', 6, ['burst', 'skill', 'high_plunge', 'skill', 'high_plunge', 'skill']).waits).toBe(0)
+    // Wanderer: the Skill again lands him (no wait); his cooldown then runs from the landing
+    expect(run('Wanderer', 0, ['skill', 'attack:3', 'skill']).waits).toBe(0)
+    const w = run('Wanderer', 0, ['skill', 'attack:3', 'skill', 'skill'])
+    expect(w.steps[3].wait).toBeGreaterThan(300)
+    // ...and cannot leave the field in flight: the swap waits for the 10 s
+    const sw = estimate([{ member: 0, a: 'skill' }, { member: 1, a: 'skill' }], ['Wanderer', 'Bennett'], [0, 0])
+    expect(sw.steps[1].waitFor).toBe('field')
+    expect(sw.steps[1].wait).toBeGreaterThan(500)
+    // Bennett: the Skill's CD (4 s with A1, gcsim's measured one) halved inside his Burst, from 14 frames in (gcsim: 134)
+    const ben = run('Bennett', 0, ['burst', 'skill', 'skill'])
+    expect(ben.steps[2].start - ben.steps[1].start).toBe(134)
+    // Yae: each Sesshou Sakura the Burst destroys gives a charge back
+    expect(run('YaeMiko', 0, ['skill', 'skill', 'skill', 'burst', 'skill', 'skill', 'skill']).waits).toBe(0)
+  })
+  it('a Sacrificial weapon’s chance to end a Skill’s cooldown is shown on the wait and in the average', () => {
+    const list = ['skill', 'skill'].map((a) => ({ member: 0, a }))
+    const e = estimate(list, ['Xingqiu'], [0], undefined, undefined, { gear: [{ weapon: 'SacrificialSword', refinement: 1 }] })
+    expect(e.steps[1].cutBy?.[0]).toMatchObject({ kind: 'sacrificial', p: 0.4, icd: 1800 })
+    expect(e.waitsAvg).toBeCloseTo(e.waits * 0.6, 0)
+    const r5 = estimate(list, ['Xingqiu'], [0], undefined, undefined, { gear: [{ weapon: 'SacrificialSword', refinement: 5 }] })
+    expect(r5.steps[1].cutBy?.[0]).toMatchObject({ p: 0.8, icd: 960 })
+    // (Sacrificial Jade has no such effect)
+    expect(estimate(list, ['Xingqiu'], [0], undefined, undefined, { gear: [{ weapon: 'SacrificialJade' }] }).steps[1].cutBy).toBeUndefined()
+  })
   it('a dash put after a hit splits the string there', () => {
     const list: GcsimAction[] = [{ member: 0, a: 'skill' }, { member: 0, a: 'attack:4' }, { member: 1, a: 'skill' }]
     expect(dashAfter(list, 1, 1).map((x) => x.a)).toEqual(['skill', 'attack:2', 'dash', 'attack:2', 'skill'])
