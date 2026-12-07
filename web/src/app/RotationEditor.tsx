@@ -11,7 +11,7 @@ import type { GcsimAction } from '../core/gcsim/config'
 import { getCharacter, getWeapon } from '../core/engine/registry'
 import artifactSets from '../data/artifactSets.json'
 import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
-import { estimate, fillFor, hitsOf, paramOf, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
+import { baseOf, estimate, fillFor, hitsOf, paramOf, walkSaving, WALK_MIN, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
 import gcsimActions from '../data/gcsimActions.json'
 
 export const ACTS: { a: string; en: string; ru: string }[] = [
@@ -19,7 +19,7 @@ export const ACTS: { a: string; en: string; ru: string }[] = [
   { a: 'attack', en: 'N1', ru: 'N1' }, { a: 'attack:2', en: 'N2', ru: 'N2' }, { a: 'attack:3', en: 'N3', ru: 'N3' },
   { a: 'attack:4', en: 'N4', ru: 'N4' }, { a: 'attack:5', en: 'N5', ru: 'N5' }, { a: 'attack:6', en: 'N6', ru: 'N6' }, { a: 'charge', en: 'CA', ru: 'заряж.' },
   { a: 'aim', en: 'aim', ru: 'прицел' }, { a: 'high_plunge', en: 'plunge', ru: 'падение' }, { a: 'low_plunge', en: 'low plunge', ru: 'низкое падение' },
-  { a: 'dash', en: 'dash', ru: 'рывок' }, { a: 'jump', en: 'jump', ru: 'прыжок' },
+  { a: 'dash', en: 'dash', ru: 'рывок' }, { a: 'jump', en: 'jump', ru: 'прыжок' }, { a: 'walk', en: 'walk', ru: 'шаг' },
 ]
 /** the action as the list of moves names it: parameters other than a Skill's hold left out (`charge[ticks=3]` is a Charged Attack) */
 const plainOf = (a: string) => { const b = a.replace(/\[[^\]]*\]/, ''); return /^skill\[.*hold=[1-9]/.test(a) ? 'skill[hold=1]' : b }
@@ -129,7 +129,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   const buttons = useMemo(() => {
     const k = keys[who]
     if (!k) return []
-    const out: { id: string; label: string; title?: string; group: Group; frames: number }[] = []
+    const out: { id: string; label: string; title?: string; group: Group; frames: number; save?: boolean }[] = []
     const lenOf = (adds: string[]) => estimate([...acts, ...adds.map((a) => ({ member: who, a }))], keys, cons, undefined, undefined, opts).steps.at(-1)?.full ?? 0
     const plain = (a: string, group: Group, label?: string, title?: string) => { if (gcsimAllows(k, a)) out.push({ id: a, label: label ?? actLabel(a, lang, k), title, group, frames: lenOf([a]) }) }
     plain('skill', 'skill'); plain('skill[hold=1]', 'skill')
@@ -138,6 +138,14 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
     if (CAPS[k]?.aim) for (const o of bowOptions(k)) out.push({ id: o.id, label: bowForm(k, o.id)?.short?.[lang] ?? o.label[lang], title: o.title?.[lang], group: 'attack', frames: lenOf([o.id]) })
     else plain('charge', 'attack')
     plain('high_plunge', 'move'); plain('low_plunge', 'move'); plain('dash', 'move'); plain('jump', 'move')
+    // walk cancel: only right after this character's action that a walk ends sooner (gcsim's cancel tables; most
+    // have no such entry, so a walk would wait the whole animation and save nothing)
+    const last = acts.at(-1)
+    if (last?.member === who) {
+      const save = walkSaving(acts, keys, cons, acts.length - 1, opts)
+      if (save >= WALK_MIN) out.push({ id: 'walk', label: actLabel('walk', lang), group: 'move', frames: save, save: true,
+        title: t(`Walk cancel: a step ends «${actLabel(last.a, lang, k)}» ${sec(save)} s sooner (gcsim's frames)`, `Отмена шагом: шаг обрывает «${actLabel(last.a, lang, k)}» на ${sec(save)} с раньше (по кадрам gcsim)`) })
+    }
     for (const o of formOptions(k)) {
       const adds = expandForm(acts, keys, cons, who, o.id)
       const next = [...acts, ...adds.map((a) => ({ member: who, a }))]
@@ -146,7 +154,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
       out.push({ id: o.id, label: f?.short?.[lang] ?? o.label[lang].split(':')[0], title: o.label[lang], group, frames: lenOf(adds) })
     }
     return out
-  }, [who, keys.join('|'), cons.join('|'), lang, JSON.stringify(acts)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [who, keys.join('|'), cons.join('|'), lang, JSON.stringify(acts), opts]) // eslint-disable-line react-hooks/exhaustive-deps
   const add = (id: string) => append(who, isFormOption(id) ? expandForm(acts, keys, cons, who, id) : id)
 
   const pauses = est.swaps + est.waits
@@ -190,7 +198,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
                 <div>
                   {bs.map((b) => (
                     <button key={b.id} className={isFormOption(b.id) ? 'form' : undefined} title={b.title} style={isFormOption(b.id) ? { borderColor: eleColor[getCharacter(keys[who]).element] } : undefined} onClick={() => add(b.id)}>
-                      {b.label} <small>{sec(b.frames)}</small>
+                      {b.label} <small className={b.save ? 'save' : undefined}>{b.save ? '−' : ''}{sec(b.frames)}</small>
                     </button>
                   ))}
                 </div>
@@ -282,6 +290,18 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
               </span>
             </li>,
           )
+          // (a walk cancel before the character's next action, where it saves at least 0.1 s)
+          const after = acts[i + 1]
+          if (after && after.member === x.member && baseOf(x.a) !== 'walk' && baseOf(after.a) !== 'walk') {
+            const save = walkSaving(acts, keys, cons, i, opts)
+            if (save >= 6) items.push(
+              <li key={'k' + i} className="sugg">
+                <button onClick={() => onEdit([...acts.slice(0, i + 1), { member: x.member, a: 'walk' }, ...acts.slice(i + 1)])} title={t('A step right after it cuts its animation short (gcsim’s frames)', 'Шаг сразу после него обрывает анимацию (по кадрам gcsim)')}>
+                  {t('walk cancel:', 'отмена шагом:')} <b>−{sec(save)} {t('s', 'с')}</b> <u>{t('+ insert', '+ вставить')}</u>
+                </button>
+              </li>,
+            )
+          }
           return items
         })}
       </ol>

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { dashAfter, estimate, fillFor, measuredFrom, paramOf, variableOf, withoutParam, withParam } from './estimate'
+import { dashAfter, estimate, fillFor, measuredFrom, paramOf, variableOf, walkSaving, withoutParam, withParam } from './estimate'
 import { actionsToScript, defaultActions, gcsimConfig, type GcsimAction } from './config'
 import { PRESETS } from '../presets'
 import { parseScript } from '../presets/edit'
@@ -177,6 +177,35 @@ describe.skipIf(!have)('estimate against gcsim runs', () => {
       // (an estimate: Mavuika's Flamestrider spins and Neuvillette's Judgment last as long as gcsim lets them, Ganyu's
       // and Tartaglia's aiming have hold times of their own)
       expect(Math.abs(rel)).toBeLessThan(0.15)
+    }, 60000)
+  }
+})
+
+// walk cancel: where gcsim's cancel table has a Walk entry, a walk before the next action makes it start sooner by
+// what the estimate says; elsewhere a walk saves nothing and is not offered
+describe.skipIf(!have)('walk cancels against gcsim runs', () => {
+  const PAIRS: [string, string, string][] = [
+    ['Chevreuse', 'skill', 'attack'], ['Noelle', 'skill', 'attack'], ['Mika', 'skill', 'attack'], ['Sethos', 'skill', 'attack'],
+    ['Iansan', 'skill', 'attack'], ['Neuvillette', 'charge', 'attack'], ['Prune', 'skill', 'attack'], ['Zibai', 'skill', 'attack'],
+    // (no Walk entry: no saving)
+    ['Bennett', 'skill', 'attack'], ['Xiangling', 'skill', 'attack'],
+  ]
+  for (const [key, a, b] of PAIRS) {
+    it(`${key}: ${a}, walk, ${b}`, async () => {
+      await load()
+      const g = globalThis as unknown as G
+      const team: TeamCtx = { members: [mem(key)], active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
+      const startOfLast = (acts: GcsimAction[]) => {
+        const res = JSON.parse(g.sample!(gcsimConfig(team, actionsToScript(acts, team), { duration: 20 }).replace('swap_delay=12', 'swap_delay=12 ignore_burst_energy=true'), '1'))
+        const ex = (res.logs as { event: string; msg: string; frame: number }[]).filter((e) => e.event === 'action' && /^executed /.test(e.msg))
+        return ex.at(-1)!.frame
+      }
+      const plain: GcsimAction[] = [{ member: 0, a }, { member: 0, a: b }]
+      const walked: GcsimAction[] = [{ member: 0, a }, { member: 0, a: 'walk' }, { member: 0, a: b }]
+      const gcsimSave = startOfLast(plain) - startOfLast(walked)
+      const mine = walkSaving(plain, [key], [0], 0)
+      out(`WALK ${key} ${a}->${b}: gcsim saves ${gcsimSave} f, estimate ${mine} f`)
+      expect(Math.abs(mine - Math.max(0, gcsimSave))).toBeLessThanOrEqual(2)
     }, 60000)
   }
 })
