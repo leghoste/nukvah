@@ -8,9 +8,11 @@ import { getWeapon } from '../engine/registry'
 const FRAMES = (framesData as unknown as { chars: Record<string, { gcsim: string; weapon: string; approximate?: { reference: string } }> }).chars
 
 /** gcsim's key for a character, or undefined when gcsim has no implementation (frames.json marks those approximate) */
-/** gcsim's "level/max level": 80/90 once ascended at 80, 80/80 before (MemberInput.ascended); 90 and above stay /90 */
+/** gcsim's "level/max level": 80/90 once ascended at 80, 80/80 before (MemberInput.ascended); 90 stays /90, and the
+ * levels past it (95, 100) are /100 as the game shows them (gcsim refuses a level above its max: "95/90" failed the run) */
 export function gcsimLevel(x: { level: number; ascended?: boolean }): string {
-  if (x.level >= 90) return `${x.level}/90`
+  if (x.level > 90) return `${x.level}/100`
+  if (x.level === 90) return '90/90'
   const cap = [20, 40, 50, 60, 70, 80, 90].find((c) => x.level <= c)!
   const max = x.level === cap && (x.ascended ?? true) ? [20, 40, 50, 60, 70, 80, 90][[20, 40, 50, 60, 70, 80, 90].indexOf(cap) + 1] : cap
   return `${x.level}/${max}`
@@ -24,7 +26,7 @@ export function gcsimChar(key: string): string | undefined {
 export const charFromGcsim = (g: string) => Object.keys(FRAMES).find((k) => FRAMES[k].gcsim === g && !FRAMES[k].approximate)
 /** gcsim keys of weapons and sets are GO's in lower case. Checked one by one against gcsim b107b5d (Starsealed Edict came with cc50429): these it lacks
  * (the weapon is then replaced by the 1-star one of its type and the set left out; the page says so) */
-export const GCSIM_LACKS = new Set(['HymnOfTheMaelstrom', 'TinyMiracle', 'Adventurer', 'LuckyDog', 'TravelingDoctor',
+export const GCSIM_LACKS = new Set(['TinyMiracle', 'Adventurer', 'LuckyDog', 'TravelingDoctor',
   'PrayersForIllumination', 'PrayersForDestiny', 'PrayersForWisdom', 'PrayersToSpringtime'])
 const STAND_IN: Record<string, string> = { catalyst: 'apprenticesnotes', sword: 'dullblade', claymore: 'wastergreatsword', polearm: 'beginnersprotector', bow: 'huntersbow' }
 export const gcsimWeapon = (key: string) => (GCSIM_LACKS.has(key) ? STAND_IN[getWeapon(key).weaponType] : key.toLowerCase())
