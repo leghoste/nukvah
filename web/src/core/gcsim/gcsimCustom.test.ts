@@ -155,3 +155,21 @@ describe.skipIf(!have)('artifact sets on Flins: what each adds, against gcsim', 
     }, 120000)
   }
 })
+
+// Vodyanitsa's Lead Vocal / Chorus add flat damage to each contributor's part of a Stellar Swirl (gcsim logs the
+// addition on that contributor as the reaction is worked out): the parts must keep it (the reaction's own hit took it
+// before 7 Dec, and the engine's Stellar Swirls then lacked it). With Hymn of the Maelstrom, in our gcsim build since 7 Dec.
+describe.skipIf(!have)('Vodyanitsa in a Stellar Swirl team', () => {
+  it("her A4 addition reaches the Stellar Swirl parts; her signature is in gcsim", async () => {
+    await load()
+    const g = globalThis as unknown as G
+    const team: TeamCtx = { members: ['Vesna', 'Faruzan', 'Vodyanitsa', 'Odette'].map((k) => defaultMember(k)), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
+    team.members[2] = { ...team.members[2], weapon: { key: 'HymnOfTheMaelstrom', level: 90, refinement: 1 } }
+    const res = JSON.parse(g.sample!(gcsimConfig(team, 'faruzan skill, burst; vodyanitsa skill; odette skill, skill; vesna skill, attack, charge, skill, attack, charge, skill, burst, attack:3, charge, skill, skill, skill;', { duration: 30 }), '1'))
+    expect(res.error).toBeUndefined()
+    expect((res.logs as { msg: string }[]).some((e) => e.msg === 'hymnofthemaelstrom stack')).toBe(true)
+    const fx = fixtureFromLogs(res)
+    const parts = fx.hits.filter((h) => /^Stellar Swirl/.test(h.abil)).flatMap((h) => Object.values(h.contribInfo ?? {}))
+    expect(parts.some((p) => (p?.modStats?.['proc:vodyanitsa-chorus']?.amt ?? p?.modStats?.['proc:vodyanitsa-lead-vocal']?.amt ?? 0) > 0)).toBe(true)
+  }, 60000)
+})

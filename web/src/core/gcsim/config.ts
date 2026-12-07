@@ -8,9 +8,11 @@ import { getWeapon } from '../engine/registry'
 const FRAMES = (framesData as unknown as { chars: Record<string, { gcsim: string; weapon: string; approximate?: { reference: string } }> }).chars
 
 /** gcsim's key for a character, or undefined when gcsim has no implementation (frames.json marks those approximate) */
-/** gcsim's "level/max level": 80/90 once ascended at 80, 80/80 before (MemberInput.ascended); 90 and above stay /90 */
+/** gcsim's "level/max level": 80/90 once ascended at 80, 80/80 before (MemberInput.ascended); 90 stays /90, and the
+ * levels past it (95, 100) are /100 as the game shows them (gcsim refuses a level above its max: "95/90" failed the run) */
 export function gcsimLevel(x: { level: number; ascended?: boolean }): string {
-  if (x.level >= 90) return `${x.level}/90`
+  if (x.level > 90) return `${x.level}/100`
+  if (x.level === 90) return '90/90'
   const cap = [20, 40, 50, 60, 70, 80, 90].find((c) => x.level <= c)!
   const max = x.level === cap && (x.ascended ?? true) ? [20, 40, 50, 60, 70, 80, 90][[20, 40, 50, 60, 70, 80, 90].indexOf(cap) + 1] : cap
   return `${x.level}/${max}`
@@ -24,7 +26,7 @@ export function gcsimChar(key: string): string | undefined {
 export const charFromGcsim = (g: string) => Object.keys(FRAMES).find((k) => FRAMES[k].gcsim === g && !FRAMES[k].approximate)
 /** gcsim keys of weapons and sets are GO's in lower case. Checked one by one against gcsim b107b5d (Starsealed Edict came with cc50429): these it lacks
  * (the weapon is then replaced by the 1-star one of its type and the set left out; the page says so) */
-export const GCSIM_LACKS = new Set(['HymnOfTheMaelstrom', 'TinyMiracle', 'Adventurer', 'LuckyDog', 'TravelingDoctor',
+export const GCSIM_LACKS = new Set(['TinyMiracle', 'Adventurer', 'LuckyDog', 'TravelingDoctor',
   'PrayersForIllumination', 'PrayersForDestiny', 'PrayersForWisdom', 'PrayersToSpringtime'])
 const STAND_IN: Record<string, string> = { catalyst: 'apprenticesnotes', sword: 'dullblade', claymore: 'wastergreatsword', polearm: 'beginnersprotector', bow: 'huntersbow' }
 export const gcsimWeapon = (key: string) => (GCSIM_LACKS.has(key) ? STAND_IN[getWeapon(key).weaponType] : key.toLowerCase())
@@ -132,7 +134,11 @@ const ECP = ['skill', 'charge', 'high_plunge']
 const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
   Alhaitham: ['burst', 'attack:3', 'dash', 'attack:3', 'dash', 'attack', 'skill', 'attack:3', 'dash', 'attack:3', 'charge', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3'],
-  Nefer: ['skill', 'charge', 'charge', 'burst', 'charge', 'charge'],
+  // Nefer: KQM's preferred combo, each Phantasm Performance cancelled by a dash once its hits are out (E 3[CD] E CD CQ
+  // CD); at C6 the second Nefer hit is Lunar-Bloom, so no dashes (E 3[C] E 3[C]). Without the dashes her team made 112k
+  // against 170k this way (Ranger024's DPS Test Dummy++ run, video ip9pCMOeopM: about 205k in the game).
+  Nefer: (c) => (c >= 6 ? ['skill', 'charge', 'charge', 'charge', 'skill', 'charge', 'charge', 'charge']
+    : ['skill', 'charge', 'dash', 'charge', 'dash', 'charge', 'dash', 'skill', 'charge', 'dash', 'charge', 'burst', 'charge', 'dash']),
   Flins: (c) => (c >= 1
     ? ['skill', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:3', 'skill', 'burst', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4']
     : ['skill', 'attack', 'skill', 'burst', 'attack:4', 'dash', 'attack:4', 'dash', 'attack:2', 'skill', 'burst', 'attack:4', 'dash', 'attack:5']),
@@ -140,8 +146,40 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Skirk: ['skill', 'attack:5', 'burst', 'attack:5', 'dash', 'attack:5', 'charge', 'attack:5'],
   Tartaglia: ['burst', 'skill', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge'],
   Durin: ['skill', 'attack', 'burst', 'attack:4', 'attack:4', 'attack:4'],
+  // Varka: KQM's basic combo, E 2[N5 sE] N2 (the special Skill after each N5); his Burst is "rarely worth using". The plain
+  // default (E Q N3x3) gave his team 182k against 203k this way (BOSUSAN's DPS Test Dummy++ run, video Z0svLDLN3Dg:
+  // 199-225k a rotation in the game).
+  Varka: ['skill', 'attack:5', 'skill', 'attack:5', 'skill', 'attack:2'],
+  // Sandrone: her damage is Fagio's beams from the held Charged Attack, her Skill repairs Fagio between them (KQM's
+  // quick guide: 3[C E] (Q) at C0, 2[C E] (Q) at C1+, the Burst between Charged Attacks). The plain default (E Q N3x3)
+  // gave her team 76k against 187k this way (VTonYT's DPS Test Dummy++ run, video H3l0fi4cDBY: 190-197k in the game).
+  Sandrone: (c) => (c >= 1 ? ['charge', 'skill', 'burst', 'charge', 'skill'] : ['charge', 'skill', 'charge', 'skill', 'burst', 'charge', 'skill']),
+  // Vesna: The Art of Victory, then a Windborne Sword for every Sword Essence (2 from it, 1 per 6 Wind Pinions: N1C makes
+  // 3, N3C 6; 1 from the Burst): E N1C E N1C E Q N3C E E E is Lv. 1, Lv. 2 and Lv. 3 three times, the limit; at C1 the
+  // first Lv. 3 is free and the limit is 4, so N3C before the Burst and one more E. The plain default (E Q N3x3) made no
+  // Windborne Sword at all: her team 94k against 245k this way (bubskola's DPS Test Dummy++ run, video eBInThy5u-k:
+  // 247k in the game; ClearinGacha's C1 run, uTr8TzdwdEw, the C1 string: 310k against 322k).
+  Vesna: (c) => (c >= 1
+    ? ['skill', 'attack', 'charge', 'skill', 'attack', 'charge', 'skill', 'attack:3', 'charge', 'burst', 'skill', 'skill', 'skill', 'skill']
+    : ['skill', 'attack', 'charge', 'skill', 'attack', 'charge', 'skill', 'burst', 'attack:3', 'charge', 'skill', 'skill', 'skill']),
+  // Zibai: her damage is the N4's Lunar-Crystallize hit in Lunar Phase Shift, one Skill charge after each N4 (KQM and
+  // Prydwen: E 4[N4 E], the Burst in place of a string). Conquer30's DPS Test Dummy++ run (video 2qiirX46TU0: 211k
+  // in the game) made 216k this way with the default support moves, 133k with the plain default (E Q N3x3).
+  Zibai: ['skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack', 'burst'],
+  // Lohen: N1C repeated in Masterstroke, the Skill between (Prydwen: 2[N1C] E, N1C for 6s, E, N1C; the next rotation's
+  // Skill enters Masterstroke again: a fourth press at the end set his 18s CD and stalled the loop). Conquer30's
+  // DPS Test Dummy++ run (video fEKfzZVUI50: 186k in the game) made 191k this way with its support moves, 161k with the
+  // default ones (the plain default: 116k).
+  Lohen: ['skill', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge'],
 }
-const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'] }
+// (Odette: E E, KQM's default combo, the second press being Coda at Dawn's Tolling: its Stellar hit, and it upgrades
+// her Solo Dance Double, whose Plume and Wing moves then deal their Stellar parts for 20s. Her Burst is "often skipped"
+// there. Skill then Burst, as before, left the Dance Double un-upgraded: in Conquer30's DPS Test Dummy++ run (video
+// IL7YzDfNsRA) her share was 15% with E E against 2% without.)
+// (Xilonen: E N2, KQM's support combo: her Normal Attacks in Nightsoul's Blessing fill her points, which turns her
+// Samplers on, and only then do they shred the party's elements' RES (36% at C0). Skill then Burst never turned them on:
+// Lohen / Nicole / Durin / Xilonen made 136k that way against 196k with E N2.)
+const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
  * (or the combos above for the characters that need their own). */

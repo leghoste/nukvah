@@ -692,7 +692,7 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
   // constellation first (ids c4...), where a third of another row happens to have the same multiplier
   let consOf: string | undefined
   /** this engine's hit id for a gcsim hit of member c with element e and multiplier mv, under these conditions */
-  const findHit = (conds: Conds, active: number, c: number, e: Element, mv: number, prefer?: string, fl?: number, gfl?: number, only?: string) => {
+  const findHit = (conds: Conds, active: number, c: number, e: Element, mv: number, prefer?: string, fl?: number, gfl?: number, only?: string, named?: string) => {
     const team = { ...base, active, conds: { ...base.conds, ...conds } }
     const ts = stats(team)
     const bc0 = buffCtx(team, ts, c)
@@ -738,7 +738,9 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     // character's last Skill/Burst action
     const among = (list: ReturnType<typeof rows>, element?: Element) => {
       // (rows a hair apart, Sandrone's Bombardment 149.97% and her Stellar-Conduct beam 150.1%: the nearer one)
-      const pick = (ok: (x: (typeof list)[number]) => boolean) => list.find((x) => ok(x) && x.h.talent === prefer) ?? list.filter(ok).reduce<(typeof list)[number] | undefined>((b, x) => (!b || Math.abs(x.mv + x.incS - mv) < Math.abs(b.mv + b.incS - mv) - 1e-9 ? x : b), undefined)
+      // (rows of one multiplier that the hit's name tells apart, GcsimTimeline.abilRows: Nefer's Shade 1 at 172.8% of EM
+      // and her second Phantasm hit at 57.66% ATK + 115.14% EM: the named one)
+      const pick = (ok: (x: (typeof list)[number]) => boolean) => (named ? list.find((x) => ok(x) && x.h.id === named) : undefined) ?? list.find((x) => ok(x) && x.h.talent === prefer) ?? list.filter(ok).reduce<(typeof list)[number] | undefined>((b, x) => (!b || Math.abs(x.mv + x.incS - mv) < Math.abs(b.mv + b.incS - mv) - 1e-9 ? x : b), undefined)
       // (loose: only the row's base multiplier fits, not what its state makes of it: a retry of the state may fit whole)
       // (rows of one multiplier that differ by a flat addition, Yae Miko's Sakura bolt and its enhanced one: the row whose
       // addition is the one gcsim logged)
@@ -847,7 +849,8 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
     const lastAct = fx.actions.filter((x) => x.c === ev.c && x.f <= ev.f && /^(skill|burst)/.test(x.a)).pop()?.a.replace(/\[.*$/, '')
     consOf = /\(C([1-6])\)/.exec(ev.abil ?? '')?.[1]; consOf = consOf && `c${consOf}`
     stellarOf = /\(Stellar[- ]Conduct\)/.test(ev.abil ?? '') ? 'stellarconduct' : /\(Stellar[- ]Swirl\)/.test(ev.abil ?? '') ? 'stellarswirl' : null
-    let found = findHit(conds, w.a, ev.c, ELE[ev.e], mv, lastAct, ev.mv ? undefined : ev.fl, tl.retry && ev.mv ? ev.fl ?? 0 : undefined)
+    const byName = tl.abilRows?.find(([c, re]) => c === ev.c && re.test(ev.abil))?.[2]
+    let found = findHit(conds, w.a, ev.c, ELE[ev.e], mv, lastAct, ev.mv ? undefined : ev.fl, tl.retry && ev.mv ? ev.fl ?? 0 : undefined, undefined, byName)
     if ((!found || ('loose' in found && found.loose)) && tl.retry) {
       const was = found
       found = undefined
