@@ -164,7 +164,7 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
     : ['skill', 'attack', 'charge', 'skill', 'attack', 'charge', 'skill', 'burst', 'attack:3', 'charge', 'skill', 'skill', 'skill']),
   // Zibai: her damage is the N4's Lunar-Crystallize hit in Lunar Phase Shift, one Skill charge after each N4 (KQM and
   // Prydwen: E 4[N4 E], the Burst in place of a string). Conquer30's DPS Test Dummy++ run (video 2qiirX46TU0: 211k
-  // in the game) made 219k this way with its support moves, 207k with the default ones (the plain default: 128k).
+  // in the game) made 216k this way with the default support moves, 133k with the plain default (E Q N3x3).
   Zibai: ['skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack:4', 'skill', 'attack', 'burst'],
   // Lohen: N1C repeated in Masterstroke, the Skill between (Prydwen: 2[N1C] E, N1C for 6s, E, N1C; the next rotation's
   // Skill enters Masterstroke again: a fourth press at the end set his 18s CD and stalled the loop). Conquer30's
