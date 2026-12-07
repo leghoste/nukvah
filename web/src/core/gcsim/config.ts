@@ -140,6 +140,10 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   Skirk: ['skill', 'attack:5', 'burst', 'attack:5', 'dash', 'attack:5', 'charge', 'attack:5'],
   Tartaglia: ['burst', 'skill', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge', 'attack:3', 'charge'],
   Durin: ['skill', 'attack', 'burst', 'attack:4', 'attack:4', 'attack:4'],
+  // Sandrone: her damage is Fagio's beams from the held Charged Attack, her Skill repairs Fagio between them (KQM's
+  // quick guide: 3[C E] (Q) at C0, 2[C E] (Q) at C1+, the Burst between Charged Attacks). The plain default (E Q N3x3)
+  // gave her team 76k against 187k this way (VTonYT's DPS Test Dummy++ run, video H3l0fi4cDBY: 190-197k in the game).
+  Sandrone: (c) => (c >= 1 ? ['charge', 'skill', 'burst', 'charge', 'skill'] : ['charge', 'skill', 'charge', 'skill', 'burst', 'charge', 'skill']),
 }
 // (Odette: E E, KQM's default combo, the second press being Coda at Dawn's Tolling: its Stellar hit, and it upgrades
 // her Solo Dance Double, whose Plume and Wing moves then deal their Stellar parts for 20s. Her Burst is "often skipped"
