@@ -3,7 +3,7 @@ import data from '../../data/characters/Sucrose.json'
 import type { HitDef, Kit } from '../engine/types'
 import { getCharacter } from '../engine/registry'
 import { HEXEREI } from '../engine/aggregate'
-import { absorbedElement, extendGeneric, scalar, t, hexereiOn, HEXEREI_TOGGLE, moveDmg, type SkillParam } from './util'
+import { absorbedElement, extendGeneric, scalar, t, hexereiOn, HEXEREI_TOGGLE, ABSORB_COND, moveDmg, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const B = sp.burst
@@ -33,6 +33,7 @@ export const Sucrose: Kit = extendGeneric(data, {
       // second value in the game data, as gcsim applies it)
       cond: { id: 'c6Active', label: t('Burst absorbed an element (its duration)', 'Взрыв поглотил элемент (пока действует)'), kind: 'toggle', default: true },
       value: (c) => { const e = absorbedElement(c); return e ? { [`${e}_dmg_`]: scalar(sp, 'constellation6', 0) + (hexereiOn(c) && HEXEREI.has(c.team.members[c.target].key) ? scalar(sp, 'constellation6', 1) : 0) } : {} } },
+    ABSORB_COND,
     HEXEREI_TOGGLE,
     { id: 'hexSmall', label: t('Hexerei: party DMG +5.71% after a Small Wind Spirit', 'Ведьмовство: урон отряда +5.71% после малого духа ветра'), target: 'team',
       cond: { id: 'lockAfterSkill', label: t('After the Skill (15s)', 'После навыка (15 с)'), kind: 'toggle', default: true },

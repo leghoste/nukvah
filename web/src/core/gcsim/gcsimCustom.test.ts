@@ -204,3 +204,29 @@ describe.skipIf(!have)('Lunar-Charged ticks and Viridescent Venerer', () => {
     expect([...new Set(defaultActions(other).map((a) => other.members[a.member].key))]).toEqual(['Sucrose', 'Xingqiu', 'Bennett', 'Diluc'])
   })
 })
+
+describe.skipIf(!have)("Sucrose's Burst absorbs, and her C6 follows the absorbed element", () => {
+  // (gcsim looks for the element in a box in front of her: the enemy stands there when she is in the party; the game's
+  // priority, Pyro > Hydro > Electro > Cryo (KQM TCL), takes Hydro over Electro once both are on the enemy)
+  const team: TeamCtx = { members: ['Flins', 'Sucrose', 'Columbina', 'Ineffa'].map(mem), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
+  team.members[1] = { ...team.members[1], constellation: 6 }
+  const run = async (script: string) => {
+    await load()
+    const res = JSON.parse((globalThis as unknown as G).sample!(gcsimConfig(team, script, { duration: 25 }), '1'))
+    expect(res.error).toBeUndefined()
+    const sp = specFor(team), gear = gearTimed(team), chars = charTimed(team)
+    return rotationFromGcsim({ fixture: fixtureFromLogs(res), team: () => team, conds: {}, script: '', ...sp, timed: (q) => ({ ...sp.timed!(q), ...gear(q), ...chars(q) }) })
+  }
+  const flins = 'flins skill, attack, skill, burst, attack:4, dash, attack:4;'
+  it.each([
+    ['Electro, right after Ineffa\'s Skill with no Hydro yet', `ineffa skill; sucrose skill, burst; ineffa burst; columbina skill, burst; ${flins}`, 'electro', 3],
+    ['Hydro, once Columbina has put Hydro on', `columbina skill, burst; ineffa skill, burst; sucrose skill, burst; ${flins}`, 'hydro', 2],
+  ])('%s', async (_, script, ele, idx) => {
+    const r = await run(script)
+    const cond = (m: (typeof r.matches)[number], k: string) => (m.event as { conds?: Record<string, unknown> }).conds?.[k]
+    expect(r.matches.some((m) => m.label === `Sucrose.absorb_${ele}`)).toBe(true)
+    const flame = r.matches.filter((m) => /^Flins\.flameN/.test(m.label))
+    expect(flame.some((m) => cond(m, 'Sucrose.c6Active') === true && cond(m, 'Sucrose.absorbed') === idx)).toBe(true)
+    for (const m of flame) expect(Math.abs(simulate(team, { ...r.rotation, events: [m.event] }).total / m.gcsim - 1), `${m.label} at ${m.event.t.toFixed(2)}s`).toBeLessThan(0.01)
+  }, 60000)
+})

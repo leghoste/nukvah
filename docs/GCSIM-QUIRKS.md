@@ -105,3 +105,11 @@ pairing problems on this engine's side and are kept as a record.
   modifiers, so they took the set's default (shred on for every element): +27.8% a tick where gcsim had none (Flins /
   Columbina / Ineffa / Sucrose with Sucrose first: engine +4.3% over gcsim). They now read gcsim's vv<element> statuses
   as the transformative reactions do (gearMods `reactionPart`).
+- Sucrose's Burst absorbed nothing with gcsim's default enemy (at the player's own point): it looks for an aura in a
+  2.5 m box 4 m in front of her (burst.go absorbCheckLocation), so her C6 never came and the absorbed hits never landed.
+  RESOLVED 7 Dec: with Sucrose in the party the enemy stands in front (`radius=2 pos=2.1,0`, Mavuika's line; several
+  enemies 2.4 m ahead), and the engine takes the absorbed element from her absorbed hit and from the stat `sucrose-c6`
+  raises (`Sucrose.absorbed`). The priority, Pyro > Hydro > Electro > Cryo, is the game's (KQM TCL, Elemental
+  Absorption, 1.6): next to Columbina's Hydro she absorbs Hydro, Electro only before any Hydro is on (Ineffa E >
+  Sucrose Q > Ineffa Q > Columbina in the opening). That order cost 15-22% of the opening in gcsim (Thrilling Tales and
+  the on-field Venerer Swirl no longer reach Flins), so the default keeps her right before Flins.

@@ -268,8 +268,14 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   Yoimiya: { status: [on('yoimiyaskill', 'Yoimiya.skill'), on('aurous-blaze', 'Yoimiya.burst', 'any')], timed: (q, i) => ({ 'Yoimiya.a1': yoimiyaA1(q, i), ...(q.hit?.mods && q.hitter === i ? { 'Yoimiya.c1': q.hit.mods.includes('yoimiya-c1'), 'Yoimiya.c2': q.hit.mods.includes('yoimiya-c2') } : {}) }) },
   // --- characters no preset covers (gcsim status keys from its sources, b107b5d) ---
   Sucrose: { status: [on('sucrose-a1', 'Sucrose.swirl'), on('sucrose-a4', 'Sucrose.skillHit'), on('sucrose-hexerei-skill', 'Sucrose.lockAfterSkill'), on('sucrose-hexerei-burst', 'Sucrose.lockAfterBurst'), on('sucrose-c6', 'Sucrose.c6Active')],
-    // (gcsim puts A1 on the members of the element her Swirl was of: the status is the hitter's own)
-    timed: (q) => { const em = q.hit?.modStats?.['sucrose-a4']?.em ?? q.counter('sucrose-a4-em', 0); return { 'Sucrose.a1Held': true, ...(em ? { 'Sucrose.a4Amount': em } : {}) } } },
+    // (gcsim puts A1 on the members of the element her Swirl was of: the status is the hitter's own; the element her
+    // Burst absorbed is that of her absorbed hit, and of the stat C6 raises on the hits it reaches)
+    timed: (q, i) => {
+      const em = q.hit?.modStats?.['sucrose-a4']?.em ?? q.counter('sucrose-a4-em', 0)
+      const c6 = Object.keys(q.hit?.modStats?.['sucrose-c6'] ?? {}).map((k) => ABSORB_IDX[k.replace(/%$/, '') as Element]).find((x) => x)
+      const absorbed = q.hitter === i && q.hit && /\(Absorb\)$/.test(q.hit.abil ?? '') ? ABSORB_IDX[q.hit.e] : c6
+      return { 'Sucrose.a1Held': true, ...(em ? { 'Sucrose.a4Amount': em } : {}), ...(absorbed ? { 'Sucrose.absorbed': absorbed } : {}) }
+    } },
   Mona: { status: [on('omen-debuff', 'Mona.Omen', 'any', true), on('mona-omen', 'Mona.Omen', 'any'), on('mona-hexerei-c2-em', 'Mona.c2Em')],
     // (a hit that lists its modifiers says itself whether the Omen counted; a summon's reaction goes by who is on the field then)
     timed: (q) => ({ 'Mona.c1OffField': q.active !== q.hitter, 'Mona.c1Active': q.upAtHit('mona-c1', q.hitter), ...(q.hit?.mods ? { 'Mona.Omen': q.hit.mods.some((x) => x === 'mona-omen' || x === 'pre:mona-omen') } : {}),
