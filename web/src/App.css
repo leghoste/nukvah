@@ -366,6 +366,8 @@ h2::before, .conds legend::before, .member-hits summary::before { content: '✦'
 .act-group > div { display: flex; flex-wrap: wrap; gap: 4px; }
 .act-group button { padding: 3px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; background: #fffaf0; color: var(--ink); border: 1px solid var(--line); }
 .act-group button small { font-weight: 400; font-size: 11.5px; color: var(--ink-3); margin-left: 3px; }
+/* (a walk cancel's button shows what it saves, not a length) */
+.act-group button small.save { color: var(--good, #3d7a3a); }
 .act-group button.form { border-width: 1.5px; }
 .act-hint { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--ink-2); }
 .est-bar { display: flex; height: 14px; margin: 12px 0 3px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }

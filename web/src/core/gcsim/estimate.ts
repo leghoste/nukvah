@@ -411,6 +411,8 @@ export function tableOf(key: string, a: string, hit: number, form: Form | undefi
     case 'low_plunge': return { t: named ?? first(f, ['lowPlungeFrames']) ?? { default: 70 }, lag: 0, hits }
     case 'dash': return { t: named ?? first(f, ['dashFrames']) ?? { default: measured(f, 'dash')?.exp ?? 20 }, lag: 0, hits }
     case 'jump': return { t: named ?? { default: measured(f, 'jump')?.exp ?? 30 }, lag: 0, hits }
+    // (a walk: as many frames as gcsim's `f`, 1 by default; anything can follow it at once)
+    case 'walk': return { t: { default: Math.max(1, paramOf(a, 'f') ?? 1) }, lag: 0, hits }
     default: return { t: { default: 30 }, lag: 0, hits }
   }
 }
@@ -655,7 +657,7 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
     rule?.after?.(ctx(t))
     // what a cancel cuts: an attack's, a Charged Attack's, an aimed shot's or a plunge's animation cut by anything but
     // its own string going on, and any animation cut by a dash or a jump (a Skill flowing into the Burst is not counted)
-    const cancels = nk === 'Dash' || nk === 'Jump' || (['attack', 'charge', 'aim', 'high_plunge', 'low_plunge'].includes(b) && nk !== again && nk !== 'default')
+    const cancels = nk === 'Dash' || nk === 'Jump' || nk === 'Walk' || (['attack', 'charge', 'aim', 'high_plunge', 'low_plunge'].includes(b) && nk !== again && nk !== 'default')
     const cut = nk && cancels ? Math.max(0, full - dur) : 0
     cutAll += cut
     // (a length gcsim decides: its parameter's frames, or the last run's)
@@ -728,6 +730,24 @@ export function hitsOf(key: string): number {
   const t = f.cancels?.attackFrames ?? f.cancels?.attackFramesNormal
   return Array.isArray(t) ? t.length : Math.min(6, f.measured?.seq['attack:6']?.length ?? 5)
 }
+
+/** Walk cancel («волк-кэнсел»): a walk right after an action ends it sooner where gcsim's cancel table for it has a
+ * Walk entry below the next action's (gcsim `walk`, 1 frame unless `walk[f=N]`, then anything at once). Most tables
+ * have none (195 of 1191 in data/frames.json, and only 79 save 3 frames or more against the whole animation): there a
+ * walk waits for the animation and saves nothing. The frames a walk right after action `i` saves before what comes
+ * next (the end of the list: against the action's whole animation); 0 where it does not cancel */
+export function walkSaving(acts: GcsimAction[], keys: string[], cons: number[], i: number, opts: EstOpts = {}): number {
+  const x = acts[i]
+  if (!x || baseOf(x.a) === 'walk' || baseOf(acts[i + 1]?.a ?? '') === 'walk') return 0
+  const base = estimate(acts, keys, cons, undefined, undefined, opts)
+  const next = estimate([...acts.slice(0, i + 1), { member: x.member, a: 'walk' }, ...acts.slice(i + 1)], keys, cons, undefined, undefined, opts)
+  // (the start of the action after, or the end of the list)
+  const was = i + 1 < acts.length ? base.steps[i + 1].start : base.total
+  const now = i + 1 < acts.length ? next.steps[i + 2].start : next.total
+  return Math.max(0, was - now)
+}
+/** a walk cancel worth offering: at least this many frames saved */
+export const WALK_MIN = 3
 
 /** where a dash can cut one Normal Attack hit at the earliest (its frame from the hit's start, gcsim's cancel table),
  * and the hit's whole animation */
