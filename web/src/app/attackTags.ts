@@ -16,7 +16,7 @@ export const NIGHTSOUL_ROWS: Record<string, string[]> = {
   Kachina: ['skill0', 'skill1'],
   Kinich: ['loop', 'cannon', 'burstSkill', 'laser'],
   Mavuika: ['skill', 'ring', 'striderN1', 'striderN2', 'striderN3', 'striderN4', 'striderN5', 'sprint', 'striderCAcyclic', 'striderCAfinal', 'striderPlunge', 'sunfell', 'c6strider'],
-  Mualani: ['bite0', 'bite1', 'bite2', 'surging', 'surgingC1', 'burst'],
+  Mualani: ['bite0', 'bite1', 'bite2', 'surging', 'burst'],
   Ororon: ['skill0', 'burst0', 'burst1', 'hypersense', 'c6Hypersense'],
   // her Charged Attacks and plunges (Fiery Passion too), not the plain Normal Attack combo
   Varesa: ['CA', 'plunge', 'low', 'high', 'fpCA', 'fpplunge', 'fplow', 'fphigh', 'rush', 'fpRush', 'kick', 'fpKick', 'volcano'],

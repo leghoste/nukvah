@@ -38,6 +38,8 @@ export interface Preset {
   edit?: (order: number[], speed?: Speed) => { rotation: Rotation; windows: Record<string, { a: number; b: number }[]>; starts: number[] }
   /** the unedited sample at the ATK SPD the player's team has; undefined where it is the sample's everywhere */
   retime?: (speed: Speed) => { rotation: Rotation; windows: Record<string, { a: number; b: number }[]>; starts: number[] } | undefined
+  /** a variant's own: the preset it stands in for, and the member and constellation it takes over from (TeamSpec.variantOf) */
+  variantOf?: { of: string; key: string; cons: number }
 }
 
 // gcsim runs of the presets' scripts with the KQM guides' gear (written by GEN_KQM=1 in core/gcsim/gcsimRun.test.ts)
@@ -91,6 +93,7 @@ function teamPreset(s: TeamSpec): Preset[] {
   return [{
     id: s.id, kinds: s.kinds, source: s.source, description: s.description,
     name: { en: s.name.en + GCSIM_NAME.en, ru: s.name.ru + GCSIM_NAME.ru },
+    ...(s.variantOf ? { variantOf: s.variantOf } : {}),
     ...fromGcsim(tl, s.id, true),
   }]
 }
@@ -358,8 +361,12 @@ export const PRESETS: Preset[] = [
     },
     ...fromGcsim(TIMELINES.yoimiya, 'yoimiya'),
   },
-  ...TEAM_SPECS.flatMap(teamPreset),
+  ...TEAM_SPECS.filter((s) => !s.variantOf).flatMap(teamPreset),
 ]
+
+/** Presets that take a team's place at a member's higher constellation (TeamSpec.variantOf): not in PRESETS (the team
+ * picker lists the team once), picked by presetFor from the members' constellations */
+export const PRESET_VARIANTS: Preset[] = TEAM_SPECS.filter((s) => s.variantOf).flatMap(teamPreset)
 
 const averages = new Map<string, Conds>()
 /**
@@ -400,8 +407,12 @@ export function rotationAverages(rot: Rotation): Conds {
 
 /** A preset whose members are exactly the team's (any order is not supported: slots matter). Several presets can have
  * the same members (a variant's other rotation): the team's own preset id picks among them, else the first. */
-export function presetFor(keys: string[], id?: string): Preset | undefined {
+export function presetFor(keys: string[], id?: string, cons?: number[]): Preset | undefined {
   const fits = (p: Preset) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i])
   const own = id ? PRESETS.find((p) => p.id === id) : undefined
-  return own && fits(own) ? own : PRESETS.find(fits)
+  const base = own && fits(own) ? own : PRESETS.find(fits)
+  if (!base || !cons) return base
+  // (the variant for the highest constellation the team's member has reached)
+  const at = (v: Preset) => cons[keys.indexOf(v.variantOf!.key)] ?? 0
+  return PRESET_VARIANTS.filter((v) => v.variantOf!.of === base.id && fits(v) && at(v) >= v.variantOf!.cons).sort((a, b) => b.variantOf!.cons - a.variantOf!.cons)[0] ?? base
 }

@@ -24,6 +24,10 @@ export interface TeamSpec {
   conds?: Conds
   /** a nuke: the script once from the fight's start (full Energy), up to its last hit (Fixture.once) */
   once?: true
+  /** this team's rotation for a member at a higher constellation, where it changes what the member does (Max, 8 Dec
+   * 2026: Mualani's C2 makes room for a fourth Surging Bite): the calculator takes it in place of the preset `of` while
+   * the member `key` is at constellation `cons` or above; not listed in the team picker of its own */
+  variantOf?: { of: string; key: string; cons: number }
 }
 
 /** a member with its guide's gear (or the gear of its role here) */
@@ -118,6 +122,22 @@ export const TEAM_SPECS: TeamSpec[] = [
     source: { kind: 'kqm', url: `${KQM}mualani-quickguide/#Forward_Vaporize` },
     members: () => [mem('Mualani'), mem('Mavuika'), mem('Xilonen'), mem('Sucrose')],
     script: 'mualani attack; xilonen skill, attack:2; sucrose skill; mavuika skill, burst; mualani skill, walk[f=100], attack, walk[f=100], attack, walk[f=100], attack, burst',
+  },
+  // C2: she enters the Blessing with 2 Wave Momentum stacks and gains 1 per Puffer, so one collision makes the first
+  // Surging Bite and two the next two (a Puffer each); KQM: one more Surging Bite per Skill, 4[3-stacked bite] in single
+  // target at C2. Each surf as long as its collisions take (gcsim: one per 0.7 s on an enemy) with the C0 preset's slack
+  {
+    id: 'mualani-vaporize-c2',
+    variantOf: { of: 'mualani-vaporize', key: 'Mualani', cons: 2 },
+    name: { en: 'Mualani / Mavuika / Xilonen / Sucrose', ru: 'Муалани / Мавуика / Шилонен / Сахароза' },
+    description: {
+      en: 'Mualani at C2+: N1 → Xilonen E N2 → Sucrose E → Mavuika E Q → Mualani E, surf 10 frames, N1, [surf 60 frames, N1] ×2, surf 100 frames, N1, Q. Her C2 stacks fit a fourth Sharky’s Surging Bite into one Blessing (KQM: 4[3-stacked bite]). Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Муалани C2+: N1 → Шилонен E N2 → Сахароза E → Мавуика E Q → Муалани E, скольжение 10 кадров, N1, [скольжение 60 кадров, N1] ×2, скольжение 100 кадров, N1, Q. Стаки от C2 позволяют уложить в одно Благословение четвёртый мощный укус акулы (KQM: 4[3-stacked bite]). Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['vaporize'],
+    source: { kind: 'kqm', url: `${KQM}mualani-quickguide/#Forward_Vaporize` },
+    members: () => [mem('Mualani', 2), mem('Mavuika'), mem('Xilonen'), mem('Sucrose')],
+    script: 'mualani attack; xilonen skill, attack:2; sucrose skill; mavuika skill, burst; mualani skill, walk[f=10], attack, walk[f=60], attack, walk[f=60], attack, walk[f=100], attack, burst',
   },
   {
     id: 'nefer-lunar-bloom',

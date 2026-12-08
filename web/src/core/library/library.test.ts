@@ -163,13 +163,14 @@ describe('Allogenes library', () => {
     const n = saveSlot(r.lib, r.build, changed, { name: 'copy' })
     expect(n.lib.builds).toHaveLength(lib.builds.length + 1)
   })
+  // (the page module and all it imports load first: on a busy CI runner that alone took over the default 5 s, 8 Dec)
   it('substat values are checked against the game rolls', async () => {
     const { plausibleSub } = await import('../../pages/LibEditor')
     expect(plausibleSub(5, 'critRate_', 3.9)).toBe(true)
     expect(plausibleSub(5, 'critRate_', 10.5)).toBe(true)
     expect(plausibleSub(5, 'critRate_', 1.0)).toBe(false)
     expect(plausibleSub(5, 'critRate_', 30)).toBe(false)
-  })
+  }, 30000)
 })
 
 describe('bringing back what an import hid', () => {
