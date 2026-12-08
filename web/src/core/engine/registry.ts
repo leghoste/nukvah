@@ -3,6 +3,7 @@ import weaponsJson from '../../data/weapons.json'
 import type { Buff, BuffCtx, CondDef, Element, Kit } from './types'
 import { KITS } from '../kits'
 import { genericKit } from '../kits/generic'
+import { ELEMENT_RU } from '../kits/util'
 import { SET_PASSIVES, WEAPON_PASSIVES } from '../gear'
 import { goBuffs, goSet, goWeapon } from '../gear/goGear'
 import setsJson from '../../data/artifactSets.json'
@@ -105,7 +106,7 @@ function withTeamInfusions(k: Kit, weapon: string): Kit {
       const i = hits.findIndex((x) => x.id === id)
       const on = (c: BuffCtx) => ownOn(c) && teamInfusionOf(c, weapon) === el
       if (i >= 0) { const tw = hits[i], twOn = tw.enabled; hits[i] = { ...tw, enabled: (c) => (twOn?.(c) ?? true) || on(c) } }
-      else hits.push({ ...h, id, element: el, label: { en: `${h.label.en} (${el})`, ru: `${h.label.ru} (${el})` }, enabled: on })
+      else hits.push({ ...h, id, element: el, label: { en: `${h.label.en} (${el})`, ru: `${h.label.ru} (${ELEMENT_RU[el] ?? el})` }, enabled: on })
     }
   }
   return { ...k, hits }
