@@ -97,7 +97,7 @@ const T = {
   loading: { en: 'Loading…', ru: 'Загрузка…' },
   compare: { en: 'Compare', ru: 'Сравнить' },
   pickCancel: { en: 'Cancel comparing', ru: 'Отменить сравнение' },
-  pickHint: { en: 'Pick the second one in the list (weapons: of the same type).', ru: 'Выбери второй предмет в списке (оружие — того же типа).' },
+  pickHint: { en: 'Pick the second one in the list (weapons: of the same type).', ru: 'Второй предмет выбирается в списке (оружие того же типа).' },
   close: { en: 'Close', ru: 'Закрыть' },
   summary: { en: 'Comparison', ru: 'Сравнение' },
   atLevel: { en: 'at level', ru: 'на уровне' },

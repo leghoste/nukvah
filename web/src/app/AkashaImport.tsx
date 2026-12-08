@@ -29,29 +29,29 @@ export function AkashaImport({ lang, onFile, onClose }: { lang: Lang; onFile: ()
     <div className="import-dialog" role="dialog" aria-modal="true" aria-label="Akasha" {...backdrop}>
       <div className="import-box akasha">
         <h3>{t('Import from Akasha', 'Импорт из Akasha')}</h3>
-        <p className="wiz-note">{t('Akasha does not let other sites read its data directly, so the export runs on your own Akasha page (the same requests the page makes itself) and hands the builds over to this tab.', 'Akasha не даёт другим сайтам читать свои данные напрямую, поэтому выгрузка запускается на твоей странице Akasha (те же запросы, что делает сама страница) и передаёт сборки сюда.')}</p>
+        <p className="wiz-note">{t('Akasha does not let other sites read its data directly, so the export runs on your own Akasha page (the same requests the page makes itself) and hands the builds over to this tab.', 'Akasha не даёт другим сайтам читать свои данные напрямую, поэтому выгрузка запускается на своей странице Akasha (те же запросы, что делает сама страница) и передаёт сборки сюда.')}</p>
         <ol className="akasha-steps">
           <li>
-            <b>{t('Once: drag this link to your bookmarks bar', 'Один раз: перетащи эту ссылку на панель закладок')}</b>
+            <b>{t('Once: drag this link to your bookmarks bar', 'Один раз: перетащить эту ссылку на панель закладок')}</b>
             <div className="akasha-row">
-              <a ref={link} className="bookmarklet" onClick={(e) => e.preventDefault()} title={t('Drag me to the bookmarks bar', 'Перетащи на панель закладок')}>Nukvah ← Akasha</a>
+              <a ref={link} className="bookmarklet" onClick={(e) => e.preventDefault()} title={t('Drag me to the bookmarks bar', 'Перетащить на панель закладок')}>Nukvah ← Akasha</a>
               <button type="button" className="small ghost" onClick={async () => { await navigator.clipboard.writeText(AKASHA_EXPORT); setCopied(true) }}>{copied ? t('Copied', 'Скопировано') : t('Copy the code', 'Скопировать код')}</button>
             </div>
-            <small>{t('(or make a bookmark by hand and paste the copied code as its address)', '(или создай закладку вручную и вставь скопированный код в поле адреса)')}</small>
+            <small>{t('(or make a bookmark by hand and paste the copied code as its address)', '(или создать закладку вручную и вставить скопированный код в поле адреса)')}</small>
           </li>
           <li>
-            <b>{t('Open your Akasha profile', 'Открой свой профиль на Akasha')}</b>
+            <b>{t('Open your Akasha profile', 'Открыть свой профиль на Akasha')}</b>
             <div className="akasha-row">
               <input inputMode="numeric" placeholder="UID" value={uid} onChange={(e) => setUid(e.target.value)} aria-label="UID" />
               <a className={`button ${ok ? '' : 'disabled'}`} href={ok ? `https://akasha.cv/profile/${uid.trim()}` : undefined} target="_blank" rel="noreferrer"
                 onClick={() => ok && localStorage.setItem('akashaUid', uid.trim())}>{t('Open akasha.cv', 'Открыть akasha.cv')}</a>
             </div>
-            <small>{t('Akasha only knows the characters you showcased in the game and refreshed there.', 'Akasha знает только персонажей из твоей витрины в игре, обновлённых у них на сайте.')}</small>
+            <small>{t('Akasha only knows the characters you showcased in the game and refreshed there.', 'Akasha знает только персонажей из витрины в игре, обновлённых у них на сайте.')}</small>
           </li>
-          <li><b>{t('On that page, click the "Nukvah ← Akasha" bookmark', 'На той странице нажми закладку «Nukvah ← Akasha»')}</b><br />
-            <small>{t('A box there shows the progress (one request per build, a few seconds). Then Nukvah opens in a new tab with your builds, ready to choose which to import.', 'Там появится окошко с прогрессом (по запросу на сборку, несколько секунд). Потом Nukvah откроется в новой вкладке с твоими сборками: останется выбрать, какие импортировать.')}</small></li>
+          <li><b>{t('On that page, click the "Nukvah ← Akasha" bookmark', 'На той странице нажать закладку «Nukvah ← Akasha»')}</b><br />
+            <small>{t('A box there shows the progress (one request per build, a few seconds). Then Nukvah opens in a new tab with your builds, ready to choose which to import.', 'Там появится окошко с прогрессом (по запросу на сборку, несколько секунд). Потом Nukvah откроется в новой вкладке со сборками: останется выбрать, какие импортировать.')}</small></li>
           <li><b>{t('Only if the browser blocked the new tab', 'Только если браузер заблокировал новую вкладку')}</b>
-            <br /><small>{t('the builds are saved as akasha-<UID>.json in your Downloads folder instead; bring that file here.', 'сборки сохранятся файлом akasha-<UID>.json в папку «Загрузки»; выбери его здесь.')}</small>
+            <br /><small>{t('the builds are saved as akasha-<UID>.json in your Downloads folder instead; bring that file here.', 'сборки сохранятся файлом akasha-<UID>.json в папку «Загрузки», его остаётся выбрать здесь.')}</small>
             <div className="akasha-row"><button type="button" className="ghost" onClick={onFile}>{t('Choose the file', 'Выбрать файл')}</button></div>
           </li>
         </ol>

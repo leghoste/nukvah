@@ -44,6 +44,8 @@ export function ownerCap(rule: (m: MemberInput) => number) {
 import type { HitDef as _HitDef, Kit as _Kit, Buff as _Buff } from '../engine/types'
 import type { CharacterData as _CharacterData } from '../engine/registry'
 import { genericKit as _genericKit } from './generic'
+/** element names for Russian row labels (an infused twin: «Обычная атака 1 (пиро)») */
+export const ELEMENT_RU: Record<string, string> = { pyro: 'пиро', hydro: 'гидро', anemo: 'анемо', electro: 'электро', dendro: 'дендро', cryo: 'крио', geo: 'гео' }
 /** Talent-table hits from the generic kit plus hand-ported extra hits and buffs. */
 export function extendGeneric(data: unknown, extra: {
   hits?: _HitDef[]; buffs?: _Buff[]; drop?: string[]; dropTalents?: string[]
@@ -60,7 +62,7 @@ export function extendGeneric(data: unknown, extra: {
   if (inf) {
     hits = hits.flatMap((h) => (h.talent !== 'auto' || h.element !== 'physical' ? [h] : [
       { ...h, enabled: (c: BuffCtx) => !inf.when(c) },
-      { ...h, id: `${h.id}_${inf.element}`, element: inf.element, label: { en: `${h.label.en} (${inf.element})`, ru: `${h.label.ru} (${inf.element})` }, enabled: (c: BuffCtx) => inf.when(c) },
+      { ...h, id: `${h.id}_${inf.element}`, element: inf.element, label: { en: `${h.label.en} (${inf.element})`, ru: `${h.label.ru} (${ELEMENT_RU[inf.element] ?? inf.element})` }, enabled: (c: BuffCtx) => inf.when(c) },
     ]))
   }
   if (extra.patch) hits = hits.map((h) => (extra.patch![h.id] ? { ...h, ...extra.patch![h.id] } : h))
