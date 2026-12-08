@@ -230,7 +230,7 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
         {!lib && <p>{t('Loading…', 'Загрузка…')}</p>}
         {lib && kind !== 'teams' && !lib.chars.length && !lib.arts.length && (
           <div className="lib-empty">
-            <p>{t('The library is empty. Fill it with the buttons above: a GOOD file (Inventory Kamera, Irminsul, Genshin Optimizer), your showcase by UID through Enka, your Akasha profile or the whole Genshin Optimizer database. Or add characters by hand.', 'Библиотека пуста. Заполнить её можно кнопками выше: файл GOOD (Inventory Kamera, Irminsul, Genshin Optimizer), витрина по UID через Enka, профиль Akasha или вся база Genshin Optimizer. Или добавь персонажей вручную.')}</p>
+            <p>{t('The library is empty. Fill it with the buttons above: a GOOD file (Inventory Kamera, Irminsul, Genshin Optimizer), your showcase by UID through Enka, your Akasha profile or the whole Genshin Optimizer database. Or add characters by hand.', 'Библиотека пуста. Заполнить её можно кнопками выше: файл GOOD (Inventory Kamera, Irminsul, Genshin Optimizer), витрина по UID через Enka, профиль Akasha или вся база Genshin Optimizer. Или добавить персонажей вручную.')}</p>
             <p>{t('Filled it on another device already? ', 'Уже заполнял её на другом устройстве? ')}<button className="small ghost" onClick={() => setTransfer({ code: '' })}>{t('Transfer data', 'Перенести данные')}</button></p>
           </div>
         )}

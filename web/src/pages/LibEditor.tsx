@@ -485,7 +485,7 @@ function ArtForm({ t, lang, item, onSave, del, scope, onClose }: { t: T; lang: L
               </div>
             ))}
           </div>
-          {bad.length > 0 && <p className="warn">{t('No number of rolls gives this value; check it (it is saved anyway).', 'Такое значение не даёт ни одно число роллов; проверь (сохранится всё равно).')}</p>}
+          {bad.length > 0 && <p className="warn">{t('No number of rolls gives this value; check it (it is saved anyway).', 'Такое значение не даёт ни одно число роллов, стоит перепроверить (сохранится всё равно).')}</p>}
           {dup && <p className="warn">{t('A substat repeats, or is the main stat.', 'Саб повторяется или совпадает с основным статом.')}</p>}
         </div>
       </div>

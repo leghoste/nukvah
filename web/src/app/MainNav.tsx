@@ -27,7 +27,7 @@ export function ScopeStub({ lang }: { lang: Lang }) {
   const ru = lang === 'ru'
   return (
     <div className="lang scope" role="group" aria-label={ru ? 'Чьи персонажи' : 'Whose characters'}
-      title={ru ? 'Скоро: считать на твоих персонажах из Библиотеки, а не на общих сборках' : 'Soon: count with your own characters from the Library instead of the general builds'}>
+      title={ru ? 'Скоро: расчёт на своих персонажах из Библиотеки, а не на общих сборках' : 'Soon: count with your own characters from the Library instead of the general builds'}>
       <button disabled>{ru ? 'Мои' : 'Mine'}</button>
       <button className="on" disabled>{ru ? 'Общие' : 'General'}</button>
     </div>

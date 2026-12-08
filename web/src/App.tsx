@@ -474,7 +474,7 @@ export default function App() {
         {shortOpen && <p className={`empty-note short-link${shortOpen === 'loading' ? '' : ' warn'}`}>{
           shortOpen === 'loading' ? (lang === 'ru' ? 'Загружаю отряд по ссылке…' : 'Loading the team from the link…')
             : shortOpen === 'missing' ? (lang === 'ru' ? 'По этой короткой ссылке отряда нет: показан отряд по умолчанию.' : 'No team behind this short link: the default team is shown.')
-              : (lang === 'ru' ? 'Не удалось загрузить отряд по ссылке (нет связи с сервером): показан отряд по умолчанию. Обнови страницу позже.' : 'Could not load the team from the link (no connection to the server): the default team is shown. Reload later.')
+              : (lang === 'ru' ? 'Не удалось загрузить отряд по ссылке (нет связи с сервером): показан отряд по умолчанию. Страницу можно обновить позже.' : 'Could not load the team from the link (no connection to the server): the default team is shown. Reload later.')
         }</p>}
         {narrow && team.members.length > 0 && (
           <PartyStrip lang={lang} members={team.members} active={act} eleColor={ELE_COLOR}

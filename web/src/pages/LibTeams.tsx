@@ -251,9 +251,9 @@ function NewTeam({ lang, lib, builds, teams, edit, focus: focus0, onClose }: { l
             const sub = p.b ? buildSub(p.b, lang) : t('from the calculator', 'из калькулятора')
             return (
               <div key={p.id} className={`team-new-slot ${focus === i ? 'focus' : ''}`}>
-                <button type="button" className="team-new-slot-main" aria-pressed={focus === i} title={t('Swap: pick a build below', 'Заменить: выбери сборку ниже')} onClick={() => setFocus(focus === i ? null : i)}>
+                <button type="button" className="team-new-slot-main" aria-pressed={focus === i} title={t('Swap: pick a build below', 'Замена: сборка выбирается ниже')} onClick={() => setFocus(focus === i ? null : i)}>
                   <Tile src={imgUrl('c', p.charKey)} rarity={c.rarity} size={64} />
-                  <span className="team-new-slot-name">{c.name[lang]}<small>{focus === i ? t('pick below', 'выбери ниже') : sub}</small></span>
+                  <span className="team-new-slot-name">{c.name[lang]}<small>{focus === i ? t('pick below', 'выбор ниже') : sub}</small></span>
                 </button>
                 <button type="button" className="x dark team-new-slot-x" aria-label={t('Take out', 'Убрать')} title={t('Take out', 'Убрать')} onClick={() => takeOut(i)}>✕</button>
               </div>
