@@ -3,7 +3,7 @@
 import data from '../../data/characters/Furina.json'
 import type { BuffCtx, HitDef, Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerCap, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerCap, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -44,7 +44,7 @@ export const Furina: Kit = extendGeneric(data, {
       cond: { id: 'burstFanfare', label: t('Fanfare points', 'Очки фанфар'), kind: 'stacks', max: 400, maxFor: fanfare.maxFor, defaultFor: fanfare.maxFor },
       value: (c) => {
         const fan = fanfare.read(c, 'burstFanfare')
-        return { dmg_: fan * at(B[4], talentLevelOf(c.member(c.owner), boosts, 'burst')) }
+        return { dmg_: fan * at(B[4], ownerTalentLevel(c, boosts, 'burst')) }
       },
     },
     { id: 'c6', label: t('C6: Center of Attention', 'C6: в центре внимания'), target: 'self', minConst: 6,

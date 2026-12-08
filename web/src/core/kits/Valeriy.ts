@@ -2,7 +2,7 @@
 import data from '../../data/characters/Valeriy.json'
 import type { BuffCtx, Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerCap, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerCap, ownerTalentLevel, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const A = sp.auto
@@ -32,7 +32,7 @@ export const Valeriy: Kit = extendGeneric(data, {
     { id: 'directive', label: t('Offensive Directive: on-field character Electro DMG + % of Valeriy’s ATK', 'Наступательная директива: электро урон активного + % атаки Валерия'), target: 'active',
       cond: { id: 'chargedOffensive', label: t('Offensive Directive active', 'Директива активна'), kind: 'toggle', default: true },
       value: (c) => {
-        const lv = talentLevelOf(c.member(c.owner), boosts, 'auto')
+        const lv = ownerTalentLevel(c, boosts, 'auto')
         return radiance(c) ? { stellarconduct_dmgInc: at(A[7], lv) * vAtk(c) } : { electro_dmgInc: at(A[6], lv) * vAtk(c) }
       } },
     { id: 'a0', label: t('Radiance: Stellar-Conduct (in a Polestar Field)', 'Сияние: Звёздный проводник (в Пределе путеводной звезды)'), target: 'self',

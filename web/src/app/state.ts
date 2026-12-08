@@ -18,6 +18,9 @@ export interface TeamState {
   gcsimFor?: string
   /** the gcsim action script the player wrote (undefined = the preset's or a default one) */
   script?: string
+  /** the preset the team was picked as (its id), where several presets have the same members; a team whose members
+   * no longer fit it takes the first preset that fits (core/presets presetFor). Older links have none */
+  preset?: string
   windows?: Record<string, { a: number; b: number }[]>
 }
 

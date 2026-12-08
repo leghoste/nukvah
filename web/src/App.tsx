@@ -36,7 +36,10 @@ import { Analytics } from './app/Analytics'
 import { useStickyBoth } from './app/sticky'
 import { useNarrow } from './app/narrow'
 import { useLibrary } from './app/useLibrary'
-import { matchSaved, mergeTeams, removeTeam, saveTeam, useSavedTeams } from './app/savedTeams'
+import { matchSaved, mergeTeams, removeTeam, saveTeam, useSavedTeams, type SavedTeam } from './app/savedTeams'
+import { mergeTags } from './app/artTags'
+import { TeamPicker } from './app/TeamPicker'
+import { GCSIM_SUFFIX, presetName } from './app/presetInfo'
 import { planFromText } from './app/ImportWizard'
 import { applyImport, siteKey } from './core/library/good'
 import { ascensionFor } from './core/stats'
@@ -57,20 +60,13 @@ const ELE_COLOR: Record<string, string> = {
 }
 const POOL_COLORS = ['#3b4255', '#c28a1e', '#2f7fc4', '#8b5bd0', '#2f9e80', '#d9573f']
 
-/** preset names end in "(gcsim timeline)" where the rotation comes from a gcsim run: shown as a tag in the menu; the
- * others are our own model (Zibai's), tagged "nukvah" (Max, 2026-12-03) */
-const GCSIM_SUFFIX = /\s*\((gcsim timeline|таймлайн gcsim)\)$/
-/** presets with their members, for the menu */
-/** the menu's first line: an empty team to fill */
-const NEW_TEAM = 'new'
-const presetOptions = PRESETS.map((p) => ({ id: p.id, name: p.name, keys: p.team().members.map((m) => m.key) }))
-
 function presetTeam(id: string, lang: Lang): TeamState {
   const p = PRESETS.find((x) => x.id === id)!
   const t = p.team()
   // a preset's slots open in the Stats mode, on the KQM standard until edited (spec §2.5); old links keep their mode
   const members = t.members.map((m) => (m.mode || m.artifacts.real ? m : { ...m, mode: 'screen' as const, screenLocked: false }))
-  return { name: p.name[lang], members, conds: t.conds, enemy: t.enemy }
+  // (the preset's id: another preset may have the same members, core/presets presetFor)
+  return { name: p.name[lang], members, conds: t.conds, enemy: t.enemy, preset: p.id }
 }
 
 /** the page was opened with a team in the link (or one kept this session): no first-visit question then */
@@ -285,11 +281,16 @@ export default function App() {
     setJustSaved(true)
     setTimeout(() => setJustSaved(false), 1800)
   }
-  const pickTeam = (k: string) => {
-    if (k === NEW_TEAM) setTeam({ name: '', members: [], conds: {}, enemy: team.enemy })
-    else if (k.startsWith('saved:')) { const x = saved.find((t) => `saved:${t.id}` === k); if (x) setTeam(structuredClone(x.team)) }
-    else setTeam(presetTeam(k, lang))
-  }
+  // the team picker (app/TeamPicker.tsx, Max 8 Dec 2026: in place of the team menu)
+  const [teamPick, setTeamPick] = useState(false)
+  const closeTeamPick = useCallback(() => setTeamPick(false), [])
+  const pickPreset = (id: string) => { setTeam(presetTeam(id, lang)); setTeamPick(false) }
+  const pickSaved = (x: SavedTeam) => { setTeam(structuredClone(x.team)); setTeamPick(false) }
+  const pickNew = () => { setTeam({ name: '', members: [], conds: {}, enemy: team.enemy }); setTeamPick(false) }
+  // a KQM guide's team no preset has: its members on the KQM standard, the rotation from the panel's simulation
+  const pickCustom = (keys: string[]) => { setTeam({ name: '', members: keys.map((k) => defaultMember(k)), conds: {}, enemy: team.enemy }); setTeamPick(false) }
+  const teamLabel = savedNow ? savedNow.name : res.preset && !team.gcsimActions ? presetName(res.preset, lang)
+    : !team.members.length ? tr(lang, 'makeOwn') : team.name.replace(GCSIM_SUFFIX, '') || autoName()
 
   const addToPool = () => setState((s) => ({ ...s, pool: [...s.pool, structuredClone({ ...team, name: '' })] }))
   const poolName = (p: TeamState, i: number) => p.name || `#${i + 1} ${p.members.map((m) => getCharacter(m.key).name[lang]).join(' / ')}`
@@ -391,29 +392,18 @@ export default function App() {
         <p className={`wip-note calc-note ${noteOpen ? 'open' : ''}`} onClick={() => setNoteOpen(!noteOpen)}>{lang === 'ru' ? 'В работе: движок расчёта. Некоторые ротации могут считаться неточно или не иметь нужных действий.' : 'In progress: the damage engine. Some rotations may come out wrong or lack the actions they need.'}</p>
         <div className="top-actions calc-tools">
           <div className="preset-pick">
-            <IconSelect
-              label={tr(lang, 'presets')} searchPlaceholder={tr(lang, 'search')}
-              value={savedNow ? `saved:${savedNow.id}` : res.preset && !team.gcsimActions ? res.preset.id : !team.members.length ? NEW_TEAM : ''}
-              empty={team.name || tr(lang, 'presets')}
-              minWidth={460} maxHeight={640}
-              onChange={pickTeam}
-              options={[
-                { key: NEW_TEAM, label: tr(lang, 'makeOwn'), icon: <span className="pool-faces new-team" aria-hidden="true">+</span> },
-                ...saved.map((x, i) => ({
-                  key: `saved:${x.id}`, label: x.name, group: i === 0 ? tr(lang, 'myTeams') : undefined,
-                  icon: <span className="pool-faces">{x.team.members.map((m) => <img key={m.key} src={imgUrl('s', m.key)} alt="" width={28} height={28} loading="lazy" />)}</span>,
-                  onRemove: () => removeTeam(x.id), removeLabel: tr(lang, 'deleteTeam'),
-                })),
-                ...presetOptions.map((p, i) => ({
-                  key: p.id, label: p.name[lang].replace(GCSIM_SUFFIX, ''), tag: GCSIM_SUFFIX.test(p.name[lang]) ? 'gcsim' : 'nukvah',
-                  group: i === 0 ? tr(lang, 'presets') : undefined,
-                  icon: <span className="pool-faces">{p.keys.map((k) => <img key={k} src={imgUrl('s', k)} alt="" width={28} height={28} loading="lazy" />)}</span>,
-                })),
-              ]}
-            />
+            <div className="isel">
+              <button type="button" className="isel-btn team-pick-btn" aria-haspopup="dialog" aria-expanded={teamPick} aria-label={`${tr(lang, 'pickTeam')}: ${teamLabel}`} onClick={() => setTeamPick(true)}>
+                {team.members.length
+                  ? <span className="pool-faces">{team.members.map((m, i) => <img key={`${m.key}${i}`} src={imgUrl('s', m.key)} alt="" width={28} height={28} loading="lazy" />)}</span>
+                  : <span className="pool-faces new-team" aria-hidden="true">+</span>}
+                <span className="isel-text"><span className="isel-label">{teamLabel}</span></span>
+                <span className="isel-caret" aria-hidden="true">▾</span>
+              </button>
+            </div>
           </div>
           {naming === null ? (
-            <button className="ghost" disabled={!team.members.length} onClick={() => setNaming(savedNow?.name ?? (team.name || autoName()))}>
+            <button className="ghost" disabled={!team.members.length} onClick={() => setNaming(savedNow?.name ?? (team.name.replace(GCSIM_SUFFIX, '') || autoName()))}>
               {justSaved ? tr(lang, 'teamSaved') : narrow ? (lang === 'ru' ? 'Сохранить' : 'Save') : tr(lang, 'saveTeam')}
             </button>
           ) : (
@@ -437,7 +427,9 @@ export default function App() {
               setImported({ ...r, picked: r.chars.slice(0, 4).map((_, i) => i) })
               // the file goes into the library too (new and upgraded items, "As in the game" builds)
               if (lib) void saveLib(applyImport(lib, planFromText(lib, text)))
-              void mergeTeams((JSON.parse(text) as { nukvah?: { teams?: unknown[] } }).nukvah?.teams)
+              // (the file's tags first: its teams carry their ids)
+              const nk = (JSON.parse(text) as { nukvah?: { teams?: unknown[]; artTags?: unknown[] } }).nukvah
+              void mergeTags(nk?.artTags).then((ids) => mergeTeams(nk?.teams, ids))
             }
             catch (err) { setImported({ chars: [], skipped: [], picked: [], error: (err as Error).message }) }
           }} />
@@ -694,6 +686,11 @@ export default function App() {
         <OptimizerDialog lang={lang} team={team} member={optimizing} lib={lib} saveLib={saveLib} onClose={() => setOptimizing(null)}
           onApply={(i, m) => setMember(i, m)}
           onApplyAll={(ms) => setTeam({ ...team, members: team.members.map((x, j) => ms[j] ?? x) })} />
+      )}
+      {teamPick && (
+        <TeamPicker lang={lang} saved={saved} onClose={closeTeamPick}
+          current={{ preset: savedNow || team.gcsimActions ? undefined : res.preset?.id, saved: savedNow?.id, keys: team.members.map((m) => m.key) }}
+          onPreset={pickPreset} onSaved={pickSaved} onNew={pickNew} onCustom={pickCustom} onRemoveSaved={removeTeam} />
       )}
       {picking !== null && (
         <Picker lang={lang} taken={team.members.map((m) => m.key)} onPick={pick} onClose={() => setPicking(null)}

@@ -3,7 +3,7 @@ import data from '../../data/characters/RaidenShogun.json'
 import { burstEnergyCost } from '../engine/registry'
 import type { BuffCtx, HitDef, Kit, Move } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -13,7 +13,7 @@ const boosts = { c3: 'burst', c5: 'skill' } as const
 // GO dm.burst: 0 Musou Shinsetsu, 1 resolve bonus (initial), 2 resolve bonus (infused), 4..9 Musou Isshin N1..N5,
 // 10/11 charged, 13..15 plunge
 const resolves = (c: BuffCtx) => Math.min(60, Math.max(0, num(c.cond('burstResolve'))))
-const burstLv = (c: BuffCtx) => talentLevelOf(c.member(c.owner), boosts, 'burst')
+const burstLv = (c: BuffCtx) => ownerTalentLevel(c, boosts, 'burst')
 
 /** Musou attacks: (talent MV + resolve bonus × stacks) × ATK, Electro, counted as Burst DMG. */
 function musou(i: number, id: string, en: string, ru: string, initial = false): HitDef {
@@ -56,13 +56,13 @@ export const RaidenShogun: Kit = extendGeneric(data, {
     {
       id: 'eyeSelf', label: t('Eye: Burst DMG from own Energy cost', 'Око: урон взрыва от своей стоимости энергии'), target: 'self',
       cond: { id: 'skillEye', label: t('Eye of Stormy Judgment active', 'Око грозового суда активно'), kind: 'toggle', default: true },
-      value: (c) => ({ burst_dmg_: scalar(sp, 'burst', 19) * at(S[3], talentLevelOf(c.member(c.owner), boosts, 'skill')) }),
+      value: (c) => ({ burst_dmg_: scalar(sp, 'burst', 19) * at(S[3], ownerTalentLevel(c, boosts, 'skill')) }),
     },
     {
       id: 'eyeTeam', label: t('Eye: party Burst DMG by Energy cost', 'Око: урон взрыва отряду по стоимости энергии'), target: 'others',
       // each teammate's own Burst Energy cost
       cond: { id: 'skillEyeTeam', label: t('Eye of Stormy Judgment on teammates', 'Око грозового суда на союзниках'), kind: 'toggle', default: true },
-      value: (c) => ({ burst_dmg_: burstEnergyCost(c.member(c.target).key) * at(S[3], talentLevelOf(c.member(c.owner), boosts, 'skill')) }),
+      value: (c) => ({ burst_dmg_: burstEnergyCost(c.member(c.target).key) * at(S[3], ownerTalentLevel(c, boosts, 'skill')) }),
     },
     {
       // A4: Electro DMG +0.4% per 1% ER above 100%

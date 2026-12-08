@@ -489,5 +489,5 @@ function editPass(tl: GcsimTimeline, rot: Rotation, windows: Windows, units: Uni
   })
   const end = Math.max(0, ...events.map((e) => e.t), ...starts.map((f) => f / 60))
   const duration = loop && len ? rot.duration + passShift / 60 : Math.max(1, Math.ceil(end))
-  return { out: { rotation: { ...rot, duration, events, auras, marks }, windows: merged, starts }, evOwner, evWrap, conds }
+  return { out: { rotation: { ...rot, duration, ...(loop && len && rot.looped ? { looped: duration } : {}), events, auras, marks }, windows: merged, starts }, evOwner, evWrap, conds }
 }

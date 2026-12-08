@@ -9,13 +9,20 @@ import { presetGear } from '../recs'
 import { specFor } from '../gcsim/charSpecs'
 import { teamVesnaPremium, VESNA_SCRIPT } from '../verify/gcsimTeams'
 import vesnaSample from './fixtures/gcsim-vesna.json'
+import type { PresetSource, TeamKind } from './kinds'
+import { TEAM_SPECS, teamOf, type TeamSpec } from './teams'
 
 export interface Preset {
   id: string
   name: Text
   description: Text
-  /** character keys in slot order */
+  /** character keys in slot order; the team's carry first (the picker's «По персонажу» lists a preset under each
+   * member, its carry's first) */
   members: string[]
+  /** what the team plays (the picker's chips): its main reaction or archetype */
+  kinds: TeamKind[]
+  /** where the rotation comes from (Max, 8 Dec 2026: every rotation names its source) */
+  source: PresetSource
   team: () => TeamCtx
   rotation: () => Rotation
   /** buff windows in seconds per condition key: gcsim's status timers, or (other presets) the game-text duration from each start */
@@ -73,6 +80,21 @@ function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 
   }
 }
 
+// samples of the presets in teams.ts (GEN_TEAMS in teamsGen.test.ts)
+const TEAM_SAMPLES = import.meta.glob('./fixtures/team-*.json', { eager: true, import: 'default' }) as Record<string, unknown>
+const GCSIM_NAME = { en: ' (gcsim timeline)', ru: ' (таймлайн gcsim)' }
+/** a preset of teams.ts, once its sample is written */
+function teamPreset(s: TeamSpec): Preset[] {
+  const raw = TEAM_SAMPLES[`./fixtures/team-${s.id}.json`]
+  if (!raw) return []
+  const tl = { ...ownSample(raw, s.script, () => teamOf(s)), ...(s.rotations ? { rotations: s.rotations } : {}) }
+  return [{
+    id: s.id, kinds: s.kinds, source: s.source, description: s.description,
+    name: { en: s.name.en + GCSIM_NAME.en, ru: s.name.ru + GCSIM_NAME.ru },
+    ...fromGcsim(tl, s.id, true),
+  }]
+}
+
 const DURATION = (buffWindows as { buffs: Record<string, { durationS?: number }> }).buffs
 
 /** Windows by the game rules for a rotation without gcsim timers: a timed on/off buff starts where it first covers a
@@ -122,10 +144,13 @@ export function statusWindows(tl: GcsimTimeline): Record<string, { a: number; b:
 export const PRESETS: Preset[] = [
   {
     id: 'zibai-lunar',
+    kinds: ['lunarcrystallize'],
+    // KQM's long rotation of Zibai's Super Mode Linnea team (Columbina EQ > Linnea E > Illuga Q E > Zibai combo)
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/zibai-quickguide/#Team_Archetypes' },
     name: { en: 'Zibai Lunar-Crystallize', ru: 'Цзы Бай: лунный кристалл' },
     description: {
       en: 'Columbina E (Q) → Linnea E → Illuga Q E → Zibai E, [N4 + Stride] ×4, N1 Q. Two 18s rotations, Columbina Burst every other one.',
-      ru: 'Колумбина E (Q) → Линнея E → Иллуга Q E → Цзы Бай E, [N4 + поступь] ×4, N1 Q. Две ротации по 18 с, взрыв стихии Колумбины через одну.',
+      ru: 'Коломбина E (Q) → Линнея E → Иллуги Q E → Цзы Бай E, [N4 + поступь] ×4, N1 Q. Две ротации по 18 с, взрыв стихии Коломбины через одну.',
     },
     members: ['Zibai', 'Linnea', 'Columbina', 'Illuga'],
     team: () => zibaiLunarTeam({ zibaiSig: true, linneaSig: true }),
@@ -137,6 +162,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'vesna-stellar-swirl',
+    kinds: ['stellarswirl'],
+    source: { kind: 'community', name: 'Prydwen', url: 'https://www.prydwen.gg/genshin-impact/characters/vesna' },
     name: { en: 'Vesna / Faruzan C6 / Odette / Cryo Traveler (gcsim timeline)', ru: 'Весна / Фарузан C6 / Одетта / Крио Путешественник (таймлайн gcsim)' },
     description: {
       en: 'Faruzan E Q → Traveler E N1 C Q → Odette E E → Vesna E, N1C E, N1C E, Q, E, N1C E, N1C E: five Windborne Swords in one Armed for Action, 19s. Vesna’s best team and rotation per Prydwen’s guide (“Vesna Premium”, KQM has only an infographic with the same members), with that guide’s gear. Hits, Stellar Swirls and buffs follow a gcsim sample of our build (Vesna is our implementation: frames from Prydwen’s combo clip).',
@@ -146,6 +173,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'raiden-national',
+    kinds: ['national'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/raiden-quickguide/#Teams' },
     name: { en: 'Raiden National (gcsim timeline)', ru: 'Райдэн: Националка (таймлайн gcsim)' },
     description: {
       en: 'Raiden E → Xingqiu Q N1 E → Bennett Q E → Xiangling Q N1 E → Bennett N1 E → Raiden Q, N3C ×3, N2C. Hits, reactions and buff windows follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -155,6 +184,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'neuvillette-hydro',
+    kinds: ['mono'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/neuvillette-quickguide/' },
     name: { en: 'Neuvillette mono-Hydro (gcsim timeline)', ru: 'Нёвиллет: Моно Гидро (таймлайн gcsim)' },
     description: {
       en: 'Furina E Q → Yelan Q E → Kazuha E plunge → Neuvillette Q E, 3 Charged Attacks → Kazuha E plunge → Neuvillette Charged. Fanfare, HP, Yelan’s ramp and Kazuha’s A4 follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -164,6 +195,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'mavuika-natlan',
+    kinds: ['melt'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/mavuika-quickguide/#On-Field_DPS' },
     name: { en: 'Mavuika / Citlali / Xilonen / Bennett (gcsim timeline)', ru: 'Мавуика / Ситлали / Шилонен / Беннет (таймлайн gcsim)' },
     description: {
       en: 'Mavuika E → Xilonen E N2 → Bennett E Q → Citlali E Q N1 → Mavuika Q, Flamestrider Charged ×3 and the final hit, dash, the same again. Mavuika’s Melts on the Burst and the first Charged chain, Citlali’s reverse Melts, shreds, Bennett’s field and Mavuika’s decaying A4 follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -173,6 +206,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'hutao-vape',
+    kinds: ['vaporize'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/hu-tao-quickguide/#Example_Teams' },
     name: { en: 'Hu Tao double Hydro vaporize (gcsim timeline)', ru: 'Ху Тао: два Гидро, Пар (таймлайн gcsim)' },
     description: {
       en: 'Xingqiu E Q N1 → Zhongli hold E → Yelan E Q → Hu Tao E, (N1 C) ×8, Q. Vaporizes, Zhongli’s shred, Paramita and Yelan’s ramp follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -182,15 +217,19 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'skirk-freeze',
-    name: { en: 'Skirk / Escoffier / Furina / Citlali (gcsim timeline)', ru: 'Скирк / Эскоффье / Фурина / Ситлали (таймлайн gcsim)' },
+    kinds: ['freeze'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/skirk-quickguide/#Example_Teams' },
+    name: { en: 'Skirk / Escoffier / Furina / Citlali (gcsim timeline)', ru: 'Скирк / Эскофье / Фурина / Ситлали (таймлайн gcsim)' },
     description: {
       en: 'Furina E, dash, Q → Citlali E N1 → Escoffier E Q → Skirk E, N5, dash, N2, Q, N5, dash, N5, Charged, N5. Shreds, Fanfare, HP and Death’s Crossing stacks follow a gcsim sample (no Void Rifts absorbed); the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
-      ru: 'Фурина E, рывок, Q → Ситлали E N1 → Эскоффье E Q → Скирк E, N5, рывок, N2, Q, N5, рывок, N5, заряженная, N5. Снижение сопротивлений, фанфары, HP и уровни Переправы смерти взяты из примера gcsim (без поглощённых разломов); сумма совпадает с gcsim до 0,5%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
+      ru: 'Фурина E, рывок, Q → Ситлали E N1 → Эскофье E Q → Скирк E, N5, рывок, N2, Q, N5, рывок, N5, заряженная, N5. Снижение сопротивлений, фанфары, HP и уровни Переправы смерти взяты из примера gcsim (без поглощённых разломов); сумма совпадает с gcsim до 0,5%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
     },
     ...fromGcsim(TIMELINES.skirk, 'skirk'),
   },
   {
     id: 'chasca-furina',
+    kinds: ['melt', 'vaporize'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/chasca-quickguide/#Freeze_and_Vapemelt' },
     name: { en: 'Chasca / Bennett / Furina / Citlali (gcsim timeline)', ru: 'Часка / Беннет / Фурина / Ситлали (таймлайн gcsim)' },
     description: {
       en: 'Furina E Q → Citlali E → Bennett Q E → Chasca E, three multitarget Charged shots, Q. Shells, reactions, Fanfare and Bennett’s field follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -200,6 +239,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'arlecchino-overload',
+    kinds: ['overloaded'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/arlecchino-quickguide/#Overloaded' },
     name: { en: 'Arlecchino / Chevreuse / Bennett / Fischl (gcsim timeline)', ru: 'Арлекино / Шеврёз / Беннет / Фишль (таймлайн gcsim)' },
     description: {
       en: 'Fischl E → Chevreuse E Q → Bennett Q E → Arlecchino E, Charged Attack (absorbs the Directive), N5 ×2, N3, Q. Bond of Life after every Masque hit, Chevreuse’s shred, Overloaded and Bennett’s field follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -209,6 +250,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'alhaitham-hyperbloom',
+    kinds: ['hyperbloom', 'spread'],
+    source: { kind: 'gcsim', name: 'KQM gcsim DB' },
     name: { en: 'Alhaitham / Nahida / Xingqiu / Kuki Shinobu (gcsim timeline)', ru: 'Аль-Хайтам / Нахида / Син Цю / Куки Синобу (таймлайн gcsim)' },
     description: {
       en: 'Xingqiu E, dash, Q, N1 → Nahida E N1 → Alhaitham Q with no mirrors (3 come 2s later) → Kuki N1 E → Alhaitham N3D ×2, N1 E, N3D, N3C, N3D ×3, N3 C. The rotation of the KQM gcsim database for this team, 22s, in the order of KQM’s Alhaitham hyperbloom guide. Hyperbloom, Spread, Dendro Resonance EM and Alhaitham’s mirrors follow a gcsim sample; the total matches gcsim within 1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats), Xingqiu and Kuki at C6. Change the gear freely, the rotation stays.',
@@ -218,6 +261,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'nilou-bloom',
+    kinds: ['bloom'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/nahida-quickguide/#Nilou_Bloom' },
     name: { en: 'Nilou / Nahida / Kokomi / Collei (gcsim timeline)', ru: 'Нилу / Нахида / Кокоми / Коллеи (таймлайн gcsim)' },
     description: {
       en: 'Nilou E N3 → Nahida E Q → Kokomi E → Collei E Q → Nilou Q → Nahida N3 ×2. Bountiful Cores, who triggers each one, the Bounty’s EM, Dendro Resonance and Nahida’s A1 follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -227,6 +272,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ayaka-freeze',
+    kinds: ['freeze'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/ayaka-quickguide/#Freeze' },
     name: { en: 'Kamisato Ayaka / Shenhe / Kazuha / Kokomi (gcsim timeline)', ru: 'Камисато Аяка / Шэнь Хэ / Кадзуха / Кокоми (таймлайн gcsim)' },
     description: {
       en: 'Kokomi E → Shenhe E Q → Kazuha E, plunge, Q → Ayaka sprint, E, Q, N2 C ×2. Quills, Cryo Resonance, Kazuha’s absorbed element and A4, Shenhe’s buffs and gcsim’s snapshots follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -236,6 +283,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'nahida-hyperbloom',
+    kinds: ['hyperbloom'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/nahida-quickguide/#Hyperbloom_Quickbloom' },
     name: { en: 'Nahida / Xingqiu / Yelan / Kuki Shinobu (gcsim timeline)', ru: 'Нахида / Син Цю / Е Лань / Куки Синобу (таймлайн gcsim)' },
     description: {
       en: 'Nahida E Q → Xingqiu E Q → Yelan E Q → Kuki E → Nahida N4 ×3. Hyperbloom and Electro-Charged with who triggers them and who is on field, Nahida’s A1 and Yelan’s A4 follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -245,6 +294,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'clorinde-aggravate',
+    kinds: ['aggravate'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/clorinde-quickguide/' },
     name: { en: 'Clorinde / Fischl / Nahida / Kuki Shinobu (gcsim timeline)', ru: 'Клоринда / Фишль / Нахида / Куки Синобу (таймлайн gcsim)' },
     description: {
       en: 'Nahida E Q → Fischl E → Kuki E → Clorinde E, N3 ×3, Q, E, N3 ×2. Aggravate and Spread, Clorinde’s A1 and A4 stacks and Nahida’s A1 follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, Kuki Shinobu’s for Quicken, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -254,6 +305,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'navia-crystallize',
+    kinds: ['crystallize', 'vaporize'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/navia-quickguide/' },
     name: { en: 'Navia / Xiangling / Bennett / Xingqiu (gcsim timeline)', ru: 'Навия / Сян Лин / Беннет / Син Цю (таймлайн gcsim)' },
     description: {
       en: 'Xingqiu E Q → Bennett Q E → Xiangling Q E → Navia Q, hold E, N3 ×2, hold E. Crystal Shrapnel and pellets hit for each Shardshot, Navia’s A1 window, vaporizes and Bennett’s field follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -263,6 +316,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'lyney-pyro',
+    kinds: ['mono'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/lyney-quickguide/' },
     name: { en: 'Lyney / Bennett / Kazuha / Xiangling (gcsim timeline)', ru: 'Лини / Беннет / Кадзуха / Сян Лин (таймлайн gcsim)' },
     description: {
       en: 'Bennett Q E → Xiangling Q E → Kazuha E, plunge, Q → Lyney Q, Prop Arrow ×2, E, Prop Arrow ×3. HP-draining Prop Arrows, Prop Surplus stacks, Grin-Malkin Hat snapshots, Kazuha’s Pyro A4 and Bennett’s field follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -272,6 +327,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'wanderer-faruzan',
+    kinds: ['hypercarry'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/wanderer-quickguide/#Hypercarry' },
     name: { en: 'Wanderer / Faruzan / Bennett / Furina (gcsim timeline)', ru: 'Странник / Фарузан / Беннет / Фурина (таймлайн gcsim)' },
     description: {
       en: 'Furina E Q → Bennett Q E → Faruzan E, aimed shot, Q → Wanderer E, N3 ×3, Q. Faruzan’s shred, Benefit and Hurricane Guard per hit, Wanderer’s Pyro absorption, Fanfare, HP and Bennett’s field follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -281,6 +338,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ganyu-melt',
+    kinds: ['melt'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/xiangling-quickguide/#Reverse_Melt' },
     name: { en: 'Ganyu / Bennett / Xiangling / Zhongli (gcsim timeline)', ru: 'Гань Юй / Беннет / Сян Лин / Чжун Ли (таймлайн gcsim)' },
     description: {
       en: 'Zhongli hold E → Bennett Q E → Xiangling Q E → Ganyu E Q, Frostflake Arrow ×4. Melts, Ganyu’s A1 and A4, Zhongli’s shred, Bennett’s field and gcsim’s snapshots follow a gcsim sample; the total matches gcsim within 0.1%. Gear from the KQM guides (each character’s first weapon and set, Ganyu’s for Melt, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -290,6 +349,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'eula-physical',
+    kinds: ['physical'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/eula-quickguide/#Example_Teams' },
     name: { en: 'Eula / Raiden Shogun / Rosaria / Zhongli (gcsim timeline)', ru: 'Эола / Райдэн / Розария / Чжун Ли (таймлайн gcsim)' },
     description: {
       en: 'Zhongli hold E → Raiden E → Rosaria E Q → Eula E Q, N4, hold E, N4 ×2. Lightfall Sword and Grimheart stacks, Superconduct and Icewhirl shreds, Rosaria’s CRIT share, Raiden’s Eye and gcsim’s snapshots follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, Rosaria’s for a support, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -299,6 +360,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'yoimiya-yunjin',
+    kinds: ['vaporize'],
+    source: { kind: 'kqm', url: 'https://keqingmains.com/q/yoimiya-quickguide/#Vaporize' },
     name: { en: 'Yoimiya / Yun Jin / Zhongli / Yelan (gcsim timeline)', ru: 'Ёимия / Юнь Цзинь / Чжун Ли / Е Лань (таймлайн gcsim)' },
     description: {
       en: 'Zhongli hold E → Yelan E Q → Yun Jin E Q → Yoimiya E, N5 ×3, Q. Vaporizes, Yun Jin’s flat bonus, Yoimiya’s A1 stacks, Yelan’s A4, Zhongli’s shred and Geo Resonance follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
@@ -306,6 +369,7 @@ export const PRESETS: Preset[] = [
     },
     ...fromGcsim(TIMELINES.yoimiya, 'yoimiya'),
   },
+  ...TEAM_SPECS.flatMap(teamPreset),
 ]
 
 const averages = new Map<string, Conds>()
@@ -345,7 +409,10 @@ export function rotationAverages(rot: Rotation): Conds {
   return out
 }
 
-/** A preset whose members are exactly the team's (any order is not supported: slots matter). */
-export function presetFor(keys: string[]): Preset | undefined {
-  return PRESETS.find((p) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i]))
+/** A preset whose members are exactly the team's (any order is not supported: slots matter). Several presets can have
+ * the same members (a variant's other rotation): the team's own preset id picks among them, else the first. */
+export function presetFor(keys: string[], id?: string): Preset | undefined {
+  const fits = (p: Preset) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i])
+  const own = id ? PRESETS.find((p) => p.id === id) : undefined
+  return own && fits(own) ? own : PRESETS.find(fits)
 }

@@ -1,0 +1,199 @@
+// Presets added from 8 Dec 2026 (Max: «найти всякие ротации и пати под разных персонажей»): one entry per team, each
+// a gcsim run of its script with the gear of its source (fixtures/team-<id>.json, written by GEN_TEAMS in
+// teamsGen.test.ts: the looped script's second pass), read by this engine through the per-character mapping
+// (core/gcsim/charSpecs.ts) as the Vesna preset is. teams.test.ts checks every one against its gcsim run.
+// Members: the team's carry first; level 90, talents 10/10/10 as the other presets; gear from the character's KQM
+// quick guide (withRecGear: first weapon R1 at 5★ / R5 below, first set, main stats, KQMS substats), or the guide's
+// gear for the role the character has in this team.
+import type { Conds, MemberInput, TeamCtx, Text } from '../engine/types'
+import { withRecGear } from '../recs'
+import type { PresetSource, TeamKind } from './kinds'
+
+type Role = Parameters<typeof withRecGear>[1]
+
+export interface TeamSpec {
+  id: string
+  name: Text
+  description: Text
+  kinds: TeamKind[]
+  source: PresetSource
+  members: () => MemberInput[]
+  /** the gcsim action script of one pass (two where the source alternates Bursts: `rotations`) */
+  script: string
+  rotations?: number
+  conds?: Conds
+}
+
+/** a member with its guide's gear (or the gear of its role here) */
+export function mem(key: string, constellation = 0, role?: Role): MemberInput {
+  return withRecGear({
+    key, level: 90, constellation, talents: { auto: 10, skill: 10, burst: 10 },
+    weapon: { key: 'DullBlade', level: 90, refinement: 1 },
+    artifacts: { sets: {}, sands: 'atk_', goblet: 'atk_', circlet: 'critRate_', liquid: {} },
+  }, role)
+}
+
+export const teamOf = (s: TeamSpec): TeamCtx => ({ members: s.members(), active: 0, conds: s.conds ?? {}, enemy: { level: 100, res: 0.1 } })
+
+const KQM = 'https://keqingmains.com/q/'
+
+export const TEAM_SPECS: TeamSpec[] = [
+  {
+    id: 'flins-lunar-charged',
+    name: { en: 'Flins / Columbina / Sucrose / Ineffa', ru: 'Флинс / Коломбина / Сахароза / Инеффа' },
+    description: {
+      en: 'Ineffa E Q → Columbina E → Sucrose Q N1 → Flins E N1 E sQ 2[N4D] N2 E sQ N4D N5, then Ineffa E → Columbina Q E → Sucrose E D N1 → the same combo. Two passes: Ineffa’s and Columbina’s Bursts alternate. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Инеффа E Q → Коломбина E → Сахароза Q N1 → Флинс E N1 E sQ 2[N4D] N2 E sQ N4D N5, затем Инеффа E → Коломбина Q E → Сахароза E D N1 → то же комбо. Два прохода: взрывы стихии Инеффы и Коломбины чередуются. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['lunarcharged'],
+    source: { kind: 'kqm', url: `${KQM}flins-quickguide/#Lunar-Charged-2` },
+    // (Ineffa last: gcsim gives Fractured Halo's Lunar-Charged bonus only to the members up to its holder's slot)
+    members: () => [mem('Flins'), mem('Columbina'), mem('Sucrose'), mem('Ineffa')],
+    script: 'ineffa skill, burst; columbina skill; sucrose burst, attack; flins skill, attack, skill, burst, attack:4, dash, attack:4, dash, attack:2, skill, burst, attack:4, dash, attack:5; ineffa skill; columbina burst, skill; sucrose skill, dash, attack; flins skill, attack, skill, burst, attack:4, dash, attack:4, dash, attack:2, skill, burst, attack:4, dash, attack:5',
+    rotations: 2,
+  },
+  {
+    id: 'mavuika-dash-spam',
+    name: { en: 'Mavuika / Citlali / Xilonen / Bennett: dash-cancel spam', ru: 'Мавуика / Ситлали / Шилонен / Беннет: спам рывков' },
+    description: {
+      en: 'Mavuika E → Xilonen E N2 → Bennett E Q → Citlali E Q N1 → Mavuika Q, Flamestrider Charged Attack cut by a dash, then [Charged spin, final hit, dash] ×6, Charged spin, final hit. Rhododo2’s Melt combo for one Cryo support: each dash cuts the spin short and starts the next. Hits, Melts and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Мавуика E → Шилонен E N2 → Беннет E Q → Ситлали E Q N1 → Мавуика Q, заряженная огнехода с отменой рывком, затем [заряженная, завершающий удар, рывок] ×6, заряженная, завершающий удар. Комбо Rhododo2 для Таяния с одним крио-персонажем: каждый рывок обрывает вращение и сразу начинает следующее. Удары, таяние и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['melt'],
+    source: { kind: 'creator', name: 'Rhododo2', url: 'https://www.youtube.com/watch?v=86fwxdNynBQ' },
+    members: () => [mem('Mavuika'), mem('Citlali'), mem('Xilonen'), mem('Bennett')],
+    script: 'mavuika skill; xilonen skill, attack:2; bennett skill, burst; citlali skill, burst, attack; mavuika burst, charge, dash[charge_cancel=1], (charge, charge[final=1], dash[charge_cancel=1]) x6, charge, charge[final=1]',
+  },
+  {
+    id: 'xiao-plunge',
+    name: { en: 'Xiao / Faruzan / Xianyun / Furina', ru: 'Сяо / Фарузан / Сянь Юнь / Фурина' },
+    description: {
+      en: 'Furina E D Q → Xianyun E P Q → Faruzan E Q, aimed shot → Xiao E E Q, [jump, plunge] ×12. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Фурина E, рывок, Q → Сянь Юнь E, удар в падении, Q → Фарузан E Q, прицельный выстрел → Сяо E E Q, [прыжок, удар в падении] ×12. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['plunge', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}xiao-quickguide/#Example_Teams` },
+    members: () => [mem('Xiao'), mem('Faruzan'), mem('Xianyun'), mem('Furina')],
+    script: 'furina skill, dash, burst; xianyun skill, high_plunge, burst; faruzan skill, burst, aim; xiao skill, skill, burst, (jump, high_plunge) x12',
+  },
+  {
+    id: 'ayato-mono-hydro',
+    name: { en: 'Kamisato Ayato / Furina / Yelan / Xilonen', ru: 'Камисато Аято / Фурина / Е Лань / Шилонен' },
+    description: {
+      en: 'Xilonen Q → Furina E D Q → Yelan Q N1 E N1 → Xilonen E N2 → Ayato E N15 Q → Xilonen N1 E N2 → Yelan N1 E N1 → Ayato E N15. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Шилонен Q → Фурина E, рывок, Q → Е Лань Q N1 E N1 → Шилонен E N2 → Аято E N15 Q → Шилонен N1 E N2 → Е Лань N1 E N1 → Аято E N15. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['mono', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}ayato-quickguide/#Mono_Hydro_Hypercarry` },
+    members: () => [mem('KamisatoAyato'), mem('Furina'), mem('Yelan'), mem('Xilonen')],
+    script: 'xilonen burst; furina skill, dash, burst; yelan burst, attack, skill, attack; xilonen skill, attack:2; ayato skill, attack:15, burst; xilonen attack, skill, attack:2; yelan attack, skill, attack; ayato skill, attack:15',
+  },
+  {
+    id: 'gaming-melt',
+    name: { en: 'Gaming / Citlali / Bennett / Sucrose', ru: 'Ка Мин / Ситлали / Беннет / Сахароза' },
+    description: {
+      en: 'Bennett E Q → Sucrose E → Citlali E Q → Gaming Q, [E P] ×6. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Беннет E Q → Сахароза E → Ситлали E Q → Ка Мин Q, [E, удар в падении] ×6. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['melt', 'plunge'],
+    source: { kind: 'kqm', url: `${KQM}gaming-quickguide/#Melt` },
+    members: () => [mem('Gaming'), mem('Citlali'), mem('Bennett'), mem('Sucrose')],
+    script: 'bennett skill, burst; sucrose skill; citlali skill, burst; gaming burst, (skill, high_plunge) x6',
+  },
+  {
+    id: 'mualani-vaporize',
+    name: { en: 'Mualani / Mavuika / Xilonen / Sucrose', ru: 'Муалани / Мавуика / Шилонен / Сахароза' },
+    description: {
+      en: 'Mualani N1 → Xilonen E N2 → Sucrose E → Mavuika E Q → Mualani E, [surf 100 frames, N1] ×3, Q. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Муалани N1 → Шилонен E N2 → Сахароза E → Мавуика E Q → Муалани E, [скольжение 100 кадров, N1] ×3, Q. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['vaporize'],
+    source: { kind: 'kqm', url: `${KQM}mualani-quickguide/#Forward_Vaporize` },
+    members: () => [mem('Mualani'), mem('Mavuika'), mem('Xilonen'), mem('Sucrose')],
+    script: 'mualani attack; xilonen skill, attack:2; sucrose skill; mavuika skill, burst; mualani skill, walk[f=100], attack, walk[f=100], attack, walk[f=100], attack, burst',
+  },
+  {
+    id: 'nefer-lunar-bloom',
+    name: { en: 'Nefer / Lauma / Columbina / Nahida', ru: 'Нефер / Лаума / Коломбина / Нахида' },
+    description: {
+      en: 'Columbina E Q → Nahida E Q → Lauma hold E, Q → Nefer E, [C D] ×3, E, [C D] ×3, Q. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Коломбина E Q → Нахида E Q → Лаума E (удержание), Q → Нефер E, [C, рывок] ×3, E, [C, рывок] ×3, Q. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['lunarbloom'],
+    source: { kind: 'kqm', url: `${KQM}lauma-quickguide/#Lunar-Bloom` },
+    members: () => [mem('Nefer'), mem('Lauma'), mem('Columbina'), mem('Nahida')],
+    script: 'columbina skill, burst; nahida skill, burst; lauma skill[hold=1], burst; nefer skill, charge, dash, charge, dash, charge, dash, skill, charge, dash, charge, dash, charge, dash, burst',
+  },
+  {
+    id: 'neuvillette-lunar-charged',
+    name: { en: 'Neuvillette / Columbina / Kaedehara Kazuha / Ineffa', ru: 'Нёвиллет / Коломбина / Каэдэхара Кадзуха / Инеффа' },
+    description: {
+      en: 'Neuvillette E → Columbina Q E → Ineffa E → Kazuha E P Q → Neuvillette C Q E C → Ineffa Q → Kazuha E P → Neuvillette C ×2. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Нёвиллет E → Коломбина Q E → Инеффа E → Кадзуха E с падением, Q → Нёвиллет C Q E C → Инеффа Q → Кадзуха E с падением → Нёвиллет C ×2. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['lunarcharged'],
+    source: { kind: 'kqm', url: `${KQM}columbina-quickguide/#Lunar-Charged` },
+    members: () => [mem('Neuvillette'), mem('Columbina'), mem('KaedeharaKazuha'), mem('Ineffa')],
+    script: 'neuvillette skill; columbina burst, skill; ineffa skill; kazuha skill, high_plunge, burst; neuvillette charge, burst, skill, charge; ineffa burst; kazuha skill, high_plunge; neuvillette charge, charge',
+  },
+  {
+    id: 'raiden-yae-sara',
+    name: { en: 'Raiden Shogun / Yae Miko / Kujou Sara / Xilonen', ru: 'Райдэн / Яэ Мико / Кудзё Сара / Шилонен' },
+    description: {
+      en: 'Xilonen E Q N2 → Yae E ×3 → Sara E N1 Q → Yae Q, E ×3 → Xilonen E N2 → Sara aimed shot → Raiden Q, (N3 C) ×3, N2 C, E. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Шилонен E Q N2 → Яэ E ×3 → Сара E N1 Q → Яэ Q, E ×3 → Шилонен E N2 → Сара прицельный выстрел → Райдэн Q, (N3 C) ×3, N2 C, E. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['mono', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}raiden-quickguide/#Teams` },
+    members: () => [mem('RaidenShogun'), mem('YaeMiko'), mem('KujouSara'), mem('Xilonen')],
+    script: 'xilonen skill, burst, attack:2; yae skill, skill, skill; sara skill, attack, burst; yae burst, skill, skill, skill; xilonen skill, attack:2; sara aim; raiden burst, (attack:3, charge) x3, attack:2, charge, skill',
+  },
+  {
+    id: 'keqing-aggravate',
+    name: { en: 'Keqing / Fischl / Nahida / Xilonen', ru: 'Кэ Цин / Фишль / Нахида / Шилонен' },
+    description: {
+      en: 'Xilonen E N2 → Nahida E Q → Fischl E → Keqing E Q E N1 C N1 E (N1 C) ×3 N1 → Xilonen E N2 → Fischl Q → Keqing, the same combo. Fischl’s Skill and Burst alternate. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Шилонен E N2 → Нахида E Q → Фишль E → Кэ Цин E Q E N1 C N1 E (N1 C) ×3 N1 → Шилонен E N2 → Фишль Q → Кэ Цин, то же комбо. Навык и взрыв стихии Фишль чередуются. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['aggravate'],
+    source: { kind: 'kqm', url: `${KQM}keqing-quickguide/#Aggravate` },
+    members: () => [mem('Keqing'), mem('Fischl'), mem('Nahida'), mem('Xilonen')],
+    script: 'xilonen skill, attack:2; nahida skill, burst; fischl skill; keqing skill, burst, skill, attack, charge, attack, skill, (attack, charge) x3, attack; xilonen skill, attack:2; fischl burst; keqing skill, burst, skill, attack, charge, attack, skill, (attack, charge) x3, attack',
+  },
+  {
+    id: 'wriothesley-stellar-conduct',
+    name: { en: 'Wriothesley / Odette / Yae Miko / Escoffier', ru: 'Ризли / Одетта / Яэ Мико / Эскофье' },
+    description: {
+      en: 'Odette E E → Yae E ×3 → Escoffier E → Wriothesley E, (N5 C D) ×3, N2. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Одетта E E → Яэ E ×3 → Эскофье E → Ризли E, (N5 C, рывок) ×3, N2. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['stellarconduct', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}wriothesley-quickguide/#Example_Teams` },
+    members: () => [mem('Wriothesley'), mem('Odette'), mem('YaeMiko'), mem('Escoffier')],
+    script: 'odette skill, skill; yae skill, skill, skill; escoffier skill; wriothesley skill, (attack:5, charge, dash) x3, attack:2',
+  },
+  {
+    id: 'sandrone-stellar-conduct',
+    name: { en: 'Sandrone / Yae Miko / Odette / Qiqi', ru: 'Сандроне / Яэ Мико / Одетта / Ци Ци' },
+    description: {
+      en: 'Yae E ×3 → Odette E E → Qiqi E → Sandrone C E C E Q C E. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Яэ E ×3 → Одетта E E → Ци Ци E → Сандроне C E C E Q C E. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['stellarconduct'],
+    source: { kind: 'kqm', url: `${KQM}yae-quickguide/#Example_Teams` },
+    members: () => [mem('Sandrone'), mem('YaeMiko'), mem('Odette'), mem('Qiqi')],
+    script: 'yae skill, skill, skill; odette skill, skill; qiqi skill; sandrone charge, skill, charge, skill, burst, charge, skill',
+  },
+  {
+    id: 'skirk-mona-freeze',
+    name: { en: 'Skirk / Vodyanitsa / Escoffier / Mona C4: Burst combo', ru: 'Скирк / Водяница / Эскофье / Мона C4: комбо со взрывом стихии' },
+    description: {
+      en: 'Vodyanitsa E → Escoffier E N1 → Mona E Q → Skirk E, 2[N2D] N2Q 2[N2D] N5D N2D N2C 2[N2D] N5, N4 while her Skill comes back: the guide’s hardest Seven-Phase Flash combo, its Burst cast inside Mona’s Omen. Mona C4 adds 15% CRIT Rate against the Omen-marked enemy. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Водяница E → Эскофье E N1 → Мона E Q → Скирк E, 2[N2D] N2Q 2[N2D] N5D N2D N2C 2[N2D] N5, N4, пока перезаряжается навык: самое сложное комбо Семифазной вспышки из гайда, взрыв стихии внутри Омена Моны. Мона C4 даёт +15% к шансу крит. попадания по врагу под Оменом. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['freeze', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}skirk-quickguide/#Example_Teams` },
+    members: () => [mem('Skirk'), mem('Vodyanitsa'), mem('Escoffier'), mem('Mona', 4)],
+    script: 'vodyanitsa skill; escoffier skill, attack; mona skill, burst; skirk skill, (attack:2, dash) x2, attack:2, burst, (attack:2, dash) x2, attack:5, dash, attack:2, dash, attack:2, charge, (attack:2, dash) x2, attack:5, attack:4',
+  },
+]

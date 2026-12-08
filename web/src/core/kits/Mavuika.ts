@@ -2,7 +2,7 @@
 import data from '../../data/characters/Mavuika.json'
 import type { BuffCtx, HitDef, Kit, Move } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerCap, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerCap, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -11,7 +11,7 @@ const boosts = { c3: 'burst', c5: 'skill' } as const
 // GO dm.skill: 0 skill, 1 Ring of Searing Radiance, 3..7 Flamestrider N1..N5, 8 sprint, 9 CA cyclic, 10 CA final, 11 plunge
 // GO dm.burst: 0 Sunfell Slice, 2 Sunfell dmgInc ×ATK×Spirit, 3 Flamestrider NA dmgInc, 4 Flamestrider CA dmgInc
 const spirit = (c: BuffCtx) => Math.min(Math.max(num(c.cond('burstSpirit')), 0), scalar(sp, 'burst', 8))
-const burstLv = (c: BuffCtx) => talentLevelOf(c.member(c.owner), boosts, 'burst')
+const burstLv = (c: BuffCtx) => ownerTalentLevel(c, boosts, 'burst')
 const hasC2 = (c: BuffCtx) => c.member(c.owner).constellation >= 2
 /** C2 Ring form lowers enemy DEF by 20%; Flamestrider attacks do not benefit before C6 (GO antiC2RingForm). */
 const ringDefFix = (c: BuffCtx): Record<string, number> =>

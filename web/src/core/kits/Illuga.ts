@@ -2,7 +2,7 @@
 import data from '../../data/characters/Illuga.json'
 import type { Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { autoRows, at, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, autoRows, num, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -42,7 +42,7 @@ export const Illuga: Kit = {
       id: 'song', label: t("Nightingale's Song (active character)", 'Песнь соловья (активному)'), target: 'active',
       cond: { id: 'burstSong', label: t("Nightingale's Song stack available", 'Есть стак песни соловья'), kind: 'toggle', default: true },
       value: (c) => {
-        const lv = talentLevelOf(c.member(c.owner), boosts, 'burst')
+        const lv = ownerTalentLevel(c, boosts, 'burst')
         const em = ownerTotal(c, 'eleMas')
         const m = c.member(c.owner)
         const asc4 = ascOf(m) >= 4

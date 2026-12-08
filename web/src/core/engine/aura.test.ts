@@ -37,7 +37,11 @@ describe('aura model', () => {
     expect(n).toBeGreaterThan(500)
     // the one exception: Furina's Hydro lands in the same frame as Skirk's Cryo and gcsim resolves it before that Cryo
     // attaches, so Hydro, Cryo and Frozen sit together for 40 frames; hit by hit, Hydro on Cryo freezes
-    expect(bad.filter((x) => !x.startsWith('kqm-skirk.json f1042 '))).toEqual([])
+    // (and in Xiao's plunge team Furina's Hydro and Xianyun's Starwicker land in one frame: gcsim checks the Anemo hit
+    // for a Swirl before that Hydro attaches, though its log lists the Hydro as already there; in Skirk's team with
+    // Vodyanitsa and Mona the Horn of Spring's Call Hydro and Escoffier's Frosty Parfait Cryo share a frame the same way)
+    const sameFrame = ['kqm-skirk.json f1042 ', 'team-xiao-plunge.json f904 ', 'team-skirk-mona-freeze.json f588 ']
+    expect(bad.filter((x) => !sameFrame.some((p) => x.startsWith(p)))).toEqual([])
   })
 
   it('replayed from their own applications, the preset runs keep gcsim\'s auras', () => {
@@ -59,10 +63,14 @@ describe('aura model', () => {
     // more at one moment each: two hits in one frame that the log lists in another order than they reacted in
     // (national, skirk), and a Frozen left by the previous pass whose thaw pace the window does not show (ayaka); in the
     // Alhaitham hyperbloom runs Xingqiu's Raincutter Hydro lands on the very frame an Electro-Charged tick wanes (0.4U
-    // off both, 6 frames after the tick, as in gcsim): gcsim attaches the Hydro first, the model wanes first
-    const loose = ['national', 'skirk', 'ayaka', 'haitham', 'gcsim-haitham']
+    // off both, 6 frames after the tick, as in gcsim): gcsim attaches the Hydro first, the model wanes first; in Xiao's
+    // plunge team Starwicker meets Furina's Hydro of the same frame (above): the model swirls it, gcsim does not; in
+    // Skirk's team with Mona the same-frame Hydro and Cryo (above) leave both auras up in gcsim, and Skirk's next hit
+    // freezes both: the model freezes them a hit earlier (1.4U apart for 12 frames, then Frozen
+    // a few tenths apart for 1.5 s)
+    const loose: Record<string, number> = { national: 1, skirk: 1, ayaka: 1, haitham: 1, 'gcsim-haitham': 1, 'team-xiao-plunge': 1, 'team-skirk-mona-freeze': 1.5 }
     expect(Object.keys(gaps).length).toBeGreaterThan(15)
-    for (const [k, v] of Object.entries(gaps)) expect(`${k} ${v < (loose.includes(k) ? 1 : 0.15)}`).toBe(`${k} true`)
+    for (const [k, v] of Object.entries(gaps)) expect(`${k} ${v < (loose[k] ?? 0.15)}`).toBe(`${k} true`)
   })
 
   it('standard ICD: the first of every three hits applies, and the window restarts after 2.5 s', () => {

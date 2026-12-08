@@ -1,14 +1,15 @@
 // Allogenes, "My teams": the teams saved on this device (the calculator's "Save team", app/savedTeams.ts), each opened
 // in the calculator as a whole or in Alchemy as one character with the others as ally modifiers. A new team can be put
-// together here from the player's builds.
+// together here from the player's builds. Teams carry the player's tags (the same list as builds and artifacts).
 import { PickExtras, PickRoles, richPick } from '../app/PickTile'
 import { useEffect, useMemo, useState } from 'react'
 import type { Lang, MemberInput } from '../core/engine/types'
 import { getCharacter } from '../core/engine/registry'
-import type { Build, Library as Lib } from '../core/library/types'
+import type { ArtTag, Build, Library as Lib } from '../core/library/types'
 import { buildToMember } from '../core/library/build'
 import { DEFAULT_ENEMY, decodeState, defaultMember, encodeState, fixTeam } from '../app/state'
-import { removeTeam, renameTeam, replaceTeam, saveTeam, teamNamed, type SavedTeam } from '../app/savedTeams'
+import { removeTeam, renameTeam, replaceTeam, saveTeam, setTeamTags, teamNamed, type SavedTeam } from '../app/savedTeams'
+import { liveTag, tagPass, useArtTags } from '../app/artTags'
 import { fromTeam, saveAlchemy } from '../app/alchemy'
 import { useBackdropClose } from '../app/backdrop'
 import { dropDraft, useDraft } from '../app/drafts'
@@ -17,6 +18,7 @@ import { CardBg, cardTone, toneStyle } from '../app/namecards'
 import weaponsJson from '../data/weapons.json'
 import { EleFilter, matches, remember, remembered, SearchBox, SortSelect, type SortOption } from './LibTools'
 import { buildTitle } from './LibBuilds'
+import { TagField, TagFilter, TagPills } from './LibTags'
 
 const weapons = weaponsJson as unknown as Record<string, { name: Record<Lang, string>; rarity: number }>
 const known = (k: string) => { try { getCharacter(k); return true } catch { return false } }
@@ -47,6 +49,11 @@ export function LibTeams({ lang, lib, teams }: { lang: Lang; lib: Lib; teams: Sa
   const [sort, setSort] = useState<SortKey>(() => remembered('teams.sort', 'date'))
   const [down, setDown] = useState<boolean>(() => remembered('teams.down', true))
   const [making, setMaking] = useState(false)
+  const tags = useArtTags()
+  const tagById = useMemo(() => new Map(tags.map((x) => [x.id, x])), [tags])
+  const [tag0, setTag] = useState<string>(() => remembered('teams.tag', ''))
+  // a removed tag filters nothing (artTags.ts liveTag)
+  const tag = liveTag(tag0, tags)
   // a team open for changes, and the member clicked to open it (its place is the one a picked build takes)
   const [changing, setChanging] = useState<{ x: SavedTeam; at: number } | null>(null)
   const options: SortOption<SortKey>[] = [{ key: 'date', label: t('By date', 'По дате') }, { key: 'name', label: t('By name', 'По названию') }]
@@ -55,23 +62,24 @@ export function LibTeams({ lang, lib, teams }: { lang: Lang; lib: Lib; teams: Sa
   const shown = useMemo(() => {
     const cmp = (a: SavedTeam, b: SavedTeam) => (sort === 'date' ? a.updatedAt - b.updatedAt : 0) || a.name.localeCompare(b.name, lang)
     return teams
-      .filter((x) => matches(q, [x.name, ...x.team.members.filter((m) => known(m.key)).flatMap((m) => { const c = getCharacter(m.key); return [c.name.en, c.name.ru] })]))
+      .filter((x) => tagPass(tag, x.tags) && matches(q, [x.name, ...x.team.members.filter((m) => known(m.key)).flatMap((m) => { const c = getCharacter(m.key); return [c.name.en, c.name.ru] })]))
       .sort((a, b) => (down ? -cmp(a, b) : cmp(a, b)))
-  }, [teams, q, sort, down, lang])
+  }, [teams, q, tag, sort, down, lang])
 
   return (
     <>
       <div className="lib-tools">
         <SearchBox value={q} onChange={setQ} placeholder={t('Team or character', 'Отряд или персонаж')} />
+        <TagFilter lang={lang} tags={tags} value={tag} onChange={(v) => { setTag(v); remember('teams.tag', v) }} />
         <span className="bar-gap" />
         <SortSelect lang={lang} options={options} value={sort} down={down}
           onChange={(k) => { const d = k === 'date'; setSort(k); setDown(d); remember('teams.sort', k); remember('teams.down', d) }}
           onDown={(d) => { setDown(d); remember('teams.down', d) }} />
       </div>
       {!teams.length && <p className="lib-none">{t('Teams saved in the calculator with "Save team" land here. A team can also be put together from your builds.', 'Сюда попадают отряды, сохранённые в калькуляторе кнопкой «Сохранить отряд». Отряд можно собрать и из своих сборок.')}</p>}
-      {!shown.length && teams.length > 0 && <p className="lib-none">{t('Nothing found', 'Ничего не нашлось')} <button className="small ghost on-dark" onClick={() => setQ('')}>{t('Clear the search', 'Очистить поиск')}</button></p>}
+      {!shown.length && teams.length > 0 && <p className="lib-none">{t('Nothing found', 'Ничего не нашлось')} <button className="small ghost on-dark" onClick={() => { setQ(''); setTag(''); remember('teams.tag', '') }}>{t('Clear the search', 'Очистить поиск')}</button></p>}
       <ul className="team-list">
-        {shown.map((x) => <TeamCard key={x.id} x={x} lang={lang} lib={lib} onChange={(at) => setChanging({ x, at })} />)}
+        {shown.map((x) => <TeamCard key={x.id} x={x} lang={lang} lib={lib} tags={tags} tagById={tagById} onChange={(at) => setChanging({ x, at })} />)}
         <li className="team-add"><button className="lib-add" disabled={!builds.length} onClick={() => setMaking(true)}><span className="plus" aria-hidden="true">+</span>{t('New team from my builds', 'Новый отряд из моих сборок')}</button></li>
       </ul>
       {making && <NewTeam lang={lang} lib={lib} builds={builds} teams={teams} onClose={() => setMaking(false)} />}
@@ -80,7 +88,7 @@ export function LibTeams({ lang, lib, teams }: { lang: Lang; lib: Lib; teams: Sa
   )
 }
 
-function TeamCard({ x, lang, lib, onChange }: { x: SavedTeam; lang: Lang; lib: Lib; onChange: (at: number) => void }) {
+function TeamCard({ x, lang, lib, tags, tagById, onChange }: { x: SavedTeam; lang: Lang; lib: Lib; tags: ArtTag[]; tagById: Map<string, ArtTag>; onChange: (at: number) => void }) {
   const t = (en: string, ru: string) => (lang === 'ru' ? ru : en)
   const members = x.team.members.filter((m) => known(m.key))
   const lead = members[0]?.key
@@ -89,6 +97,8 @@ function TeamCard({ x, lang, lib, onChange }: { x: SavedTeam; lang: Lang; lib: L
   // "To Alchemy": the portraits become the choice of the character, the others go along as modifiers
   const [choosing, setChoosing] = useState(false)
   const [sure, setSure] = useState(false)
+  // the card's tags open for changes under the portraits
+  const [tagging, setTagging] = useState(false)
   useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 3000); return () => clearTimeout(id) }, [sure])
   useEffect(() => {
     if (!choosing) return
@@ -111,6 +121,7 @@ function TeamCard({ x, lang, lib, onChange }: { x: SavedTeam; lang: Lang; lib: L
         {naming === null ? (
           <h3>
             <span className="team-name-text">{x.name}</span>
+            <TagPills ids={x.tags} tagById={tagById} max={3} />
             <button className="team-rename" aria-label={t('Rename', 'Переименовать')} title={t('Rename', 'Переименовать')} onClick={() => { setNaming(x.name); setTaken(false) }}>✎</button>
           </h3>
         ) : (
@@ -137,8 +148,10 @@ function TeamCard({ x, lang, lib, onChange }: { x: SavedTeam; lang: Lang; lib: L
         <button className={`ghost ${choosing ? 'on' : ''}`} aria-pressed={members.length > 1 ? choosing : undefined} onClick={toAlchemy}>
           {choosing ? t('Whom to count?', 'Кого считать?') : t('To Alchemy', 'В алхимию')}
         </button>
+        <button className={`ghost ${tagging ? 'on' : ''}`} aria-expanded={tagging} onClick={() => setTagging(!tagging)}>{t('Tags', 'Теги')}</button>
         <button className={`ghost team-del ${sure ? 'sure' : ''}`} onClick={() => (sure ? removeTeam(x.id) : setSure(true))}>{sure ? t('Delete?', 'Удалить?') : '✕'}</button>
       </div>
+      {tagging && <div className="team-tags"><TagField lang={lang} tags={tags} value={x.tags ?? []} onChange={(ids) => setTeamTags(x.id, ids)} /></div>}
     </li>
   )
 }

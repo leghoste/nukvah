@@ -2,7 +2,7 @@
 import data from '../../data/characters/Xilonen.json'
 import type { BuffCtx, CondDef, HitDef, Kit } from '../engine/types'
 import { getCharacter } from '../engine/registry'
-import { at, extendGeneric, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const A = sp.auto
@@ -42,7 +42,7 @@ export const Xilonen: Kit = extendGeneric(data, {
       id: 'skillShred', label: t('Sampler: RES down for the party\'s elements', 'Сэмплер: снижение сопротивления к элементам отряда'), target: 'team',
       cond: SOURCE,
       value: (c) => {
-        const v = at(S[1], talentLevelOf(c.member(c.owner), boosts, 'skill'))
+        const v = at(S[1], ownerTalentLevel(c, boosts, 'skill'))
         const out: Record<string, number> = {}
         for (const e of BUFFABLE) if ((c.tally.element[e] ?? 0) >= 1) out[`${e}_enemyRes_`] = -v
         return out
@@ -51,7 +51,7 @@ export const Xilonen: Kit = extendGeneric(data, {
     {
       id: 'skillShredGeo', label: t('Geo Sampler: Geo RES down', 'Гео-сэмплер: снижение гео-сопротивления'), target: 'team',
       cond: GEO_SOURCE,
-      value: (c) => (converted(c) < 3 ? { geo_enemyRes_: -at(S[1], talentLevelOf(c.member(c.owner), boosts, 'skill')) } : {}),
+      value: (c) => (converted(c) < 3 ? { geo_enemyRes_: -at(S[1], ownerTalentLevel(c, boosts, 'skill')) } : {}),
     },
     {
       id: 'a1', label: t('A1: Normal and Plunging DMG +30%', 'A1: урон обычных и в падении +30%'), target: 'self', minAsc: 1,
