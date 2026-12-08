@@ -614,19 +614,22 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
   const latest = new Map<string, Fixture['status'][number][]>()
   for (const x of fx.status) { const k = `${x.k}|${x.c}`; const l = latest.get(k) ?? []; l.push(x); latest.set(k, l) }
   for (const l of latest.values()) l.sort((p, q) => p.f - q.f)
+  const modKeys = new Set<string>()
+  for (const h of fx.hits) for (const m of h.mods ?? []) modKeys.add(m)
+  for (const k of fx.modKeys ?? []) modKeys.add(k)
+  // (a modifier, on stats, RES or DEF, acts while its expiry is after the frame; a status counts as up through its
+  // expiry frame: gcsim character/stats.go and enemy/mods.go against modifier.FindCheckExpiry)
+  const strict = (k: string) => modKeys.has(k) || modKeys.has(`res:${k}`) || modKeys.has(`def:${k}`)
   const on = (x: Fixture['status'][number], f: number) => {
     if (x.f >= f) return false
     let last = x
     for (const y of latest.get(`${x.k}|${x.c}`)!) { if (y.f >= f) break; last = y }
-    return last === x && (f <= x.x || x.x < 0)
+    return last === x && (f < x.x || (f === x.x && !strict(x.k)) || x.x < 0)
   }
   const live = (f: number, key: string, c?: number) => fx.status.filter((x) => x.k === key && on(x, f) && (c === undefined || c < 0 || x.c === c))
   // (statuses gcsim keeps on characters only, never on the enemy)
   const charKeys = new Set(fx.status.filter((x) => x.c >= 0).map((x) => x.k))
   for (const x of fx.status) if (x.c < 0) charKeys.delete(x.k)
-  const modKeys = new Set<string>()
-  for (const h of fx.hits) for (const m of h.mods ?? []) modKeys.add(m)
-  for (const k of fx.modKeys ?? []) modKeys.add(k)
   const kit = tl.infer === false ? undefined : kitInfer(base, new Set([...tl.status.map((x) => x.cond), ...Object.keys(tl.conds)]), new Set(tl.status.map((x) => x.key)))
   const condsAt = (f: number, hitter: number, active = hitter, hit?: Query['hit'], hitF = f, borrow?: Query['hit']): Conds => {
     const out: Conds = { ...tl.conds }
@@ -959,5 +962,5 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
   }
   // (a line that never moves says nothing: full HP all along, no Bond of Life)
   const shown = meters.filter((m) => m.kind === 'heal' || m.pts.some((p) => Math.abs(p.v - m.pts[0].v) > 0.01) || (m.kind !== 'hp' && m.pts[0].v > 0))
-  return { rotation: { duration: fx.len ? fx.len / 60 : Math.ceil(last / 60), rotations: tl.rotations ?? 1, active: base.active, events, meters: shown.length ? shown : undefined, ...aurasOf(fx) }, matches, unmatched }
+  return { rotation: { duration: fx.len ? fx.len / 60 : Math.ceil(last / 60), ...(fx.len ? { looped: fx.len / 60 } : {}), rotations: tl.rotations ?? 1, active: base.active, events, meters: shown.length ? shown : undefined, ...aurasOf(fx) }, matches, unmatched }
 }

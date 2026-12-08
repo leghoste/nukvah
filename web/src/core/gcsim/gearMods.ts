@@ -104,6 +104,13 @@ function condsFor(mod: string, it: Item): Item['conds'] {
   return cs
 }
 
+/** gear conditions a Lunar reaction's part reads off its holder's gcsim status (the bonus is a timed modifier of the
+ * holder: gcsim bloodsoakedruins.go, fracturedhalo.go) */
+const PART_STATUS: Record<string, Record<string, string>> = {
+  BloodsoakedRuins: { afterBurst: 'bloodsoakedruins-lc', afterLc: 'bloodsoakedruins-cd' },
+  FracturedHalo: { afterShield: 'fracturedhalo-lc-buff' },
+}
+
 /** A timeline `timed` part: every gear condition of the team, on for this hit when gcsim had its modifier on it. */
 export function gearTimed(team: TeamCtx): (q: Query) => Conds {
   const items = teamItems(team)
@@ -218,11 +225,16 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
     const same = (g: string, k: string) => (STAT_OF[g] ? STAT_OF[g].includes(k) : g === 'dmg%' ? k.endsWith('dmg_') : g === 'amt' ? /^(stellar|lunar)\w*_dmg_$/.test(k) : false)
     // only among the conditions the modifier's name allows (vvhydro: the Hydro swirl one)
     const allowed = new Set(condsFor(mod, it).map((c) => c.id))
-    const fit = list.filter((c) => Object.entries(c.set).every(([id, v]) => allowed.has(id) || !v) && seen.every(([g, v]) => c.vals.some(([k, x]) => same(g, k) && near(v, x))))
+    // (gcsim logs a set's 4-piece apart from its 2-piece, this engine's values add them where they raise the same stat:
+    // Crimson Witch's stacks on its 15% Pyro, Vermillion Hereafter's 8% and stacks on its 18% ATK; the 4-piece modifier
+    // is then this engine's value less the 2-piece's, which is the combination with nothing on)
+    const two = /4pc/i.test(mod) ? list.find((c) => c.size === 0)?.vals ?? [] : []
+    const less = (k: string, x: number) => x - (two.find(([k2]) => k2 === k)?.[1] ?? 0)
+    const fit = list.filter((c) => Object.entries(c.set).every(([id, v]) => allowed.has(id) || !v) && seen.every(([g, v]) => c.vals.some(([k, x]) => same(g, k) && near(v, less(k, x)))))
     if (!fit.length) {
       // a value that depends on a stat someone else's effect moves (Homa's share of a Max HP that Yelan's C4 stacks
       // raise) is a little off every combination counted with the team's defaults: the clearly nearest one
-      const dist = (c: Combo) => Math.max(...seen.map(([g, v]) => Math.min(Infinity, ...c.vals.filter(([k]) => same(g, k)).map(([, x]) => Math.abs(v - x) / Math.max(x, 1e-9)))))
+      const dist = (c: Combo) => Math.max(...seen.map(([g, v]) => Math.min(Infinity, ...c.vals.filter(([k]) => same(g, k)).map(([k, x]) => Math.abs(v - less(k, x)) / Math.max(less(k, x), 1e-9)))))
       const ranked = list.filter((c) => Object.entries(c.set).every(([id, v]) => allowed.has(id) || !v)).map((c) => ({ c, d: dist(c) })).sort((p, q) => p.d - q.d)
       if (!ranked.length || ranked[0].d > 0.15 || (ranked[1] && ranked[1].d < 2 * ranked[0].d)) return undefined
       fit.push(ranked[0].c)
@@ -248,6 +260,9 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
     if (trans || part) for (const it of items) {
       if (it.key === 'ViridescentVenerer') for (const e of ELEMENTS) for (const c of it.conds) if (c.id.toLowerCase().includes(e)) enemy[keyOf(it, c.id)] = q0.up(`vv${e}`)
       if (it.key === 'DeepwoodMemories') for (const c of it.conds) enemy[keyOf(it, c.id)] = q0.up('dm-4pc')
+      // (a part has no modifier list: gear whose Lunar bonus is a timed effect of its holder reads gcsim's status of it,
+      // for the holder's own part or, as Fractured Halo's Electrifying Edict, everyone's)
+      if (part) for (const [id, st] of Object.entries(PART_STATUS[it.key] ?? {})) if (it.conds.some((c) => c.id === id)) enemy[keyOf(it, id)] = q0.up(st, it.owner)
       if (part) continue
       // Flower of Paradise Lost: its stacks act on reactions only (no hit lists them); gcsim logs each one gained, and
       // they last while its 10s effect does

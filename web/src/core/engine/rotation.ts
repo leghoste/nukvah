@@ -105,6 +105,9 @@ export interface Rotation {
   duration: number
   /** how many rotations `events` contains (results are shown per rotation) */
   rotations: number
+  /** one pass of a looped run, this long (s): its end leads into its start, so what it did in its last moments also
+   *  happened this much before its start (the pass's own length, which an edit of its actions does not change) */
+  looped?: number
   active: number
   events: RotationEvent[]
   /** what gcsim logged over the rotation per character, for the timeline: HP % ('hp'), Bond of Life % of Max HP
@@ -222,7 +225,9 @@ export function timedSets(team: TeamCtx, rot: Rotation): Rotation {
   const PAIRS: Record<string, [string, string][]> = { lunarcharged: [['electro', 'hydro'], ['hydro', 'electro']], lunarbloom: [['dendro', 'hydro'], ['hydro', 'dendro']], lunarcrystallize: [['geo', 'hydro']] }
   const applied = (rot.auras ?? []).filter((a) => a.member >= 0 && [...kinds].some((k) => PAIRS[k].some(([el, on]) => a.element === el && (a.before[on] ?? 0) > 0))).map((a) => a.t)
   const lunarAt = (applied.length ? applied : rot.events.filter((e) => isReaction(e) && LUNAR_REACTIONS.has(e.reaction)).map((e) => e.t)).sort((a, b) => a - b)
-  const trig = nsu.map((i) => lunarAt.filter((t) => runAt(t)?.a === i))
+  // (a looped pass, a preset's sample or the rotation panel's run: the triggers at its end reach into its start, as the
+  // pass before it ended the same way)
+  const trig = nsu.map((i) => { const own = lunarAt.filter((t) => runAt(t)?.a === i); return rot.looped ? [...own.map((t) => t - rot.looped!), ...own] : own })
   const key = (i: number, id: string) => `${team.members[i].key}.${id}`
   const own = (k: string) => k in team.conds
   const derive = (e: RotationEvent, conds: Conds | undefined): Conds | undefined => {

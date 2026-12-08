@@ -5,7 +5,7 @@ import type { Text } from '../engine/types'
 export type TeamKind =
   | 'vaporize' | 'melt' | 'freeze' | 'overloaded' | 'electrocharged' | 'superconduct' | 'shattered' | 'swirl' | 'crystallize'
   | 'burning' | 'bloom' | 'burgeon' | 'hyperbloom' | 'aggravate' | 'spread'
-  | 'lunarcharged' | 'lunarbloom' | 'lunarcrystallize' | 'stellarswirl'
+  | 'lunarcharged' | 'lunarbloom' | 'lunarcrystallize' | 'stellarswirl' | 'stellarconduct'
   | 'physical' | 'mono' | 'national' | 'hypercarry' | 'plunge'
 
 export const KIND_LABEL: Record<TeamKind, Text> = {
@@ -28,6 +28,7 @@ export const KIND_LABEL: Record<TeamKind, Text> = {
   lunarbloom: { en: 'Lunar-Bloom', ru: 'Лунная бутонизация' },
   lunarcrystallize: { en: 'Lunar-Crystallize', ru: 'Лунный кристалл' },
   stellarswirl: { en: 'Stellar Swirl', ru: 'Звёздное рассеивание' },
+  stellarconduct: { en: 'Stellar-Conduct', ru: 'Звёздный проводник' },
   physical: { en: 'Physical', ru: 'Физический урон' },
   mono: { en: 'Mono', ru: 'Моно' },
   national: { en: 'National', ru: 'Националка' },
@@ -40,7 +41,7 @@ export const KIND_GLOSSARY: Partial<Record<TeamKind, string>> = {
   vaporize: 'vaporize', melt: 'melt', freeze: 'frozen', overloaded: 'overloaded', electrocharged: 'electro-charged',
   superconduct: 'superconduct', shattered: 'shattered', swirl: 'swirl', crystallize: 'crystallize', burning: 'burning',
   bloom: 'bloom', burgeon: 'burgeon', hyperbloom: 'hyperbloom', aggravate: 'catalyze', spread: 'catalyze',
-  lunarcharged: 'lunar-charged', lunarbloom: 'lunar-bloom', lunarcrystallize: 'lunar-crystallize', stellarswirl: 'stellar-swirl',
+  lunarcharged: 'lunar-charged', lunarbloom: 'lunar-bloom', lunarcrystallize: 'lunar-crystallize', stellarswirl: 'stellar-swirl', stellarconduct: 'stellar-conduct',
   plunge: 'plunging-attack',
 }
 
