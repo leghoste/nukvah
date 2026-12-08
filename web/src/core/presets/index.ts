@@ -260,17 +260,6 @@ export const PRESETS: Preset[] = [
     ...fromGcsim(TIMELINES.haitham, 'haitham'),
   },
   {
-    id: 'nilou-bloom',
-    kinds: ['bloom'],
-    source: { kind: 'kqm', url: 'https://keqingmains.com/q/nahida-quickguide/#Nilou_Bloom' },
-    name: { en: 'Nilou / Nahida / Kokomi / Collei (gcsim timeline)', ru: 'Нилу / Нахида / Кокоми / Коллеи (таймлайн gcsim)' },
-    description: {
-      en: 'Nilou E N3 → Nahida E Q → Kokomi E → Collei E Q → Nilou Q → Nahida N3 ×2. Bountiful Cores, who triggers each one, the Bounty’s EM, Dendro Resonance and Nahida’s A1 follow a gcsim sample; the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
-      ru: 'Нилу E N3 → Нахида E Q → Кокоми E → Коллеи E Q → Нилу Q → Нахида N3 ×2. Пышные ядра, кто запускает каждое, МС от дара золотой чаши, дендро-резонанс и A1 Нахиды взяты из примера gcsim; сумма совпадает с gcsim до 0,5%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
-    },
-    ...fromGcsim(TIMELINES.nilou, 'nilou'),
-  },
-  {
     id: 'ayaka-freeze',
     kinds: ['freeze'],
     source: { kind: 'kqm', url: 'https://keqingmains.com/q/ayaka-quickguide/#Freeze' },

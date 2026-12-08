@@ -168,6 +168,10 @@ function useStats(p: Preset): PresetStats | null | undefined {
 }
 
 /** a member's face: the in-game tile with the element and, above C0, the constellation */
+// (the Traveler under a portrait in Russian as players say it, «Крио ГГ»: «Путешественница (Крио)» does not fit there)
+const ELE_RU: Record<string, string> = { pyro: 'Пиро', hydro: 'Гидро', anemo: 'Анемо', electro: 'Электро', dendro: 'Дендро', cryo: 'Крио', geo: 'Гео' }
+const faceName = (key: string, name: Record<Lang, string>, element: string, lang: Lang) => (lang === 'ru' && key.startsWith('Traveler') && ELE_RU[element] ? `${ELE_RU[element]} ГГ` : name[lang])
+
 function Face({ m, lang, size = 56, named = true }: { m: MemberInput; lang: Lang; size?: number; named?: boolean }) {
   const c = CHAR.get(m.key)
   if (!c) return null
@@ -178,7 +182,7 @@ function Face({ m, lang, size = 56, named = true }: { m: MemberInput; lang: Lang
         <i className="tp-face-ele"><GameElement element={c.element} size={15} /></i>
         {m.constellation > 0 && <i className="tp-face-cons">C{m.constellation}</i>}
       </span>
-      {named && <span className="tp-face-name">{c.name[lang]}</span>}
+      {named && <span className="tp-face-name">{faceName(m.key, c.name, c.element, lang)}</span>}
     </span>
   )
 }
@@ -405,6 +409,10 @@ function KqmTeamRow({ x, lang, onPreset, onCustom }: { x: KqmTeam; lang: Lang; o
   const arch = archRu ?? archEn
   return (
     <li className="tp-kqm-team">
+      <div className="tp-kqm-top">
+        {arch && <span className="tp-chip plain tp-kqm-arch" lang={archRu ? 'ru' : 'en'}>{arch}</span>}
+        <a className="tp-src src-kqm" href={x.src} target="_blank" rel="noreferrer noopener" title={KQM_SAYS[lang]}>KQM<span aria-hidden="true">↗</span></a>
+      </div>
       <div className="tp-kqm-slots">
         {opts.map((s, i) => (
           <span key={i} className="tp-kqm-slot">
@@ -421,14 +429,10 @@ function KqmTeamRow({ x, lang, onPreset, onCustom }: { x: KqmTeam; lang: Lang; o
           </span>
         ))}
       </div>
-      <div className="tp-kqm-side">
-        {arch && <span className="tp-chip plain" lang={archRu ? 'ru' : 'en'}>{arch}</span>}
-        <a className="tp-src src-kqm" href={x.src} target="_blank" rel="noreferrer noopener" title={KQM_SAYS[lang]}>KQM<span aria-hidden="true">↗</span></a>
-        <button className={preset ? '' : 'ghost'} disabled={!unique || !keys.length} onClick={() => (preset ? onPreset(preset.id) : onCustom(keys))}
+      <button className={`tp-kqm-go ${preset ? '' : 'ghost'}`} disabled={!unique || !keys.length} onClick={() => (preset ? onPreset(preset.id) : onCustom(keys))}
           title={preset ? presetName(preset, lang) : t('A new team on KQM gear; its rotation comes from a simulation', 'Новый отряд на экипировке KQM; ротация из симуляции')}>
           {preset ? t('Open', 'Открыть') : t('Assemble', 'Собрать')}
-        </button>
-      </div>
+      </button>
       {x.rotations?.length ? (
         <details className="kq-note tp-kqm-rot"><summary>{KQM_LABEL.rotation[lang]}</summary><div lang="en">{x.rotations.map((r, j) => <p key={j} className="kq-rot">{r}</p>)}</div></details>
       ) : null}

@@ -84,12 +84,12 @@ function part(s0: string): string | undefined {
 export function kqmRu(text: string): string | undefined {
   const whole = part(text)
   if (whole) return whole
-  // "Vaporize / Melt", "Freeze & Mono Cryo", "Hyperbloom and Burgeon"
-  const pieces = text.split(/(\s*\/\s*|\s+&\s+|\s+and\s+)/i)
+  // "Vaporize / Melt", "Freeze & Mono Cryo", "Hyperbloom and Burgeon", "Double Anemo + Double Pyro/Hydro/Electro/Cryo"
+  const pieces = text.split(/(\s*\/\s*|\s+&\s+|\s+and\s+|\s+\+\s+)/i)
   if (pieces.length < 3) return undefined
   const out: string[] = []
   for (let i = 0; i < pieces.length; i++) {
-    if (i % 2) { out.push(/\//.test(pieces[i]) ? ' / ' : ' и '); continue }
+    if (i % 2) { out.push(/\//.test(pieces[i]) ? (pieces[i] === '/' ? '/' : ' / ') : /\+/.test(pieces[i]) ? ' + ' : ' и '); continue }
     const x = part(pieces[i])
     if (!x) return undefined
     out.push(x)

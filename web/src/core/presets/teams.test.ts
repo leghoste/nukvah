@@ -34,6 +34,8 @@ describe('presets from teams.ts against their gcsim run', () => {
           b.g += mt.gcsim; b.m += one; b.n++
           if (!b.first && Math.abs(one / mt.gcsim - 1) > 0.003) b.first = `@${Math.round(mt.event.t * 60)} g ${mt.gcsim.toFixed(0)} m ${one.toFixed(0)} ${JSON.stringify(Object.fromEntries(Object.entries(rot.events[i].conds ?? {}).filter(([k, v]) => v !== false && !k.startsWith('team.dendro'))))}${'condsBy' in rot.events[i] && (rot.events[i] as { condsBy?: object }).condsBy ? ' BY ' + JSON.stringify(Object.fromEntries(Object.entries((rot.events[i] as { condsBy: Record<string, Record<string, unknown>> }).condsBy).map(([j, c]) => [j, Object.fromEntries(Object.entries(c).filter(([k, v]) => v !== false && !k.startsWith('team.dendro')))]))) : ''}`
           by.set(k, b)
+          // TEAM_HITS=<regex>: every hit of the rows it matches
+          if (env.TEAM_HITS && new RegExp(env.TEAM_HITS).test(k)) (globalThis as unknown as { process: { stdout: { write: (s: string) => void } } }).process.stdout.write(`HIT ${k} @${Math.round(mt.event.t * 60)} g ${mt.gcsim.toFixed(0)} m ${one.toFixed(0)} ${((one / mt.gcsim - 1) * 100).toFixed(2)}%\n`)
         }
         // TEAM_AT=<frame>: each contributor's EM and Lunar bonuses on the reactions there
         for (const f of (env.TEAM_AT ?? '').split(',').filter(Boolean).map(Number)) for (const e of rot.events.filter((x) => Math.round(x.t * 60) === f && 'contributors' in x)) {

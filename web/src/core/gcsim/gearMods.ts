@@ -38,7 +38,8 @@ const ALIAS: Record<string, string> = {
   verm: 'vermillionhereafter', vg: 'vourukashasglow',
 }
 /** keys whose first word two items share: the longer prefix decides */
-const PREFIX: [string, string][] = [['gleaming-moon-intent', 'nightoftheskysunveiling'], ['gleaming-moon-devotion', 'silkenmoonsserenade']]
+// (Golden Majesty: one gcsim modifier for Summit Shaper, Vortex Vanquisher and Memory of Dust, weapons/common/goldenmajesty.go)
+const PREFIX: [string, string][] = [['gleaming-moon-intent', 'nightoftheskysunveiling'], ['gleaming-moon-devotion', 'silkenmoonsserenade'], ['golden-majesty', 'summitshaper|vortexvanquisher|memoryofdust']]
 const STACK_COUNTER: Record<string, string> = { HuskOfOpulentDreams: 'HK', CalamityQueller: 'CQ' }
 const MILLENNIAL = ['FreedomSworn', 'SongOfBrokenPines', 'ElegyForTheEnd']
 const ELEMENTS = ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro']
@@ -248,6 +249,11 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
   // on reactions alone, as Flower of Paradise Lost's stacks, never shows among a hit's modifiers; a set's RES shred
   // shows only on hits of its element, which the reaction's may not be, and is read off the enemy instead)
   const shown = new Set<Item>()
+  // the states each holder's own hits had for its items (frame, condition states): another member's hit while the
+  // effect is still up on the holder takes the latest of them (Summit Shaper's stacks on Valeriy, read by his Offensive
+  // Directive on Mitya's hits)
+  // (timed: every modifier of the item on that hit had an end, so that none up means the effect is over)
+  const ownStates = new Map<Item, { f: number; conds: Conds; timed: boolean; mods: string[] }[]>()
   return (q0) => {
     const out: Conds = {}
     const trans = !q0.hit
@@ -304,6 +310,14 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
         if (n !== undefined) out[k] = Math.max(typeof out[k] === 'number' ? (out[k] as number) : 0, n)
       }
     }
+    if (!trans) for (const it of items) {
+      const mods = it.owner === q.hitter ? q.hit.mods.filter((m) => itemOf(m, [it]) === it) : []
+      if (!mods.length) continue
+      const list = ownStates.get(it) ?? []
+      const timed = mods.every((m) => (q.hit!.modStats?.[m]?.expiry_frame ?? -1) >= 0)
+      if (!list.some((x) => x.f === q.f)) list.push({ f: q.f, conds: Object.fromEntries(it.conds.map((c) => [keyOf(it, c.id), out[keyOf(it, c.id)] ?? false])), timed, mods })
+      ownStates.set(it, list.sort((a, b) => a.f - b.f))
+    }
     // Night of the Sky's Unveiling: its Gleaming Moon: Intent CRIT Rate is this engine's own toggle (gear/index.ts
     // nsuIntent), which a rotation otherwise works out from its Lunar reactions: on the holder's own hit, as gcsim lists it
     if (!trans) for (const it of items) if (it.key === 'NightOfTheSkysUnveiling' && it.owner === q.hitter && (team.members[it.owner].artifacts.sets.NightOfTheSkysUnveiling ?? 0) >= 4) out[`${team.members[it.owner].key}.nsuIntent`] = q.hit.mods.includes('gleaming-moon-intent-cr')
@@ -334,12 +348,33 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
     // Another character's own timed effect never shows among this hit's modifiers, yet its holder's stats may feed the
     // hit (Yun Jin's DEF with Footprint of the Rainbow up, for her Burst's bonus to Yoimiya's attacks): on while gcsim
     // has that effect up on its holder. Stack counts are not known this way and keep their default.
+    let hitterUp: string[] | undefined
     for (const it of items) {
       if (it.owner === q.hitter) continue
       const up = q.timedOn(it.owner).filter((k) => itemOf(k, [it]) === it)
+      const last = ownStates.get(it)?.filter((x) => x.f <= q.f).at(-1)
+      // (what this hit's own modifiers show stays: a party effect of the item that reached the hitter)
+      const shownHere = (c: Item['conds'][number]) => { const v = out[keyOf(it, c.id)]; return v === true || (typeof v === 'number' && v > 0) || (typeof v === 'string' && v !== '') }
+      if (last && up.length && it.conds.length > 1) {
+        for (const c of it.conds) if (!c.team && !shownHere(c)) out[keyOf(it, c.id)] = last.conds[keyOf(it, c.id)]
+        continue
+      }
+      // (and an effect of the holder's that only ever showed with an end, none of it up now: over, its stacks at 0)
+      if (last?.timed && !up.length) {
+        for (const c of it.conds) if (!c.team && !shownHere(c)) out[keyOf(it, c.id)] = c.states.length === 1 ? false : 0
+        continue
+      }
       for (const c of it.conds) {
-        if (c.team) continue
         const k = keyOf(it, c.id)
+        // (a party effect's condition also gates its holder's own part, as Heart of the Furnace's 4-piece ATK for its
+        // holder beside the party's Stellar DMG, which applies once whoever holds it: where another copy's party part is
+        // on for this hit, this copy's is on too while the modifier of its own part, as the holder's last own hit listed
+        // it, is still up on the holder and not on the hitter)
+        if (c.team) {
+          if (c.states.length === 1 && items.some((o) => o !== it && o.key === it.key && out[keyOf(o, c.id)] === true)
+            && last?.mods.some((m) => up.includes(m) && condsFor(m, it).includes(c) && !(hitterUp ??= q.timedOn(q.hitter)).includes(m))) out[k] = true
+          continue
+        }
         if (c.states.length === 1) { if (up.some((m) => condsFor(m, it).includes(c))) out[k] = true }
         else if (out[k] === false) delete out[k]
       }
@@ -401,6 +436,7 @@ export function charTimed(team: TeamCtx): (q: Query) => Conds {
   const iansan = team.members.findIndex((m) => m.key === 'Iansan')
   const nicole = team.members.findIndex((m) => m.key === 'Nicole')
   const illuga = team.members.findIndex((m) => m.key === 'Illuga')
+  const dmc = team.members.findIndex((m) => m.key === 'TravelerDendro')
   return (q0) => {
     const out: Conds = {}
     // (a reaction borrows its owner's hit next to it only while that hit was made by the same on-field character)
@@ -414,8 +450,12 @@ export function charTimed(team: TeamCtx): (q: Query) => Conds {
     const a4 = q.hit?.modStats?.['alhaitham-a4']?.['dmg%']
     if (typeof a4 === 'number' && team.members[q.hitter]?.key === 'Alhaitham') out['Alhaitham.a4Amount'] = a4
     // Dendro Traveler's A4 likewise (DMG bonus from the EM as the hit lands)
-    const dmc = q.hit?.modStats?.['dmc-a4']?.['dmg%']
-    if (typeof dmc === 'number' && team.members[q.hitter]?.key === 'TravelerDendro') out['TravelerDendro.a4Amount'] = dmc
+    const dmcA4 = q.hit?.modStats?.['dmc-a4']?.['dmg%']
+    if (typeof dmcA4 === 'number' && team.members[q.hitter]?.key === 'TravelerDendro') out['TravelerDendro.a4Amount'] = dmcA4
+    // and C6's bonus for the element the Lamp took in, there once a Lotuslight Transfiguration happened (a new Lamp
+    // starts without one)
+    const c6 = dmc >= 0 ? q.hit?.modStats?.['dmc-c6'] : undefined
+    if (c6) out['TravelerDendro.c6Transfig'] = c6['hydro%'] ? 1 : c6['electro%'] ? 2 : c6['pyro%'] ? 3 : 0
     const tig = q.hit?.modStats?.['tighnari-a4']?.['dmg%']
     if (typeof tig === 'number' && team.members[q.hitter]?.key === 'Tighnari') out['Tighnari.a4Amount'] = tig
     // Shenhe's quill: its amount is her ATK as the hit lands, while a snapshotting hit keeps the stats of its cast (her
