@@ -130,6 +130,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--slate-2); }
 .statline div { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--line); padding: 3px 0; }
 .statline dt { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .statline dd { margin: 0; font-weight: 700; font-size: 13.5px; }
+.statline dd small.capped { font-weight: 500; font-size: 11px; color: var(--ink-3); }
 
 .conds { border: 0; padding: 0; margin: 0; display: grid; gap: 5px; min-width: 0; }
 .conds legend, .member-hits summary { font-family: var(--display); font-weight: 700; font-size: 15px; color: var(--ink); padding: 0; margin-bottom: 5px; }
@@ -346,6 +347,24 @@ h2::before, .conds legend::before, .member-hits summary::before { content: '✦'
 .gcsim-panel .waits li.warn { color: #a1301c; }
 .actions-edit li[draggable] { cursor: grab; }
 .actions-edit li.drop { outline: 2px dashed #3b6fd8; outline-offset: 1px; }
+/* the rotation editor's motion (Max, 8 Dec 2026): what goes shrinks away (what comes and moves: app/RotationEditor.tsx);
+   the slot of the next action breathes softly, the one constant motion of the site, and fills with a button's preview */
+.actions-edit li.leaving { animation: act-leave .17s ease-in forwards; pointer-events: none; }
+@keyframes act-leave { to { opacity: 0; transform: scale(.6); } }
+.actions-edit li.next-slot { border: 1.5px dashed var(--ele, var(--line)); background: none; padding: 1px 10px; gap: 5px; min-height: 26px; min-width: 40px; justify-content: center; color: var(--ink-3); animation: slot-breathe 2.8s ease-in-out infinite; }
+.actions-edit li.next-slot .plus { font-weight: 700; font-size: 15px; line-height: 1; color: var(--ele, var(--ink-3)); }
+.actions-edit li.next-slot img { width: 22px; height: 22px; margin-left: -7px; }
+.actions-edit li.next-slot.on { animation: none; opacity: 1; background: color-mix(in srgb, var(--ele) 12%, transparent); color: var(--ink); }
+.actions-edit li.next-slot b { font-weight: 600; }
+.actions-edit li.next-slot small { font-size: 11.5px; color: var(--ink-2); }
+@keyframes slot-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+.est-bar i { transition: flex-grow .25s ease; }
+.est-bar i.ghost { border: 1.5px dashed var(--line); background: none; border-radius: 0 4px 4px 0; box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) {
+  .actions-edit li.next-slot { animation: none; opacity: .8; }
+  .actions-edit li.leaving { animation: none; }
+  .est-bar i { transition: none; }
+}
 
 /* rotation editor (6 Dec 2026, Max's design): picker, timings before a run, pauses, scale bar */
 .est-line { margin: 2px 0 10px; font-size: 13.5px; color: var(--ink-2); }
@@ -384,7 +403,7 @@ h2::before, .conds legend::before, .member-hits summary::before { content: '✦'
 .est-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 12px; color: var(--ink-2); }
 .est-legend i { display: inline-block; width: 18px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
 .actions-edit.flat ol { align-items: center; }
-.actions-edit.flat li:not(.add):not(.sep):not(.sugg):not(.seg-face) { padding: 2px 8px; gap: 5px; }
+.actions-edit.flat li:not(.add):not(.sep):not(.sugg):not(.seg-face):not(.next-slot) { padding: 2px 8px; gap: 5px; }
 .actions-edit.flat li > b { font-weight: 600; }
 .actions-edit.flat li > small { font-size: 11.5px; color: var(--ink-2); }
 .actions-edit.flat li > .cut { color: var(--good); font-weight: 700; font-size: 12px; }

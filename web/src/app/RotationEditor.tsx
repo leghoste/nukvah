@@ -3,7 +3,7 @@
 // action cuts off its animation, and the pauses between them (swaps, waits for a cooldown, with Normal Attacks
 // offered to fill a wait); a scale bar shows the whole rotation in time. gcsim's run is what counts; this is the
 // estimate before it (core/gcsim/estimate.ts).
-import { useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { imgUrl } from './icons'
 import { Sheet } from './Sheet'
 import type { Lang, TeamCtx } from '../core/engine/types'
@@ -51,6 +51,31 @@ type Group = 'skill' | 'burst' | 'attack' | 'move'
 const GROUPS: { g: Group; en: string; ru: string }[] = [
   { g: 'skill', en: 'Skill', ru: 'Навык' }, { g: 'burst', en: 'Burst', ru: 'Взрыв' }, { g: 'attack', en: 'Attacks', ru: 'Атаки' }, { g: 'move', en: 'Movement', ru: 'Движение' },
 ]
+
+/** Stable ids for the list's actions across edits, so that what moved, came or went can be animated: an action keeps
+ * its id while it is the same object (moved, or others inserted around it); an action changed in place (its length
+ * set) keeps the id of the one it replaced; a list replaced whole (a reset, another preset) keeps ids by character
+ * and action in order. Anything else is new. */
+function useActIds(acts: GcsimAction[]): number[] {
+  type St = { acts: GcsimAction[]; ids: number[]; next: number }
+  const [st, setSt] = useState<St>(() => ({ acts, ids: acts.map((_, i) => i), next: acts.length }))
+  if (st.acts === acts) return st.ids
+  const used = new Set<number>()
+  const ids: (number | undefined)[] = acts.map((x) => { const j = st.acts.findIndex((y, k) => y === x && !used.has(k)); if (j < 0) return undefined; used.add(j); return st.ids[j] })
+  const same = (i: number, j: number) => !used.has(j) && st.acts[j]?.member === acts[i].member
+  if (used.size) ids.forEach((id, i) => { if (id === undefined && same(i, i) && acts.length === st.acts.length) { used.add(i); ids[i] = st.ids[i] } })
+  else ids.forEach((_, i) => { const j = st.acts.findIndex((y, k) => same(i, k) && y.a === acts[i].a); if (j >= 0) { used.add(j); ids[i] = st.ids[j] } })
+  const out: number[] = []
+  let next = st.next
+  for (const id of ids) out.push(id ?? next++)
+  // (kept for the next render: React renders again at once with it, the same list)
+  setSt({ acts, ids: out, next })
+  return out
+}
+const MOTION = '(prefers-reduced-motion: reduce)'
+const EASE = 'cubic-bezier(.2, .8, .2, 1)'
+/** an rgb() colour at some opacity (for a glow in an element's colour) */
+const alpha = (rgb: string, a: number) => rgb.replace(/^rgba?\(([^,]+),([^,]+),([^,)]+).*$/, `rgba($1,$2,$3,${a})`)
 
 export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runSeconds, measured }: {
   ctx: TeamCtx
@@ -114,6 +139,64 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   // phones: a tap on an action opens its moves in a sheet (the small arrows are no finger's size, and dragging does not work on touch)
   const [chip, setChip] = useState<number | null>(null)
 
+  // Max, 8 Dec 2026: edits move in place (what came glows a moment, what goes shrinks away, the rest slides), and a
+  // slot at the end of the list breathes softly where the next action goes (the one exception to "no constant
+  // motion"); a button under the pointer fills it, and the scale bar, with what it would add
+  const ids = useActIds(acts)
+  const live = useRef({ acts, ids, onEdit })
+  useLayoutEffect(() => { live.current = { acts, ids, onEdit } })
+  const [leaving, setLeaving] = useState<Set<number>>(new Set())
+  const remove = (i: number) => {
+    const id = ids[i]
+    if (leaving.has(id)) return
+    const go = () => { const L = live.current; L.onEdit(L.acts.filter((_, j) => L.ids[j] !== id)); setLeaving((s) => { const n = new Set(s); n.delete(id); return n }) }
+    if (matchMedia(MOTION).matches) { go(); return }
+    setLeaving((s) => new Set(s).add(id))
+    setTimeout(go, 170)
+  }
+  const [preview, setPreview] = useState<{ id: string; label: string; frames: number } | null>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const rects = useRef<Map<string, { x: number; y: number }> | null>(null)
+  const bars = useRef<Set<string> | null>(null)
+  const place = () => {
+    const ol = listRef.current
+    if (!ol) return new Map<string, { x: number; y: number }>()
+    const o = ol.getBoundingClientRect()
+    return new Map([...ol.querySelectorAll<HTMLElement>(':scope > li[data-k]')].map((el) => { const r = el.getBoundingClientRect(); return [el.dataset.k!, { x: r.left - o.left, y: r.top - o.top }] }))
+  }
+  useLayoutEffect(() => {
+    const now = place()
+    const motion = !matchMedia(MOTION).matches
+    if (rects.current && motion) {
+      const before = rects.current
+      for (const el of listRef.current?.querySelectorAll<HTMLElement>(':scope > li[data-k]') ?? []) {
+        const k = el.dataset.k!, a = before.get(k), b = now.get(k)!
+        if (a) {
+          const dx = a.x - b.x, dy = a.y - b.y
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: EASE })
+        } else {
+          el.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE })
+          // (an action just added glows in its element's colour for a moment)
+          if (el.classList.contains('act')) { const c = getComputedStyle(el).borderTopColor; el.animate([{ boxShadow: `0 0 0 4px ${alpha(c, 0.45)}` }, { boxShadow: `0 0 0 0 ${alpha(c, 0)}` }], { duration: 1400, easing: 'ease-out' }) }
+        }
+      }
+    }
+    rects.current = now
+    // (the scale bar: a new piece grows from nothing; a changed one eases to its length, by CSS)
+    const segs = [...barRef.current?.querySelectorAll<HTMLElement>('[data-k]') ?? []]
+    if (bars.current && motion) for (const el of segs) if (!bars.current.has(el.dataset.k!) && !el.classList.contains('ghost')) el.animate([{ flexGrow: 0 }, { flexGrow: el.style.flexGrow }], { duration: 260, easing: EASE })
+    bars.current = new Set(segs.map((el) => el.dataset.k!))
+  })
+  // (a resized window lays the list out anew: positions from then on)
+  useEffect(() => {
+    const ol = listRef.current
+    if (!ol || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => { rects.current = place() })
+    ro.observe(ol)
+    return () => ro.disconnect()
+  }, [])
+
   // appending: gcsim wants a Normal Attack right before the Charged Attack of swords, polearms and a few catalysts (N1C)
   const append = (member: number, a: string | string[]) => {
     const out = [...acts]
@@ -162,6 +245,8 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   const add = (id: string) => append(who, isFormOption(id) ? expandForm(acts, keys, cons, who, id) : id)
 
   const pauses = est.swaps + est.waits
+  const nextColor = keys[who] ? eleColor[getCharacter(keys[who]).element] : undefined
+  const barTotal = est.total + (preview?.frames ?? 0)
   const off = runSeconds ? est.total / 60 / runSeconds - 1 : 0
   const cdName = (i: number) => (est.steps[i].waitFor === 'skill' ? 'E' : est.steps[i].waitFor === 'burst' ? 'Q' : labelAt(i))
   const elem = (i: number) => eleColor[getCharacter(keys[acts[i].member]).element]
@@ -201,7 +286,8 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
                 <span>{t(en, ru)}</span>
                 <div>
                   {bs.map((b) => (
-                    <button key={b.id} className={isFormOption(b.id) ? 'form' : undefined} title={b.title} style={isFormOption(b.id) ? { borderColor: eleColor[getCharacter(keys[who]).element] } : undefined} onClick={() => add(b.id)}>
+                    <button key={b.id} className={isFormOption(b.id) ? 'form' : undefined} title={b.title} style={isFormOption(b.id) ? { borderColor: eleColor[getCharacter(keys[who]).element] } : undefined} onClick={() => add(b.id)}
+                      onPointerEnter={(e) => { if (e.pointerType !== 'touch') setPreview(b) }} onPointerLeave={() => setPreview(null)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setPreview(b) }} onBlur={() => setPreview(null)}>
                       {b.label} <small className={b.save ? 'save' : undefined}>{b.save ? '−' : ''}{sec(b.frames)}</small>
                     </button>
                   ))}
@@ -215,20 +301,21 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
 
       {!narrow && est.total > 0 && (
         <>
-          <div className="est-bar" role="img" aria-label={t('The rotation to scale', 'Ротация в масштабе времени')}>
+          <div className="est-bar" ref={barRef} role="img" aria-label={t('The rotation to scale', 'Ротация в масштабе времени')}>
             {est.steps.map((s, i) => (
-              <span key={i} style={{ display: 'contents' }}>
-                {s.swap > 0 && <i className="swap" style={{ flexGrow: s.swap }} />}
-                {s.wait > 0 && <i className="wait" style={{ flexGrow: s.wait }} title={`${t('waits for', 'ждёт')} ${cdName(i)}: ${sec(s.wait)} ${t('s', 'с')}`} />}
-                <i className={s.variable ? 'var' : undefined} style={{ flexGrow: s.dur, background: elem(i) }} title={`${getCharacter(keys[acts[i].member]).name[lang]} ${labelAt(i)}: ${sec(s.dur)} ${t('s', 'с')}${s.variable ? ` · ≈ ${s.variable.why[lang]}` : ''}`}>
+              <span key={ids[i]} style={{ display: 'contents' }}>
+                {s.swap > 0 && <i className="swap" data-k={`${ids[i]}s`} style={{ flexGrow: s.swap }} />}
+                {s.wait > 0 && <i className="wait" data-k={`${ids[i]}w`} style={{ flexGrow: s.wait }} title={`${t('waits for', 'ждёт')} ${cdName(i)}: ${sec(s.wait)} ${t('s', 'с')}`} />}
+                <i className={s.variable ? 'var' : undefined} data-k={`${ids[i]}`} style={{ flexGrow: s.dur, background: elem(i) }} title={`${getCharacter(keys[acts[i].member]).name[lang]} ${labelAt(i)}: ${sec(s.dur)} ${t('s', 'с')}${s.variable ? ` · ≈ ${s.variable.why[lang]}` : ''}`}>
                   {s.cut >= 3 && <b className="cut" style={{ width: `${Math.min(100, (s.cut / Math.max(1, s.dur)) * 100)}%` }} />}
                 </i>
               </span>
             ))}
+            {preview && <i className="ghost" data-k="ghost" style={{ flexGrow: preview.frames, borderColor: nextColor }} title={t('what the button adds', 'что добавит кнопка')} />}
           </div>
           <div className="est-axis">
-            {Array.from({ length: Math.floor(est.total / 300) + 1 }, (_, k) => (
-              <span key={k} style={{ left: `${(k * 300 / est.total) * 100}%` }}>{k * 5} {t('s', 'с')}</span>
+            {Array.from({ length: Math.floor(barTotal / 300) + 1 }, (_, k) => (
+              <span key={k} style={{ left: `${(k * 300 / barTotal) * 100}%` }}>{k * 5} {t('s', 'с')}</span>
             ))}
           </div>
           <p className="est-legend">
@@ -240,31 +327,32 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
         </>
       )}
 
-      <ol>
+      <ol ref={listRef}>
         {acts.flatMap((x, i) => {
+          const id = ids[i]
           const s = est.steps[i]
           const c = getCharacter(keys[x.member])
           const seg = i === 0 || acts[i - 1].member !== x.member
           const items = []
-          if (i > 0 && seg) items.push(<li key={'s' + i} className="sep swap" title={t('Character swap', 'Смена персонажа')}>⇄ {sec(s.swap)} {t('s', 'с')}</li>)
+          if (i > 0 && seg) items.push(<li key={'s' + id} data-k={'s' + id} className="sep swap" title={t('Character swap', 'Смена персонажа')}>⇄ {sec(s.swap)} {t('s', 'с')}</li>)
           if (s.wait > 0) {
-            items.push(<li key={'w' + i} className="sep wait">⏳ {sec(s.wait)} {t('s', 'с')}: {s.waitFor === 'field'
+            items.push(<li key={'w' + id} data-k={'w' + id} className="sep wait">⏳ {sec(s.wait)} {t('s', 'с')}: {s.waitFor === 'field'
               ? t(`${getCharacter(keys[acts[i - 1].member]).name.en} cannot leave the field before the state ends`, `${getCharacter(keys[acts[i - 1].member]).name.ru} не может уйти с поля до конца состояния`)
               : <>{t('cooldown of', 'откат')} «{cdName(i)}»</>}{s.cutBy?.map((x) => <span key={x.kind} className="cut-by"> · {cutText(x)}</span>)}</li>)
             const fill = fillFor(acts, keys, cons, i, opts)
             if (fill) items.push(
-              <li key={'f' + i} className="sugg">
+              <li key={'f' + id} data-k={'f' + id} className="sugg">
                 <button onClick={() => onEdit([...acts.slice(0, i), ...fill.a.map((a) => ({ member: x.member, a })), ...acts.slice(i)])} title={t('Insert before it: the rotation gets no longer', 'Вставить перед ним: ротация не станет длиннее')}>
                   {t('fill:', 'заполнить:')} <b>{fill.a.map((a) => actLabel(a, lang)).join(' + ')}</b> {sec(fill.frames)} {t('s', 'с')} <u>{t('+ insert', '+ вставить')}</u>
                 </button>
               </li>,
             )
           }
-          if (seg) items.push(<li key={'p' + i} className="seg-face"><img className="side" src={imgUrl('s', keys[x.member])} alt={c.name[lang]} title={c.name[lang]} width={26} height={26} /></li>)
+          if (seg) items.push(<li key={'p' + id} data-k={'p' + id} className="seg-face"><img className="side" src={imgUrl('s', keys[x.member])} alt={c.name[lang]} title={c.name[lang]} width={26} height={26} /></li>)
           const auto = n1ForCa(i)
           items.push(
-            <li key={i} style={{ borderColor: eleColor[c.element] }} draggable={!narrow}
-              className={[dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : '', s.variable ? 'var' : ''].filter(Boolean).join(' ') || undefined}
+            <li key={id} data-k={String(id)} style={{ borderColor: eleColor[c.element] }} draggable={!narrow && !leaving.has(id)}
+              className={['act', dragOver === i ? 'drop' : chip === i ? 'picked' : '', auto ? 'auto' : '', s.variable ? 'var' : '', leaving.has(id) ? 'leaving' : ''].filter(Boolean).join(' ')}
               onClick={narrow ? () => setChip(i) : undefined}
               title={[forms[i]?.name?.[lang], s.free ? t('takes no cooldown', 'без отката') : '', auto ? t('needed before the Charged Attack', 'нужна перед заряженной') : '', s.drops !== undefined ? t(`Sourcewater Droplets taken: ${s.drops}`, `взято Капель источника: ${s.drops}`) : '', s.cut >= 3 ? t(`${sec(s.dur + s.cut)} s on its own; the next action cuts ${sec(s.cut)} s`, `${sec(s.dur + s.cut)} с само по себе; следующее действие срезает ${sec(s.cut)} с`) : ''].filter(Boolean).join(' · ') || undefined}
               onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move' }}
@@ -290,7 +378,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
                 <button aria-label={t('earlier', 'раньше')} onClick={() => move(i, -1)} disabled={i === 0}>◀</button>
                 <button aria-label={t('later', 'позже')} onClick={() => move(i, 1)} disabled={i === acts.length - 1}>▶</button>
                 <button aria-label={t('repeat', 'повторить')} onClick={() => onEdit([...acts.slice(0, i + 1), x, ...acts.slice(i + 1)])}>⧉</button>
-                <button aria-label={t('delete', 'удалить')} onClick={() => onEdit(acts.filter((_, j) => j !== i))} disabled={acts.length === 1}>✕</button>
+                <button aria-label={t('delete', 'удалить')} onClick={() => remove(i)} disabled={acts.length === 1}>✕</button>
               </span>
             </li>,
           )
@@ -299,7 +387,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
           if (after && after.member === x.member && baseOf(x.a) !== 'walk' && baseOf(after.a) !== 'walk') {
             const save = walkSaving(acts, keys, cons, i, opts)
             if (save >= 6) items.push(
-              <li key={'k' + i} className="sugg">
+              <li key={'k' + id} data-k={'k' + id} className="sugg">
                 <button onClick={() => onEdit([...acts.slice(0, i + 1), { member: x.member, a: 'walk' }, ...acts.slice(i + 1)])} title={t('A step right after it cuts its animation short (gcsim’s frames)', 'Шаг сразу после него обрывает анимацию (по кадрам gcsim)')}>
                   {t('walk cancel:', 'отмена шагом:')} <b>−{sec(save)} {t('s', 'с')}</b> <u>{t('+ insert', '+ вставить')}</u>
                 </button>
@@ -308,6 +396,12 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
           }
           return items
         })}
+        {/* where the next action goes: the picked character's (with their portrait when it starts their turn) */}
+        <li key="next" data-k="next" className={`next-slot${preview ? ' on' : ''}`} style={{ '--ele': nextColor } as CSSProperties}
+          title={t('The next action goes here', 'Сюда встанет следующее действие')}>
+          {keys[who] && (!acts.length || acts.at(-1)!.member !== who) && <img className="side" src={imgUrl('s', keys[who])} alt="" width={22} height={22} />}
+          {preview ? <><b>{preview.label}</b><small>{sec(preview.frames)} {t('s', 'с')}</small></> : <span className="plus">+</span>}
+        </li>
       </ol>
 
       {chip !== null && acts[chip] && (() => {
@@ -323,7 +417,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
               <button disabled={chip === 0} onClick={() => { move(chip, -1); to(chip - 1) }}>◀ {t('Earlier', 'Раньше')}</button>
               <button disabled={chip === acts.length - 1} onClick={() => { move(chip, 1); to(chip + 1) }}>{t('Later', 'Позже')} ▶</button>
               <button className="ghost" onClick={() => { onEdit([...acts.slice(0, chip + 1), x, ...acts.slice(chip + 1)]); to(chip + 1) }}>⧉ {t('Repeat', 'Повторить')}</button>
-              <button className="ghost danger" disabled={acts.length === 1} onClick={() => { onEdit(acts.filter((_, j) => j !== chip)); setChip(null) }}>✕ {t('Delete', 'Удалить')}</button>
+              <button className="ghost danger" disabled={acts.length === 1} onClick={() => { setChip(null); remove(chip) }}>✕ {t('Delete', 'Удалить')}</button>
             </div>
           </Sheet>
         )

@@ -6,9 +6,13 @@
 // frames), the Charged Attacks of Itto, Noelle, Wanderer and Ifa (their charge.go).
 import type { Stats } from './types'
 
+/** the most ATK SPD that counts: gcsim's cap (frames.go; docs.gcsim.app/mechanics/atk_spd "caps at 0.6"); the game
+ * wiki suspects one at about +63% */
+export const ATK_SPD_CAP = 0.6
+
 /** gcsim's AtkSpdAdjust: the first 10% count in full, what lies above it at half, 60% at most; whole frames are dropped */
 export function atkSpdFrames(f: number, s: number): number {
-  const x = Math.min(s, 0.6)
+  const x = Math.min(s, ATK_SPD_CAP)
   return f - Math.trunc(Math.min(x, 0.1 + (x - 0.1) / 2) * f)
 }
 

@@ -5,7 +5,8 @@
 // rotation does not show (shields, HP thresholds, enemy auras, stacks) keep their default.
 import type { HitEvent, Rotation } from '../engine/rotation'
 import type { TeamCtx } from '../engine/types'
-import { getCharacter } from '../engine/registry'
+import { getCharacter, getKit } from '../engine/registry'
+import type { Move } from '../engine/types'
 import { goCondId, goSet, goWeapon } from './goGear'
 
 interface Meta { id: string; trigger: string; team: boolean; dur?: number; cd?: number; extend?: number; extendMax?: number; states: string[]; name: { en: string } }
@@ -31,7 +32,9 @@ export function gearUptimes(team: TeamCtx, rot: Rotation, units?: { member: numb
         // an effect tied to one element (VV's Hydro swirl, Scroll's Pyro reaction) never happens without that element
         const ele = ELEMENTS.find((e) => c.id.toLowerCase().endsWith(e) || c.states[0] === e)
         if (ele && !team.members.some((x) => getCharacter(x.key).element === ele)) { out[`${m.key}.${goCondId(item, c.id)}`] = false; continue }
-        const starts = triggers(c.trigger, i, hits, units)
+        // (GO's sheets give an effect a hit of some kind starts the generic trigger 'enemy': its name says which)
+        const kinds = c.trigger === 'enemy' ? hitKinds(c.name.en) : undefined
+        const starts = kinds ? hits.filter((h) => h.member === i && (kinds === 'any' || kinds.includes(moveOf(team, h)!))).map((h) => h.t) : triggers(c.trigger, i, hits, units)
         if (!starts) continue
         // windows with the cooldown between their starts (a refresh inside a window extends it)
         const ws: { a: number; b: number }[] = []
@@ -59,6 +62,18 @@ export function gearUptimes(team: TeamCtx, rot: Rotation, units?: { member: numb
   })
   return out
 }
+
+/** the hits that start an effect named "After hitting an opponent with …" (undefined: the name says something else,
+ * a defeat, an enemy's state or a reaction, which the rotation does not show) */
+function hitKinds(name: string): Move[] | 'any' | undefined {
+  if (name === 'After hitting an opponent') return 'any'
+  const m = /^After hitting an opponent with an? (Normal Attack|Charged Attack|Plunging Attack|Normal\/Charged\/Plunging Attack|Elemental Skill|Elemental Burst)$/.exec(name)
+  if (!m) return undefined
+  const of: Record<string, Move[]> = { 'Normal Attack': ['normal'], 'Charged Attack': ['charged'], 'Plunging Attack': ['plunging'], 'Normal/Charged/Plunging Attack': ['normal', 'charged', 'plunging'], 'Elemental Skill': ['skill'], 'Elemental Burst': ['burst'] }
+  return of[m[1]]
+}
+/** a hit's kind by its kit row */
+const moveOf = (team: TeamCtx, h: HitEvent): Move | undefined => getKit(team.members[h.member].key)?.hits.find((x) => x.id === h.hit)?.move
 
 function triggers(kind: string, i: number, hits: HitEvent[], units?: { member: number; a: string; f: number }[]): number[] | undefined {
   const casts = (re: RegExp) => (units ? units.filter((u) => u.member === i && re.test(u.a)).map((u) => u.f / 60) : undefined)

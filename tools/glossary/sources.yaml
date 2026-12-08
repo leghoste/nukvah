@@ -67,6 +67,7 @@ gcsim-repo: { kind: gcsim, title: 'gcsim source (genshinsim/gcsim)', url: 'https
 gcsim-lunar: { kind: gcsim, title: 'gcsim: Lunar-Charged / Lunar-Crystallize reactable', url: 'https://github.com/genshinsim/gcsim/blob/cc50429/pkg/reactable/lunarcharged.go' }
 gcsim-stellar: { kind: gcsim, title: 'gcsim: Stellar-Conduct / Stellar Swirl reactable', url: 'https://github.com/genshinsim/gcsim/blob/cc50429/pkg/reactable/stellarconduct.go' }
 gcsim-atkspd: { kind: gcsim, title: 'gcsim: ATK SPD frame adjustment (AtkSpdAdjust)', url: 'https://github.com/genshinsim/gcsim/blob/cc50429/internal/frames/frames.go' }
+gcsim-atkspd-docs: { kind: gcsim, title: 'gcsim docs: Animation Speed', url: 'https://docs.gcsim.app/mechanics/atk_spd/' }
 gcsim-docs: { kind: gcsim, title: 'gcsim documentation', url: 'https://docs.gcsim.app' }
 
 go-repo: { kind: go, title: 'Genshin Optimizer (frzyc/genshin-optimizer)', url: 'https://github.com/frzyc/genshin-optimizer' }
