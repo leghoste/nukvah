@@ -1,0 +1,187 @@
+/* The team picker (app/TeamPicker.tsx): the character picker's window (purple head, cream body) with three tabs.
+   Teams are cards on their carry's namecard, as the Allogenes cards are; the faces are the game's tiles. */
+.team-picker { width: min(1240px, 100%); height: min(90vh, 940px); max-height: 90vh; }
+.team-picker .picker-head.rows { flex-wrap: nowrap; }
+.team-picker .picker-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.team-picker .picker-tabs button small { font-size: 11.5px; font-weight: 700; opacity: .7; }
+.tp-panel { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tp-panel:has(> .tp-split) { overflow: hidden; display: flex; }
+
+/* kinds of team (Recommended) and the player's tags (Mine) as chips on the dark head */
+.tp-kinds { gap: 6px; }
+.tp-kind-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; font-size: 13px; font-weight: 600; border-radius: 999px; background: transparent; color: var(--gold); border: 1px solid var(--slate-3); }
+.tp-kind-btn:hover:not(:disabled) { background: var(--slate); border-color: var(--gold); }
+.tp-kind-btn.on, .tp-kind-btn.on:hover:not(:disabled) { background: var(--parch); border-color: var(--parch); color: var(--ink); }
+.tp-kind-btn .le-tag-dot, .tp-tags .le-tag-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tag); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+
+/* the cards */
+.tp-grid { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-content: start; }
+.tp-grid > .empty-note { grid-column: 1 / -1; padding: 8px 2px; }
+.tp-card { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 12px 14px 11px; border-radius: 12px; min-width: 0; overflow: hidden; isolation: isolate;
+  color: #fff; background: linear-gradient(160deg, #2e2754, #1a1534); box-shadow: 0 0 0 1px rgba(243, 223, 174, .25), 0 6px 18px rgba(8, 5, 20, .35); transition: transform .15s ease, box-shadow .15s ease; }
+.tp-card.on-card { --bar: color-mix(in srgb, var(--tone) 72%, #1a1530); background: color-mix(in srgb, var(--tone) 40%, #151129);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bar) 70%, #fff 10%), 0 0 16px -4px color-mix(in srgb, var(--bar) 75%, transparent), 0 6px 18px rgba(8, 5, 20, .35); }
+/* (the namecard shows through on the right; the left, where the text is, is darker) */
+.tp-card.on-card::after { background: linear-gradient(100deg, rgba(14, 10, 30, .9) 0%, rgba(14, 10, 30, .72) 50%, rgba(14, 10, 30, .3) 100%); }
+.tp-card:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px var(--gold-hi), 0 0 18px -2px rgba(243, 223, 174, .55), 0 8px 20px rgba(8, 5, 20, .45); }
+.tp-card.cur { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(226, 165, 58, .3), 0 6px 18px rgba(8, 5, 20, .4); }
+.tp-card.cur::before { content: '✦'; position: absolute; right: 12px; top: 8px; color: var(--focus); font-size: 16px; text-shadow: 0 0 8px rgba(226, 165, 58, .8); z-index: 1; }
+/* the whole card picks the team; links and buttons inside it stand above */
+.tp-hit { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.tp-hit:hover:not(:disabled) { background: transparent; }
+.tp-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tp-card a, .tp-card button:not(.tp-hit) { position: relative; z-index: 2; }
+.tp-card h3 { margin: 0; font-family: var(--display); font-size: 18px; line-height: 1.2; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+
+.tp-faces { display: flex; gap: 8px; }
+.tp-face { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; width: 66px; }
+.tp-face-tile { position: relative; display: block; flex: none; }
+.tp-face-tile .tile { border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .3), 0 3px 8px rgba(0, 0, 0, .45); }
+.tp-face-tile .tile img { object-position: 50% 0; }
+.tp-face-ele { position: absolute; left: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(24, 19, 46, .9); box-shadow: 0 0 0 1px rgba(243, 223, 174, .6); }
+.tp-face-ele .game-ele { display: block; }
+.tp-face-tile.big .tp-face-ele { width: 26px; height: 26px; left: -5px; top: -5px; }
+.tp-face-cons { position: absolute; right: -4px; bottom: -4px; padding: 0 5px; height: 17px; line-height: 17px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 800;
+  color: #2a1c05; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.tp-face-name { max-width: 100%; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+
+.tp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tp-chip { display: inline-flex; align-items: center; height: 21px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .01em;
+  color: var(--gold-hi); background: rgba(14, 10, 30, .55); box-shadow: inset 0 0 0 1px rgba(243, 223, 174, .5); }
+.tp-chip.plain { color: var(--ink); background: var(--parch-hi); box-shadow: inset 0 0 0 1px var(--line); }
+
+.tp-rot { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: 12.5px; line-height: 1.45; color: rgba(243, 236, 220, .9); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.tp-step { display: inline-flex; align-items: center; gap: 4px; }
+.tp-step img { border-radius: 50%; background: var(--slate); object-fit: cover; object-position: 50% 0; box-shadow: 0 0 0 1px rgba(243, 223, 174, .55); }
+.tp-arrow { font-style: normal; color: var(--gold); margin: 0 6px; }
+
+.tp-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 7px; border-top: 1px solid rgba(243, 223, 174, .22); }
+.tp-dmg { display: inline-flex; align-items: baseline; gap: 5px; font-size: 13px; color: rgba(243, 236, 220, .85); }
+.tp-dmg b { font-family: var(--display); font-size: 19px; color: var(--gold-hi); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.tp-dmg small { font-size: 12px; opacity: .8; margin-left: 4px; }
+.tp-dmg.pending { opacity: .5; }
+.tp-date { font-size: 12px; color: rgba(243, 236, 220, .7); }
+
+/* where the rotation comes from: one mark per source, linked to it */
+.tp-src { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .03em; text-decoration: none; white-space: nowrap;
+  color: #15111f; background: var(--gold-hi); box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
+.tp-src small { font-weight: 600; letter-spacing: 0; opacity: .8; }
+.tp-src small::before { content: '· '; }
+.tp-src span[aria-hidden] { font-size: 11px; opacity: .7; }
+a.tp-src:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 1px 4px rgba(0, 0, 0, .45); }
+.tp-src.src-kqm { background: linear-gradient(180deg, #f3dfae, #d3bc8e); }
+.tp-src.src-gcsim { background: linear-gradient(180deg, #a4ecff, #6cc6e0); }
+.tp-src.src-community { background: linear-gradient(180deg, #e0c8ff, #b998ea); }
+.tp-src.src-creator { background: linear-gradient(180deg, #ffc2d9, #f08fb4); }
+.tp-src.src-nukvah { background: linear-gradient(180deg, #2e2754, #1a1534); color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold), 0 1px 4px rgba(0, 0, 0, .45); }
+
+/* a member's gear in the «По персонажу» cards */
+.tp-build { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 6px 8px; border-radius: 8px; background: rgba(14, 10, 30, .5); box-shadow: inset 0 0 0 1px rgba(243, 223, 174, .25); font-size: 12px; }
+.tp-gear { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.tp-gear > span:not(.tile):not(.art-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-gear .tile { border-radius: 6px; }
+.tp-gear small { opacity: .75; font-weight: 700; }
+.tp-mains { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tp-mains > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.tp-mains .slot-icon { background: currentColor; opacity: .65; display: inline-block; }
+.tp-card .tp-mains .glyph.stat-glyph { color: var(--gold-hi); }
+
+/* «По персонажу»: the list of characters, and the chosen one's teams */
+.tp-split { display: grid; grid-template-columns: 250px minmax(0, 1fr); flex: 1; min-height: 0; }
+.tp-chars { overflow: auto; overscroll-behavior: contain; padding: 12px 8px 12px 12px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); background: var(--parch-2);
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tp-char { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border-radius: 10px; background: transparent; border: 1px solid transparent; color: var(--ink); text-align: left; font-weight: 600; flex: none; }
+.tp-char:hover:not(:disabled) { background: var(--parch-hi); border-color: var(--line); }
+.tp-char.on, .tp-char.on:hover:not(:disabled) { background: var(--slate); border-color: var(--slate); color: var(--parch); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ele-b) 60%, transparent); }
+.tp-char .tp-face-ele { width: 17px; height: 17px; left: -3px; top: -3px; }
+.tp-char-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-count { flex: none; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; background: var(--gold); color: #2a1c05; }
+.tp-detail { overflow: auto; overscroll-behavior: contain; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tp-detail > .tp-grid { padding: 0; }
+.tp-sec { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 17px; color: var(--ink); }
+.tp-sec::before { content: '✦'; color: var(--gold-deep); font-size: 14px; }
+.tp-sec small { font-family: 'Golos Text', sans-serif; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.tp-loading { margin: 6px 2px; }
+
+/* the character's head: their namecard, the portrait, the guide's build */
+.tp-head { position: relative; display: flex; gap: 16px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; overflow: hidden; isolation: isolate; flex: none;
+  color: #fff; background: linear-gradient(160deg, #2e2754, #1a1534); box-shadow: 0 0 0 1px rgba(243, 223, 174, .25), 0 6px 18px rgba(8, 5, 20, .35); }
+.tp-head.on-card { background: color-mix(in srgb, var(--tone) 40%, #151129); }
+.tp-head .tp-face-tile .tile { border-radius: 14px; }
+.tp-head-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.tp-head h3 { margin: 0; font-family: var(--display); font-size: 24px; line-height: 1.1; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.tp-rec { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.tp-rec-label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.tp-rec-label .tp-src { margin-left: 0; text-transform: none; letter-spacing: .02em; text-shadow: none; }
+.tp-rec-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.tp-rec-row .tp-gear { max-width: 230px; }
+.tp-head .tp-mains .glyph.stat-glyph { color: var(--gold-hi); }
+.tp-subs { opacity: .9; }
+.tp-rec-none { margin: 0; opacity: .75; font-size: 13px; }
+
+/* the guide's teams: four faces (other options under each), the archetype, the source, a button */
+.tp-kqm { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; align-items: start; }
+.tp-kqm-team { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 12px; border-radius: 10px; background: var(--parch-hi); border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(59, 66, 85, .12); }
+.tp-kqm-slots { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+.tp-kqm-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; }
+.tp-kqm-slot .tp-face { width: 60px; }
+.tp-kqm-slot .tp-face-name { color: var(--ink); text-shadow: none; font-size: 11.5px; }
+.tp-alts { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.tp-alt { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--slate); overflow: hidden; opacity: .8; }
+.tp-alt:hover:not(:disabled) { opacity: 1; border-color: var(--gold-deep); box-shadow: 0 0 0 2px rgba(150, 119, 60, .35); background: var(--slate); }
+.tp-alt img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.tp-kqm-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tp-kqm-side .tp-src { margin-left: 0; }
+.tp-kqm-side button { padding: 5px 16px; font-size: 13.5px; }
+.tp-kqm-rot { grid-column: 1 / -1; }
+.tp-kqm-rot > div { --bar: var(--gold-deep); }
+
+/* «Свои»: a new team, the saved ones with their tags and the date */
+.tp-new > button { width: 100%; height: 100%; min-height: 150px; display: flex; gap: 8px; align-items: center; justify-content: center; border: 2px dashed var(--line); border-radius: 12px; background: transparent; color: var(--ink-2); font-weight: 700; font-size: 15px; }
+.tp-new > button:hover:not(:disabled) { background: var(--parch-hi); border-color: var(--gold-deep); color: var(--ink); }
+.tp-new .plus { font-size: 28px; font-weight: 400; line-height: 1; }
+.tp-saved-face { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tp-saved-gear { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.tp-saved-gear .tile { border-radius: 5px; }
+.tp-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tp-tags .art-tag { --tag: #e8e2d2; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #15111f; background: var(--tag); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); white-space: nowrap; }
+button.tp-del { margin-left: auto; min-width: 34px; padding: 4px 10px; font-size: 13px; color: #fff; border-color: rgba(255, 255, 255, .45); background: rgba(14, 10, 30, .45); }
+button.tp-del:hover:not(:disabled) { background: var(--parch); color: var(--ink); border-color: var(--parch); }
+button.tp-del.sure, button.tp-del.sure:hover:not(:disabled) { background: var(--bad); border-color: var(--bad); color: #fff; }
+.tp-empty { padding: 10px 4px; }
+
+/* the calculator's button that opens the picker: the team menu's look */
+.team-pick-btn .pool-faces img { object-fit: cover; object-position: 50% 0; }
+
+@media (max-width: 760px) {
+  /* (over the result bar and the top bar a phone keeps on screen) */
+  .picker-backdrop:has(> .team-picker) { z-index: 75; }
+  .team-picker { height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); }
+  .team-picker .picker-head.rows { gap: 8px; padding: 10px; }
+  .team-picker .picker-row { gap: 8px; }
+  .team-picker .picker-tabs { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; }
+  .team-picker .picker-tabs button { flex: 1 1 auto; justify-content: center; padding: 5px 8px; font-size: 13px; white-space: nowrap; }
+  .team-picker .picker-search { flex: 1 1 0; min-width: 0; }
+  .team-picker .picker-head button.x { width: 36px; height: 36px; font-size: 14px; }
+  .team-picker .filter { flex-wrap: wrap; }
+  .team-picker .filter-btn { width: 32px; height: 32px; }
+  .tp-kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .tp-kind-btn { flex: none; }
+  .tp-grid { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
+  .tp-card { padding: 10px 11px; }
+  .tp-faces { gap: 4px; justify-content: space-between; }
+  .tp-face { width: auto; flex: 1 1 0; }
+  .tp-split, .tp-split.narrow { display: flex; flex-direction: column; width: 100%; }
+  .tp-split.narrow .tp-chars { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; padding: 10px; border-right: 0; background: none; }
+  .tp-detail { padding: 10px; flex: 1; }
+  .tp-back { align-self: flex-start; padding: 4px 12px; }
+  .tp-head { padding: 12px; gap: 12px; }
+  .tp-head .tp-face-tile .tile { width: 64px !important; height: 64px !important; }
+  .tp-head h3 { font-size: 20px; }
+  .tp-kqm { grid-template-columns: minmax(0, 1fr); }
+  .tp-kqm-team { grid-template-columns: minmax(0, 1fr); }
+  .tp-kqm-slots { justify-content: space-between; }
+  .tp-kqm-slot, .tp-kqm-slot .tp-face { width: auto; flex: 1 1 0; }
+  .tp-kqm-side { flex-direction: row; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .tp-kqm-side .tp-chip.plain { margin-right: auto; }
+}

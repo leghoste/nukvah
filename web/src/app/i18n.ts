@@ -118,6 +118,7 @@ const S = {
   cancel: { en: 'Cancel', ru: 'Отмена' },
   makeOwn: { en: 'Make your own', ru: 'Сделать свой' },
   myTeams: { en: 'My teams', ru: 'Мои отряды' },
+  pickTeam: { en: 'Pick a team', ru: 'Выбрать отряд' },
   saveTeam: { en: 'Save team', ru: 'Сохранить отряд' },
   teamSaved: { en: 'Team saved', ru: 'Отряд сохранён' },
   teamName: { en: 'Team name', ru: 'Название отряда' },
