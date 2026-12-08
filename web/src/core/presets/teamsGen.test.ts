@@ -7,7 +7,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { expandScript, gcsimConfig } from '../gcsim/config'
 import { fixtureFromLogs, windowFixture } from '../gcsim/fixture'
-import { passWindow } from '../gcsim/parse'
+import { onceEnd, passWindow } from '../gcsim/parse'
 import { TEAM_SPECS, teamOf } from './teams'
 
 const DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../../public/gcsim')
@@ -48,12 +48,17 @@ describe.skipIf(!have || !want.length)('write the samples of the presets in team
   for (const s of TEAM_SPECS.filter((x) => want.includes('all') || want.includes(x.id))) {
     it(s.id, async () => {
       await load()
-      const out = JSON.parse((globalThis as unknown as G).sample!(gcsimConfig(teamOf(s), expandScript(env.GEN_SCRIPT ?? s.script), { duration: 150, loop: true }), '1'))
+      // (a nuke: the script once from the fight's start, with full Energy, up to its last hit)
+      const out = JSON.parse((globalThis as unknown as G).sample!(gcsimConfig(teamOf(s), expandScript(env.GEN_SCRIPT ?? s.script), s.once ? { duration: 30 } : { duration: 150, loop: true }), '1'))
       expect(out.error).toBeUndefined()
-      const pass = passWindow(out)
+      const pass = s.once ? { a: 0, b: onceEnd(out) + 1 } : passWindow(out)
       expect(pass).toBeDefined()
       if (env.GEN_DRY) { dry(out, pass!); return }
-      const fx = windowFixture(fixtureFromLogs(out, `gcsim cc504297 + nukvah patches, seed 1, the ${s.id} preset's gear and script looped, its second pass (frames ${pass!.a}-${pass!.b} moved to 0)`), pass!.a, pass!.b)
+      const raw = fixtureFromLogs(out, s.once
+        ? `gcsim cc504297 + nukvah patches, seed 1, the ${s.id} preset's gear and script once from the start (frames 0-${pass!.b - 1})`
+        : `gcsim cc504297 + nukvah patches, seed 1, the ${s.id} preset's gear and script looped, its second pass (frames ${pass!.a}-${pass!.b} moved to 0)`)
+      const cut = windowFixture(raw, pass!.a, pass!.b)
+      const fx = s.once ? { ...cut, len: undefined, once: true as const } : cut
       fs.writeFileSync(path.join(DIR, '../../src/core/presets/fixtures', `team-${s.id}.json`), JSON.stringify(fx))
     }, 120000)
   }

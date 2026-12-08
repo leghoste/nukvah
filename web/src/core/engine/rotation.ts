@@ -108,6 +108,9 @@ export interface Rotation {
   /** one pass of a looped run, this long (s): its end leads into its start, so what it did in its last moments also
    *  happened this much before its start (the pass's own length, which an edit of its actions does not change) */
   looped?: number
+  /** a nuke: one pass from the fight's start up to its last hit, not a loop (see Fixture.once): its damage is shown for
+   * this window, not as DPS */
+  once?: true
   active: number
   events: RotationEvent[]
   /** what gcsim logged over the rotation per character, for the timeline: HP % ('hp'), Bond of Life % of Max HP

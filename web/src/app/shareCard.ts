@@ -26,6 +26,8 @@ export interface CardInput {
   dps: number
   /** seconds of one rotation */
   seconds: number
+  /** a nuke (Rotation.once): damage from the fight's start to its last hit, shown without DPS */
+  once?: boolean
   /** rotations the chart covers (some presets hold two: Fischl's Skill and Burst on alternate ones) */
   rotations: number
   members: { m: MemberInput; stats: Stats; dmg: number; share: number }[]
@@ -817,7 +819,7 @@ export async function renderCard(input: CardInput, scale = 2): Promise<HTMLCanva
   c.restore()
   c.font = `400 16px ${TEXT}`
   c.fillStyle = 'rgba(236, 229, 216, .75)'
-  const bigLabel = ru ? 'урон за ротацию' : 'damage per rotation'
+  const bigLabel = input.once ? (ru ? 'урон нюка' : 'nuke damage') : ru ? 'урон за ротацию' : 'damage per rotation'
   c.fillText(bigLabel, hx + 2, base + 30)
   let bx = hx + Math.max(bigW, c.measureText(bigLabel).width)
   const stat = (value: string, label: string) => {
@@ -834,8 +836,9 @@ export async function renderCard(input: CardInput, scale = 2): Promise<HTMLCanva
     c.fillText(label, bx + 1, base + 30)
     bx += Math.max(vw, c.measureText(label).width)
   }
-  stat(Math.round(input.dps).toLocaleString(ru ? 'ru-RU' : 'en-US'), 'DPS')
-  stat(`${input.seconds.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })} ${ru ? 'с' : 's'}`, ru ? 'длина ротации' : 'rotation length')
+  // (a nuke: its window instead of a DPS, which would not compare with looped rotations)
+  if (!input.once) stat(Math.round(input.dps).toLocaleString(ru ? 'ru-RU' : 'en-US'), 'DPS')
+  stat(`${input.seconds.toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 })} ${ru ? 'с' : 's'}`, input.once ? (ru ? 'с начала боя' : 'from the start') : ru ? 'длина ротации' : 'rotation length')
   const wmW = wordmark(c, W - PAD - 6, PAD + 46, 46)
   c.font = `500 15px ${TEXT}`
   c.fillStyle = 'rgba(236, 229, 216, .8)'

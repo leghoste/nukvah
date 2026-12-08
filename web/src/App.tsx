@@ -19,7 +19,7 @@ import { parseGood, type ImportedChar } from './app/importGood'
 import { ENEMIES, enemyByKey, enemyWith, openWorldHp } from './app/enemies'
 const SHOW_ENEMY_PICK = false
 const ELE_NAME: Record<string, Record<'en' | 'ru', string>> = { pyro: { en: 'Pyro', ru: 'пиро' }, hydro: { en: 'Hydro', ru: 'гидро' }, electro: { en: 'Electro', ru: 'электро' }, cryo: { en: 'Cryo', ru: 'крио' }, anemo: { en: 'Anemo', ru: 'анемо' }, geo: { en: 'Geo', ru: 'гео' }, dendro: { en: 'Dendro', ru: 'дендро' }, physical: { en: 'Physical', ru: 'физ.' } }
-import { fmtInt, fmtShort, tr } from './app/i18n'
+import { fmtInt, fmtSecs, fmtShort, tr } from './app/i18n'
 import { Picker } from './app/Picker'
 import { MemberCard, CondControl, closeUptimeMenus } from './app/MemberCard'
 import { TrendChart, type Series } from './app/TrendChart'
@@ -328,7 +328,7 @@ export default function App() {
     return {
       // (a preset's name in the language now shown: the team keeps the one it was picked in)
       lang, title: (res.preset && Object.values(res.preset.name).includes(team.name) ? res.preset.name[lang] : team.name || autoName()).replace(GCSIM_SUFFIX, ''),
-      total: sim.total / n, dps: sim.dps, seconds: rot.duration / n, rotations: n, duration: rot.duration,
+      total: sim.total / n, dps: sim.dps, seconds: rot.duration / n, rotations: n, duration: rot.duration, ...(rot.once ? { once: true } : {}),
       members: team.members.map((m, i) => ({ m, stats: res.stats[i] ?? {}, dmg: sim.byMember[i] / n, share: sim.total > 0 ? sim.byMember[i] / sim.total : 0 })),
       events: sim.events.map((e) => ({ t: e.t, member: e.member, dmg: e.dmg })),
       actions: cardLabels(cardActions().filter((x) => x.member < team.members.length)),
@@ -520,7 +520,9 @@ export default function App() {
             {res.sim ? (
               <>
                 <div className="big">{fmtShort(res.sim.total / perRot, lang)}</div>
-                <div className="big-label">{tr(lang, 'perRotation')}<br /><b>{fmtInt(res.sim.dps, lang)}</b> {tr(lang, 'dps')}</div>
+                {res.rotation?.once
+                  ? <div className="big-label" title={tr(lang, 'nukeNote')}>{tr(lang, 'perNuke')}<br /><b>{fmtSecs(res.rotation.duration, lang)}</b> {lang === 'ru' ? 'с' : 's'}</div>
+                  : <div className="big-label">{tr(lang, 'perRotation')}<br /><b>{fmtInt(res.sim.dps, lang)}</b> {tr(lang, 'dps')}</div>}
               </>
             ) : team.members.length > 0 && <p className="empty-note">{tr(lang, unsupported(toCtx(team)).length ? 'noPresetLacks' : 'noPreset')}</p>}
           </div>
@@ -661,7 +663,7 @@ export default function App() {
 
       <SiteFooter lang={lang} page="calc" />
       {narrow && res.sim && !resultsSeen && (
-        <ResultBar lang={lang} value={res.sim.total / perRot} sig={teamSig} total={fmtShort(res.sim.total / perRot, lang)} dps={fmtInt(res.sim.dps, lang)}
+        <ResultBar lang={lang} value={res.sim.total / perRot} sig={teamSig} total={fmtShort(res.sim.total / perRot, lang)} dps={res.rotation?.once ? fmtSecs(res.rotation.duration, lang) : fmtInt(res.sim.dps, lang)} unit={res.rotation?.once ? (lang === 'ru' ? 'с' : 's') : 'DPS'}
           parts={team.members.map((m, i) => ({ color: ELE_COLOR[getCharacter(m.key).element], share: shareOf(i) ?? 0 }))}
           onOpen={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
       )}

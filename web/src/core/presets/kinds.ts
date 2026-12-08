@@ -6,7 +6,7 @@ export type TeamKind =
   | 'vaporize' | 'melt' | 'freeze' | 'overloaded' | 'electrocharged' | 'superconduct' | 'shattered' | 'swirl' | 'crystallize'
   | 'burning' | 'bloom' | 'burgeon' | 'hyperbloom' | 'aggravate' | 'spread'
   | 'lunarcharged' | 'lunarbloom' | 'lunarcrystallize' | 'stellarswirl' | 'stellarconduct'
-  | 'physical' | 'mono' | 'national' | 'hypercarry' | 'plunge'
+  | 'physical' | 'mono' | 'national' | 'hypercarry' | 'plunge' | 'nuke'
 
 export const KIND_LABEL: Record<TeamKind, Text> = {
   vaporize: { en: 'Vaporize', ru: 'Пар' },
@@ -34,6 +34,8 @@ export const KIND_LABEL: Record<TeamKind, Text> = {
   national: { en: 'National', ru: 'Националка' },
   hypercarry: { en: 'Hypercarry', ru: 'Гиперкерри' },
   plunge: { en: 'Plunge', ru: 'Атаки в падении' },
+  // a single burst of damage from the fight's start (Fixture.once): its card shows damage for its window, not DPS
+  nuke: { en: 'Nuke', ru: 'Нюк' },
 }
 
 /** the glossary article a chip links to (app/glossary.tsx), where there is one */

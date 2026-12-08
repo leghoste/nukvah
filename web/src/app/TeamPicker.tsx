@@ -15,7 +15,7 @@ import weaponsJson from '../data/weapons.json'
 import setsJson from '../data/artifactSets.json'
 import { useBackdropClose } from './backdrop'
 import { useNarrow } from './narrow'
-import { fmtInt, fmtShort, STAT_LABEL, tr } from './i18n'
+import { fmtInt, fmtSecs, fmtShort, STAT_LABEL, tr } from './i18n'
 import { ArtifactIcon, GameElement, imgUrl, SlotIcon, StatIcon, Tile } from './icons'
 import { CardBg, cardTone, toneStyle } from './namecards'
 import { hasKqmGuide, KQM_LABEL, useKqmGuide } from './KqmTabs'
@@ -229,7 +229,12 @@ function PresetCard({ p, lang, on, onPick, focus }: { p: Preset; lang: Lang; on:
       <Rotation p={p} lang={lang} />
       {fm && <BuildLine m={fm} lang={lang} />}
       <div className="tp-foot">
-        {s ? (
+        {s?.once ? (
+          // (a nuke: what it deals from the fight's start to its last hit; a DPS would not compare with looped rotations)
+          <span className="tp-dmg" title={lang === 'ru' ? 'Урон нюка с начала боя до последнего удара, по прогону gcsim с экипировкой из гайдов KQM. С DPS зацикленных ротаций не сравнивается.' : "The nuke's damage from the fight's start to its last hit, from the gcsim run with the KQM guides' gear. Not comparable with the DPS of looped rotations."}>
+            <b>{fmtInt(s.total, lang)}</b><small>{lang === 'ru' ? `урона за ${fmtSecs(s.seconds, lang)} с` : `damage in ${fmtSecs(s.seconds, lang)} s`}</small>
+          </span>
+        ) : s ? (
           <span className="tp-dmg" title={lang === 'ru' ? 'По прогону gcsim с экипировкой из гайдов KQM' : "From the gcsim run with the KQM guides' gear"}>
             <b>{fmtInt(s.dps, lang)}</b> DPS<small>{fmtShort(s.total, lang)} {lang === 'ru' ? `за ${sec} с` : `in ${sec} s`}</small>
           </span>
