@@ -69,7 +69,9 @@ export function CondIcon({ row, m }: { row: CondRow; m?: MemberInput }) {
   return <span className="cond-icon status"><StatusIcon name={statusIconFor(row.label, c.element)} size={20} /></span>
 }
 
-export function MemberCard({ lang, index, m, party, stats, conds, condValue, onChange, onCond, onRemove, onSwap, share, dmg, hits, rank, rankGcsim, detail, onAlchemy, onOptimize, weaponLevel }: {
+export function MemberCard({ lang, index, m, party, stats, conds, condValue, onChange, onCond, onRemove, onSwap, share, dmg, hits, rank, rankGcsim, detail, onAlchemy, onOptimize, weaponLevel, consGap }: {
+  /** the preset's rotation covers this member's constellation only in part: the mark by the constellation (its words) */
+  consGap?: string
   /** open the secondary sections (the hit list) */
   detail: boolean
   lang: Lang
@@ -166,6 +168,7 @@ export function MemberCard({ lang, index, m, party, stats, conds, condValue, onC
           <select aria-label={tr(lang, 'constellation')} title={tr(lang, 'constellation')} value={m.constellation} onChange={(e) => set({ constellation: +e.target.value })}>
             {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>C{n}</option>)}
           </select>
+          {consGap && <span className="cons-gap" title={consGap} aria-label={consGap} role="img">!</span>}
           <div className="talents" role="group" aria-label={tr(lang, 'talents')}>
             {(['auto', 'skill', 'burst'] as const).map((tk) => (
               <label key={tk} title={tr(lang, tk === 'auto' ? 'talentAuto' : tk === 'skill' ? 'talentSkill' : 'talentBurst')}>

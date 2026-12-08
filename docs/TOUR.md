@@ -26,6 +26,9 @@ set); the stats modes; the build finder; the team's damage (the results column, 
 preset, `Rotation.once`, shows its window from the fight's start instead of a DPS); the
 rotation timeline; the action order; **Share** (`.share-btn`, since 0.15.0: a choice between the team's picture,
 `app/shareCard.ts`, and its short link); the sections menu. The other sections' steps are in `tourSteps.ts`.
+Left out on purpose (8 Dec 2026): the constellation marks under a preset's description (`core/presets/consGaps.ts`) and
+the rotation switch of a preset with a variant for a constellation (`presetRotations`, Mualani C0–C1 / C2+): they show
+on some teams only, and explain themselves where they do.
 
 ## When the site changes
 

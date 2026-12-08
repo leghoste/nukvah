@@ -21,6 +21,9 @@ export interface TeamState {
   /** the preset the team was picked as (its id), where several presets have the same members; a team whose members
    * no longer fit it takes the first preset that fits (core/presets presetFor). Older links have none */
   preset?: string
+  /** the rotation the player switched to among the preset's own (its base or a variant, core/presets presetRotations);
+   * undefined = by the members' constellations */
+  rotationPick?: string
   windows?: Record<string, { a: number; b: number }[]>
 }
 

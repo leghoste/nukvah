@@ -31,9 +31,9 @@ const TRANS_LABEL: Record<Transformative, { en: string; ru: string }> = {
   bloom: { en: 'Bloom', ru: 'Бутонизация' }, burgeon: { en: 'Burgeon', ru: 'Цветение' }, hyperbloom: { en: 'Hyperbloom', ru: 'Вегетация' },
 }
 
-/** the team's preset: the one it was picked as, else the first with its members */
-/** the team's preset, or its variant for a member's constellation (Mualani's C2 rotation) */
-export const presetOf = (t: TeamState): Preset | undefined => presetFor(t.members.map((m) => m.key), t.preset, t.members.map((m) => m.constellation))
+/** the team's preset: the one it was picked as, else the first with its members; its variant for a member's
+ * constellation (Mualani's C2 rotation), or the rotation the player switched to */
+export const presetOf = (t: TeamState): Preset | undefined => presetFor(t.members.map((m) => m.key), t.preset, t.members.map((m) => m.constellation), t.rotationPick)
 
 /** Defaults for a preset team: each condition's average over the gcsim timeline (toggles as uptime 0..1, stacks rounded). */
 function averageDefaults(t: TeamState): Conds {
