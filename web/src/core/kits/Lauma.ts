@@ -1,7 +1,7 @@
 // Port of GO libs/gi/sheets/src/Characters/Lauma/index.tsx.
 import data from '../../data/characters/Lauma.json'
 import type { Kit } from '../engine/types'
-import { at, extendGeneric, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerTalentLevel, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -36,7 +36,7 @@ export const Lauma: Kit = extendGeneric(data, {
       id: 'skillShred', label: t('Skill: Dendro and Hydro RES down', 'Навык: снижение дендро- и гидро-сопротивления'), target: 'team',
       cond: { id: 'skillAfterHit', label: t('After the Skill hits', 'После попадания навыком'), kind: 'toggle', default: true },
       value: (c) => {
-        const v = -at(S[7], talentLevelOf(c.member(c.owner), boosts, 'skill'))
+        const v = -at(S[7], ownerTalentLevel(c, boosts, 'skill'))
         return { dendro_enemyRes_: v, hydro_enemyRes_: v }
       },
     },

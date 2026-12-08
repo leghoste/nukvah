@@ -2,7 +2,7 @@
 import data from '../../data/characters/Arlecchino.json'
 import type { BuffCtx, Element, HitDef, Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const A = sp.auto
@@ -45,7 +45,7 @@ export const Arlecchino: Kit = extendGeneric(data, {
       value: (c) => {
         if (!masque(c)) return {}
         const atk = ownerTotal(c, 'atk')
-        const lv = talentLevelOf(c.member(c.owner), boosts, 'auto')
+        const lv = ownerTalentLevel(c, boosts, 'auto')
         let inc = at(A[11], lv) * atk * bond(c)
         if (c.member(c.owner).constellation >= 1) inc += scalar(sp, 'constellation1', 0) * atk * bond(c)
         return { normal_dmgInc: inc }

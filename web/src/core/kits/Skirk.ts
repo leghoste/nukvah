@@ -3,7 +3,7 @@
 import data from '../../data/characters/Skirk.json'
 import type { BuffCtx, HitDef, Kit, Move } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerCap, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerCap, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -27,7 +27,7 @@ function phase(i: number, id: string, en: string, ru: string, move: Move, withA4
     // A4 Death's Crossing multiplies Seven-Phase Normal attacks
     special: (c) => (withA4 ? normalMult(c) : 1),
     // Havoc: Extinction's Normal Attack bonus lasts while Extinction does (gcsim skirk-burst-extinction-dmg)
-    extra: (c) => (move === 'normal' && num(c.cond('burstExtinctionDmg')) ? { normal_dmg_: at(B[3 + Math.min(3, num(c.cond('burstVoidAbsorb')))], talentLevelOf(c.member(c.owner), boosts, 'burst')) } : {}),
+    extra: (c) => (move === 'normal' && num(c.cond('burstExtinctionDmg')) ? { normal_dmg_: at(B[3 + Math.min(3, num(c.cond('burstVoidAbsorb')))], ownerTalentLevel(c, boosts, 'burst')) } : {}),
   }
 }
 
@@ -39,7 +39,7 @@ function burstHit(i: number, id: string, en: string, ru: string): HitDef {
     kind: { type: 'talent', scaling: { atk: B[i] } },
     special: burstMult,
     extra: (c) => ({ burst_dmgInc: serpentOver.read(c, 'burstSerpentOver')
-      * at(B[2], talentLevelOf(c.member(c.owner), boosts, 'burst')) * burstMult(c) * ownerTotal(c, 'atk') }),
+      * at(B[2], ownerTalentLevel(c, boosts, 'burst')) * burstMult(c) * ownerTotal(c, 'atk') }),
   }
 }
 
@@ -65,7 +65,7 @@ export const Skirk: Kit = extendGeneric(data, {
       enabled: (c) => c.member(c.owner).constellation >= 6 },
     { id: 'c6normal', label: t('C6: Havoc: Sever with Normal Attacks (each of 3)', 'C6: Хаос: Отсечение при обычных атаках (каждый из 3)'), talent: 'auto', element: 'cryo', move: 'normal',
       kind: { type: 'talent', scaling: ({ stats }) => scalar(sp, 'constellation6', 2) * (stats.atk ?? 0) }, special: normalMult,
-      extra: (c) => (num(c.cond('burstExtinctionDmg')) ? { normal_dmg_: at(B[3 + Math.min(3, num(c.cond('burstVoidAbsorb')))], talentLevelOf(c.member(c.owner), boosts, 'burst')) } : {}),
+      extra: (c) => (num(c.cond('burstExtinctionDmg')) ? { normal_dmg_: at(B[3 + Math.min(3, num(c.cond('burstVoidAbsorb')))], ownerTalentLevel(c, boosts, 'burst')) } : {}),
       enabled: (c) => c.member(c.owner).constellation >= 6 },
   ],
   buffs: [

@@ -2,7 +2,7 @@
 import data from '../../data/characters/Alyosha.json'
 import type { BuffCtx, Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerCap, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerCap, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -19,7 +19,7 @@ export const Alyosha: Kit = extendGeneric(data, {
   buffs: [
     { id: 'precision', label: t("Hunter's Precision: on-field character ATK", 'Точность охотника: атака активного'), target: 'active',
       cond: { id: 'skillPrecision', label: t("Hunter's Precision stacks", 'Стаки точности охотника'), kind: 'stacks', max: 2, maxFor: precision.maxFor, defaultFor: precision.maxFor },
-      value: (c) => ({ atk_: stacks(c) * at(S[4], talentLevelOf(c.member(c.owner), boosts, 'skill')) }) },
+      value: (c) => ({ atk_: stacks(c) * at(S[4], ownerTalentLevel(c, boosts, 'skill')) }) },
     { id: 'a0', label: t('Radiance: Stellar-Conduct: on-field character Stellar-Conduct DMG +20% per Precision stack', 'Сияние: Звёздный проводник: урон Звёздного проводника активного +20% за стак'), target: 'active',
       cond: { id: 'a0StellarRadianceSc', label: t('In a Polestar Field', 'В Пределе путеводной звезды'), kind: 'toggle', default: true },
       value: (c) => (radiance(c) ? { stellarconduct_dmg_: stacks(c) * scalar(sp, 'passive3', 0) } : {}) },

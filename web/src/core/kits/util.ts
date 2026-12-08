@@ -80,6 +80,10 @@ export const autoRows = (data: unknown): _HitDef[] => _genericKit(data as _Chara
 export function hitTalentLevel(m: MemberInput, boosts: { c3: Talent; c5: Talent }, talent: Talent, stats: Record<string, number>): number {
   return talentLevelOf(m, boosts, talent) + Math.floor(stats[`${talent}Boost`] ?? 0)
 }
+/** The owner's talent level inside a buff or a hit's extra: with the level boosts the owner gets from buffs (the
+ * previous iteration's stats), as gcsim's TalentLvlSkill: Vodyanitsa's RES shred at Skill level 11 next to Skirk. */
+export const ownerTalentLevel = (c: BuffCtx, boosts: { c3: Talent; c5: Talent }, talent: Talent): number =>
+  hitTalentLevel(c.member(c.owner), boosts, talent, c.total?.[c.owner] ?? {})
 
 import { getCharacter as _getCharacter } from '../engine/registry'
 const _ABSORBABLE = ['pyro', 'hydro', 'electro', 'cryo']

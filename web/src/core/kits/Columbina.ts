@@ -2,7 +2,7 @@
 import data from '../../data/characters/Columbina.json'
 import type { BuffCtx, CondDef, Kit, TeamCtx } from '../engine/types'
 import { getCharacter } from '../engine/registry'
-import { autoRows, allLunar, at, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { allLunar, at, autoRows, num, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -41,7 +41,7 @@ export const Columbina: Kit = {
     {
       id: 'domain', label: t('Lunar Domain: Lunar Reaction DMG', 'Лунный домен: урон лунных реакций'), target: 'team',
       cond: { id: 'burstDomain', label: t('Inside Lunar Domain', 'В лунном домене'), kind: 'toggle', default: true },
-      value: (c) => allLunar('_dmg_', at(B[1], talentLevelOf(c.member(c.owner), boosts, 'burst'))),
+      value: (c) => allLunar('_dmg_', at(B[1], ownerTalentLevel(c, boosts, 'burst'))),
     },
     {
       id: 'a1', label: t('A1: CRIT Rate stacks', 'A1: стаки шанса крита'), target: 'self', minAsc: 1,

@@ -2,7 +2,7 @@
 import data from '../../data/characters/Vodyanitsa.json'
 import type { BuffCtx, Kit } from '../engine/types'
 import { ascOf } from '../stats'
-import { at, extendGeneric, num, ownerTotal, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, ownerTalentLevel, ownerTotal, scalar, t, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
@@ -29,14 +29,14 @@ export const Vodyanitsa: Kit = extendGeneric(data, {
   drop: ['burst0'],
   hits: [
     { id: 'burst', label: t('Burst DMG', 'Урон взрыва'), talent: 'burst', element: 'hydro', move: 'burst',
-      kind: { type: 'talent', scaling: { hp: B[0] } }, special: (c) => (song(c) ? 1 + at(B[1], talentLevelOf(c.member(c.owner), boosts, 'burst')) : 1) },
+      kind: { type: 'talent', scaling: { hp: B[0] } }, special: (c) => (song(c) ? 1 + at(B[1], ownerTalentLevel(c, boosts, 'burst')) : 1) },
   ],
   buffs: [
     { id: 'song', label: t('Song of Ages Past: Burst DMG bonus', 'Песнь былых веков: бонус урона взрыва'), target: 'self',
       cond: { id: 'skillSong', label: t('Song of Ages Past active', 'Песнь былых веков активна'), kind: 'toggle', default: true }, value: () => ({}) },
     { id: 'skillRes', label: t('Skill: enemy Hydro/Cryo RES reduction', 'Навык: снижение гидро/крио сопротивления врага'), target: 'team',
       cond: { id: 'skillHit', label: t('Enemy hit by the Skill', 'Враг поражён навыком'), kind: 'toggle', default: true },
-      value: (c) => { const v = at(S[7], talentLevelOf(c.member(c.owner), boosts, 'skill')); return { hydro_enemyRes_: -v, cryo_enemyRes_: -v } } },
+      value: (c) => { const v = at(S[7], ownerTalentLevel(c, boosts, 'skill')); return { hydro_enemyRes_: -v, cryo_enemyRes_: -v } } },
     { id: 'a1', label: t('A1: enemy Anemo RES −35%', 'A1: анемо сопротивление врага −35%'), target: 'team', minAsc: 1,
       cond: { id: 'a1Vortex', label: t('Vortex', 'Вихрь'), kind: 'toggle', default: true }, value: () => ({ anemo_enemyRes_: -scalar(sp, 'passive1', 0) }) },
     // (a gcsim run says per hit whether it took a stack, a4Hit; the hit's own on-field state then decides nothing more:
