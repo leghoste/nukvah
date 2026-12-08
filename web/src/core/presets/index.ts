@@ -406,13 +406,28 @@ export function rotationAverages(rot: Rotation): Conds {
 }
 
 /** A preset whose members are exactly the team's (any order is not supported: slots matter). Several presets can have
- * the same members (a variant's other rotation): the team's own preset id picks among them, else the first. */
-export function presetFor(keys: string[], id?: string, cons?: number[]): Preset | undefined {
+ * the same members (a variant's other rotation): the team's own preset id picks among them, else the first. With the
+ * members' constellations, the variant for the highest one a member has reached; `pick`, the rotation the player chose
+ * among the preset's own (presetRotations), wins where the team's constellations allow it. */
+export function presetFor(keys: string[], id?: string, cons?: number[], pick?: string): Preset | undefined {
+  const rots = presetRotations(keys, id, cons)
+  if (!rots.length) return undefined
+  const ok = rots.filter((r) => r.ok)
+  return (pick ? ok.find((r) => r.preset.id === pick)?.preset : undefined) ?? ok[ok.length - 1].preset
+}
+
+/** A preset's rotations for the team (Max, 8 Dec 2026: a rotation that changes on its own with a constellation must let
+ * the player switch back): the base, then its variants by the constellation they need. `key`/`cons`: the member and
+ * constellation a variant needs (the base: none); `ok`: the team's member has it. Without constellations only the base
+ * counts as reached. */
+export function presetRotations(keys: string[], id?: string, cons?: number[]): { preset: Preset; key?: string; cons: number; ok: boolean }[] {
   const fits = (p: Preset) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i])
   const own = id ? PRESETS.find((p) => p.id === id) : undefined
   const base = own && fits(own) ? own : PRESETS.find(fits)
-  if (!base || !cons) return base
-  // (the variant for the highest constellation the team's member has reached)
-  const at = (v: Preset) => cons[keys.indexOf(v.variantOf!.key)] ?? 0
-  return PRESET_VARIANTS.filter((v) => v.variantOf!.of === base.id && fits(v) && at(v) >= v.variantOf!.cons).sort((a, b) => b.variantOf!.cons - a.variantOf!.cons)[0] ?? base
+  if (!base) return []
+  const vars = PRESET_VARIANTS.filter((v) => v.variantOf!.of === base.id && fits(v)).sort((a, b) => a.variantOf!.cons - b.variantOf!.cons)
+  return [
+    { preset: base, cons: 0, ok: true },
+    ...vars.map((v) => ({ preset: v, key: v.variantOf!.key, cons: v.variantOf!.cons, ok: !!cons && (cons[keys.indexOf(v.variantOf!.key)] ?? 0) >= v.variantOf!.cons })),
+  ]
 }

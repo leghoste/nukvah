@@ -39,6 +39,10 @@ corrections of GO's data, each confirmed by two other sources; check them agains
    `web/src/data/frames.json`. Characters gcsim lacks keep a same-weapon stand-in's frames, marked approximate.
 4. Weapons/sets gcsim lacks: `GCSIM_LACKS` in `web/src/core/gcsim/config.ts`.
 5. The presets' gcsim samples with the KQM gear: `cd web && GEN_KQM=1 npx vitest run src/core/gcsim/gcsimRun.test.ts -t "write the KQM"`.
+6. Constellations a preset's rotation covers only in part (the calculator marks them and offers another preset):
+   `GEN_CONS_GAPS=1 [CONS_SHARD=i/3] [CONS_ONLY=<preset id>] npx vitest run src/core/gcsim/consGaps.gen.test.ts`, then
+   `GEN_CONS_GAPS=merge npx vitest run src/core/gcsim/consGaps.gen.test.ts` → `web/src/data/presetConsGaps.json`. Every
+   new preset needs it (`consGaps.test.ts` lists the ones not checked); after a change to the samples or the kits, all.
 
 ## 5. Recommendations and enemies
 

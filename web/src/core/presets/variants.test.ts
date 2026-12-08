@@ -2,7 +2,8 @@
 // preset's variant for a higher constellation takes its place (TeamSpec.variantOf), and a constellation effect that is a
 // condition of a hit reaches a sample gcsim ran at a lower one (Mualani's C1 on the first Surging Bite of a Blessing).
 import { describe, expect, it } from 'vitest'
-import { PRESETS, PRESET_VARIANTS, presetFor } from '.'
+import { PRESETS, PRESET_VARIANTS, presetFor, presetRotations } from '.'
+import { rotationLabel } from '../../app/consGapText'
 import { simulate } from '../engine/rotation'
 import type { TeamCtx } from '../engine/types'
 
@@ -35,5 +36,19 @@ describe('preset variants by constellation', () => {
     const v = PRESET_VARIANTS.find((x) => x.id === 'mualani-vaporize-c2')!
     expect(v.rotation().events.filter((e) => 'hit' in e && e.hit === 'surging' && e.member === 0).map((e) => e.conds?.['Mualani.c1First'])).toEqual([true, false, false, false])
     expect(dmg(v, 6) / dmg(v, 2) - 1).toBeCloseTo(0.547, 2)
+  })
+
+  it('the player can switch back to the preset at C2+, not to the C2 rotation below C2 (Max, 8 Dec 2026)', () => {
+    expect(presetFor(KEYS, 'mualani-vaporize', [2, 0, 0, 0], 'mualani-vaporize')?.id).toBe('mualani-vaporize')
+    expect(presetFor(KEYS, 'mualani-vaporize', [6, 0, 0, 0], 'mualani-vaporize-c2')?.id).toBe('mualani-vaporize-c2')
+    expect(presetFor(KEYS, 'mualani-vaporize', [1, 0, 0, 0], 'mualani-vaporize-c2')?.id).toBe('mualani-vaporize')
+    // (a pick from another team's rotations counts for nothing)
+    expect(presetFor(KEYS, 'mualani-vaporize', [2, 0, 0, 0], 'xiao-plunge')?.id).toBe('mualani-vaporize-c2')
+    const rots = presetRotations(KEYS, 'mualani-vaporize', [1, 0, 0, 0])
+    expect(rots.map((r) => [r.preset.id, r.ok])).toEqual([['mualani-vaporize', true], ['mualani-vaporize-c2', false]])
+    expect(rots.map((_, i) => rotationLabel(rots, i, 'ru'))).toEqual(['Муалани C0–C1', 'Муалани C2+'])
+    expect(rots.map((_, i) => rotationLabel(rots, i, 'en'))).toEqual(['Mualani C0–C1', 'Mualani C2+'])
+    // (a team with one rotation shows no switch)
+    expect(presetRotations(['Xiao', 'Faruzan', 'Xianyun', 'Furina'], 'xiao-plunge', [0, 0, 0, 0]).length).toBe(1)
   })
 })

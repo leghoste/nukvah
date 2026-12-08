@@ -3,7 +3,7 @@ import './App.css'
 import type { Lang, MemberInput } from './core/engine/types'
 import { getCharacter } from './core/engine/registry'
 import { optimiseTeam } from './core/engine/optimize'
-import { PRESETS } from './core/presets'
+import { PRESETS, presetRotations } from './core/presets'
 import { recFor } from './core/recs'
 import { calculate, condRows, condValue, type CalcResult } from './app/calc'
 import { decodeState, defaultMember, encodeState, type AppState, type TeamState } from './app/state'
@@ -40,6 +40,8 @@ import { matchSaved, mergeTeams, removeTeam, saveTeam, useSavedTeams, type Saved
 import { mergeTags } from './app/artTags'
 import { TeamPicker } from './app/TeamPicker'
 import { GCSIM_SUFFIX, presetName } from './app/presetInfo'
+import { consGaps } from './core/presets/consGaps'
+import { consGapAltLabel, consGapText, rotationLabel } from './app/consGapText'
 import { planFromText } from './app/ImportWizard'
 import { applyImport, siteKey } from './core/library/good'
 import { ascensionFor } from './core/stats'
@@ -285,6 +287,11 @@ export default function App() {
   const [teamPick, setTeamPick] = useState(false)
   const closeTeamPick = useCallback(() => setTeamPick(false), [])
   const pickPreset = (id: string) => { setTeam(presetTeam(id, lang)); setTeamPick(false) }
+  // members whose constellation the preset's rotation covers only in part, with another preset that covers it
+  const gaps = useMemo(() => (res.preset && !ownList(team) ? consGaps(res.preset, team.members) : []), [res.preset, team])
+  // the preset's rotations for its members' constellations (Mualani's C2 one): picked by them unless the player switched
+  // (Max, 8 Dec 2026: a rotation that changes on its own must let the player switch back)
+  const rots = useMemo(() => (res.preset && !ownList(team) ? presetRotations(team.members.map((m) => m.key), team.preset, team.members.map((m) => m.constellation)) : []), [res.preset, team])
   const pickSaved = (x: SavedTeam) => { setTeam(structuredClone(x.team)); setTeamPick(false) }
   const pickNew = () => { setTeam({ name: '', members: [], conds: {}, enemy: team.enemy }); setTeamPick(false) }
   // a KQM guide's team no preset has: its members on the KQM standard, the rotation from the panel's simulation
@@ -500,6 +507,7 @@ export default function App() {
             return (
               <MemberCard
                 key={`${i}-${m.key}`} lang={lang} index={i} m={m} party={team.members} stats={res.stats[i] ?? {}}
+                consGap={((g) => (g ? consGapText(g, lang) : undefined))(gaps.find((g) => g.member === i))}
                 conds={conds} condValue={(r) => condValue(team, r)}
                 share={res.sim ? res.sim.byMember[i] / res.sim.total : null} dmg={res.sim ? res.sim.byMember[i] / perRot : null}
                 hits={res.hits.filter((h) => h.member === i)} detail={detail}
@@ -531,6 +539,29 @@ export default function App() {
               <>
                 {res.preset && !ownList(team) && (
                   <p className={`preset-desc ${descOpen ? 'open' : ''}`} onClick={() => setDescOpen(!descOpen)} title={descOpen ? undefined : tr(lang, 'showAll')}>{res.preset.description[lang]}</p>
+                )}
+                {rots.length > 1 && (
+                  <div className="rotation-pick">
+                    <span>{lang === 'ru' ? 'Ротация:' : 'Rotation:'}</span>
+                    <div className="tabs" role="radiogroup" aria-label={lang === 'ru' ? 'Ротация' : 'Rotation'}>
+                      {rots.map((r, k) => (
+                        <button key={r.preset.id} role="radio" aria-checked={r.preset.id === res.preset!.id} className={r.preset.id === res.preset!.id ? 'on' : ''}
+                          disabled={!r.ok} title={r.ok ? undefined : lang === 'ru' ? `Доступно с C${r.cons}` : `From C${r.cons}`}
+                          onClick={() => setTeam({ ...team, rotationPick: r.preset.id })}>{rotationLabel(rots, k, lang)}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {gaps.length > 0 && (
+                  <div className="cons-gaps">
+                    {gaps.map((g) => (
+                      <p key={g.member}>
+                        <span className="cons-gap" aria-hidden="true">!</span>
+                        <span>{consGapText(g, lang)}.</span>
+                        {g.alt && <span className="cons-gap-alt">{consGapAltLabel(g, lang)} <button className="small ghost" onClick={() => pickPreset(g.alt!.id)}>{presetName(g.alt, lang)}</button></span>}
+                      </p>
+                    ))}
+                  </div>
                 )}
                 <div className="actions">
                   <button onClick={optimise} disabled={busy}>{busy ? tr(lang, 'optimising') : tr(lang, 'optimise')}</button>
