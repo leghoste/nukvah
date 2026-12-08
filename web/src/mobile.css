@@ -345,7 +345,7 @@
   .duel-card.foe { grid-template-columns: minmax(0, 1fr) 48px; text-align: right; background: linear-gradient(270deg, rgba(40, 24, 20, .92), rgba(60, 36, 28, .7)), #3b2a22; }
   .duel-card.foe:hover:not(:disabled) { background: linear-gradient(270deg, rgba(40, 24, 20, .92), rgba(60, 36, 28, .7)), #3b2a22; }
   .duel-card.foe .dc-face { order: 2; }
-  .dc-face { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #8d6a3c, #c79b55); box-shadow: 0 0 0 1px rgba(243, 223, 174, .5); }
+  .dc-face { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--night-2); box-shadow: 0 0 0 1px rgba(243, 223, 174, .5); }
   .dc-face img, .dc-face .tile { width: 100% !important; height: 100% !important; object-fit: cover; display: block; border-radius: 0; }
   .dc-info { display: grid; gap: 1px; min-width: 0; }
   .dc-info b { font-family: var(--display); font-size: 15px; line-height: 1.15; color: var(--gold-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
