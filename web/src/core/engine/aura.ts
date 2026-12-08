@@ -49,6 +49,9 @@ export interface AuraReaction {
 export interface EnemyAuraRules {
   /** share of Freeze the enemy resists; 1 = cannot be frozen */
   freezeResist?: number
+  /** Electro-Charged is Lunar-Charged here (a Moonsign team): Hydro and Electro still sit together, but the ticks and
+   *  what they take come as their own applications ('lunarcharged', as gcsim logs them), none from the model */
+  lunarCharged?: boolean
   /** sees every application before the aura does: return null to drop it, or a changed one */
   onApply?: (a: AuraApplication, sim: AuraSim) => AuraApplication | null
 }
@@ -196,6 +199,9 @@ export class AuraSim {
     // Shatter: a blunt or Geo hit on a frozen enemy removes Frozen whole
     if (this.dur.frozen >= ZERO && a.blunt && a.poise) this.cut('frozen', 0.15 * a.poise)
     if (this.dur.frozen >= ZERO && (a.blunt || a.element === 'geo')) { this.cut('frozen', 200); push('shattered', this.ready('shatter', 12)) }
+    // a Lunar-Charged tick, as gcsim logs it (an application of no gauge after the tick's hit): it takes 0.4U of both
+    // auras, as an Electro-Charged tick does (gcsim reactable/lunarcharged.go reduceLCAuraCB)
+    if ((a.element as string) === 'lunarcharged') { this.cut('electro', 10); this.cut('hydro', 10); this.checkEC(); return out }
     if (a.dur <= 0 || a.element === 'physical') return out
     const left = () => a.dur >= ZERO
     const spend = (c: number) => { a.dur = Math.max(a.dur - c, 0); a.reacted = true }
@@ -235,6 +241,7 @@ export class AuraSim {
       if (!a.reacted) this.attachNormal(a.element as AuraKey, a.dur)
       a.reacted = true
       this.ecMember = a.member
+      if (this.rules.lunarCharged) return
       if (this.ec === -1) {
         const src = (this.ec = this.f)
         const hit = () => {
@@ -384,7 +391,7 @@ export interface AuraStep { t: number; member: number; element: string; gauge: n
  *  the applications keep their gauge and ICD outcome, the auras and reactions are worked out anew. */
 export function replayAuras(steps: AuraStep[], rules: EnemyAuraRules = {}): { steps: AuraStep[]; reactions: AuraReaction[][]; index: number[] } {
   const order = steps.map((s, i) => ({ s, i })).sort((a, b) => a.s.t - b.s.t || a.i - b.i)
-  const sim = new AuraSim(rules)
+  const sim = new AuraSim(steps.some((s) => s.element === 'lunarcharged') ? { ...rules, lunarCharged: true } : rules)
   const first = order[0]?.s
   if (first) {
     sim.f = Math.round(first.t * 60)
