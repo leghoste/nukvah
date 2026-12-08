@@ -154,12 +154,12 @@ const CASES: { name: string; team: () => TeamCtx; acts: (t: TeamCtx) => GcsimAct
 
 /** Presets of 8 Dec 2026 whose actions the estimate does not time well yet (the presets themselves take gcsim's timing,
  * so their damage is not affected; only the editor's estimate before a run is): its drift then, as a ceiling that must
- * not grow. Xiao's jump-plunges in his Burst, Ayato's Shunsuiken strings, Raiden's Musou Isshin with Yae's and Sara's
+ * not grow. Ayato's Shunsuiken strings, Raiden's Musou Isshin with Yae's and Sara's
  * casts, Keqing's Stiletto recasts, Sandrone's and Nefer's Charged Attacks, Mualani's surfing walk; Mitya and Valeriy,
  * whose frames in frames.json are still the stand-ins' (Yae Miko, Keqing: tools/gcsim-frames APPROX) while our gcsim
  * build has their own (Gradient Detonation 181 f against a 96 f Charged Attack, the Mortar 46 f against an N1). */
 const ESTIMATE_GAPS: Record<string, number> = {
-  'xiao-plunge': 0.58, 'ayato-mono-hydro': 0.31, 'raiden-yae-sara': 0.31, 'keqing-aggravate': 0.25,
+  'ayato-mono-hydro': 0.31, 'raiden-yae-sara': 0.31, 'keqing-aggravate': 0.25,
   'sandrone-stellar-conduct': 0.28, 'nefer-lunar-bloom': 0.21, 'mitya-stellar-conduct': 0.17,
 }
 

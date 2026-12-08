@@ -485,7 +485,11 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   Baizhu: { status: [on('baizhu-a4', 'Baizhu.a4AfterHeal')], timed: (_q, i, hp) => ({ 'Baizhu.a1HpStatus': hp(i) > 50 }) },
   Candace: { status: [on('candace-q-dmg', 'Candace.afterBurst')] },
   Gaming: { status: [on('gaming-a4-dmg-bonus', 'Gaming.a4HpState')] },
-  Lynette: { status: [on('lynette-a1', 'Lynette.a1AfterBurst')] },
+  // Lynette: the element the Bogglecat Box took in is that of its Vivid Shots; C6 after Enigma Thrust (her infusion)
+  Lynette: {
+    status: [on('lynette-a1', 'Lynette.a1AfterBurst'), on('lynette-c6-buff', 'Lynette.c6AfterThrust')],
+    timed: (q, i) => (q.hitter === i && q.hit && /^Vivid Shot/.test(q.hit.abil ?? '') && ABSORB_IDX[q.hit.e] ? { 'Lynette.absorbed': ABSORB_IDX[q.hit.e]! } : {}),
+  },
   Freminet: { status: [on('freminet-stalking', 'Freminet.stalk'), on('freminet-a4-buff', 'Freminet.a4AfterShatter')] },
   Sethos: { status: [on('sethos-burst', 'Sethos.burst')] },
   // Layla C4: Dawn Star adds to one Normal or Charged hit per Shooting Stars volley (gcsim logs the hits it added to)

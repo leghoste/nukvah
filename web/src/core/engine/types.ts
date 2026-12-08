@@ -214,6 +214,10 @@ export interface Kit {
   generic?: boolean
   /** ported from one source only (e.g. GO) and not yet checked against an independent one */
   unverified?: boolean
+  /** an infusion this character gives the on-field Sword, Claymore or Polearm user (Bennett's C6 field, Chongyun's
+   * Skill field): the wielder's physical Normal, Charged and Plunging rows take its element while `when` holds (the
+   * giver as owner, the wielder as target) and no infusion of the wielder's own does (engine/registry.ts) */
+  teamInfusion?: { element: Element; weapons: string[]; when: (c: BuffCtx) => boolean }
 }
 
 export interface GearPassive {

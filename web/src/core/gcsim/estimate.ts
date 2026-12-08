@@ -411,7 +411,13 @@ export function tableOf(key: string, a: string, hit: number, form: Form | undefi
     case 'high_plunge': return { t: named ?? first(f, ['highPlungeFrames']) ?? { default: 70 }, lag: 0, hits }
     case 'low_plunge': return { t: named ?? first(f, ['lowPlungeFrames']) ?? { default: 70 }, lag: 0, hits }
     case 'dash': return { t: named ?? first(f, ['dashFrames']) ?? { default: measured(f, 'dash')?.exp ?? 20 }, lag: 0, hits }
-    case 'jump': return { t: named ?? { default: measured(f, 'jump')?.exp ?? 30 }, lag: 0, hits }
+    case 'jump': {
+      // a plunge straight out of the jump (Xianyun's Starwicker, a Stellar Swirl lift): gcsim lets it start 4 frames in
+      // for a low plunge and 8 for a high one, 5 and 9 with a sword or polearm (template/character/stam.go Jump); any
+      // other action waits out the whole jump
+      const long = ['sword', 'polearm'].includes(getCharacter(key).weaponType) ? 1 : 0
+      return { t: named ?? { default: measured(f, 'jump')?.exp ?? 30, LowPlunge: 4 + long, HighPlunge: 8 + long }, lag: 0, hits }
+    }
     // (a walk: as many frames as gcsim's `f`, 1 by default; anything can follow it at once)
     case 'walk': return { t: { default: Math.max(1, paramOf(a, 'f') ?? 1) }, lag: 0, hits }
     default: return { t: { default: 30 }, lag: 0, hits }
