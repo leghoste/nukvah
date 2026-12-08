@@ -29,6 +29,7 @@ describe('kqmRu', () => {
     expect(kqmRu('Nilou Bloom')).toBe('Нилу Блум')
     expect(kqmRu('Anemo Overvape (“Soup”)')).toBe('Анемо Овервейп («Суп»)')
     expect(kqmRu('DMC')).toBe('Дендро ГГ')
+    expect(kqmRu('Double Anemo + Double Pyro/Hydro/Electro/Cryo')).toBe('Два Анемо + Два Пиро/Гидро/Электро/Крио')
     expect(kqmRu('PHEC Flex')).toBe('ПГЭК флекс')
     expect(kqmRu('Electro-Charged (“Taser”)')).toBe('Заряжен («Тайзер»)')
     expect(kqmRu('Pyro Enabler')).toBe('Пиро энейблер')
