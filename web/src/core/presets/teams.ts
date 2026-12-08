@@ -184,4 +184,16 @@ export const TEAM_SPECS: TeamSpec[] = [
     members: () => [mem('Sandrone'), mem('YaeMiko'), mem('Odette'), mem('Qiqi')],
     script: 'yae skill, skill, skill; odette skill, skill; qiqi skill; sandrone charge, skill, charge, skill, burst, charge, skill',
   },
+  {
+    id: 'skirk-mona-freeze',
+    name: { en: 'Skirk / Vodyanitsa / Escoffier / Mona C4: Burst combo', ru: 'Скирк / Водяница / Эскофье / Мона C4: комбо со взрывом стихии' },
+    description: {
+      en: 'Vodyanitsa E → Escoffier E N1 → Mona E Q → Skirk E, 2[N2D] N2Q 2[N2D] N5D N2D N2C 2[N2D] N5, N4 while her Skill comes back: the guide’s hardest Seven-Phase Flash combo, its Burst cast inside Mona’s Omen. Mona C4 adds 15% CRIT Rate against the Omen-marked enemy. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Водяница E → Эскофье E N1 → Мона E Q → Скирк E, 2[N2D] N2Q 2[N2D] N5D N2D N2C 2[N2D] N5, N4, пока перезаряжается навык: самое сложное комбо Семифазной вспышки из гайда, взрыв стихии внутри Омена Моны. Мона C4 даёт +15% к шансу крит. попадания по врагу под Оменом. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['freeze', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}skirk-quickguide/#Example_Teams` },
+    members: () => [mem('Skirk'), mem('Vodyanitsa'), mem('Escoffier'), mem('Mona', 4)],
+    script: 'vodyanitsa skill; escoffier skill, attack; mona skill, burst; skirk skill, (attack:2, dash) x2, attack:2, burst, (attack:2, dash) x2, attack:5, dash, attack:2, dash, attack:2, charge, (attack:2, dash) x2, attack:5, attack:4',
+  },
 ]
