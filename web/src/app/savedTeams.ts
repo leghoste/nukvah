@@ -14,6 +14,15 @@ export interface SavedTeam {
   name: string
   team: TeamState
   updatedAt: number
+  /** the player's tags (app/artTags.ts: the one list of artifacts, weapons, builds and teams) */
+  tags?: string[]
+}
+
+/** tag ids as stored: strings only, each once */
+const tagList = (raw: unknown): string[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const xs = [...new Set(raw.filter((x): x is string => typeof x === 'string' && !!x))]
+  return xs.length ? xs : undefined
 }
 
 const KEY = 'teams'
@@ -46,7 +55,8 @@ const norm = (s: string) => s.trim().toLowerCase()
 /** the same name saves over the old team; a new name adds one. Returns the saved entry */
 export function saveTeam(name: string, team: TeamState, now = Date.now()): SavedTeam {
   const old = current.find((x) => norm(x.name) === norm(name))
-  const entry: SavedTeam = { id: old?.id ?? newId(), name: name.trim(), team: structuredClone({ ...team, name: name.trim() }), updatedAt: now }
+  // (a team saved over keeps its tags)
+  const entry: SavedTeam = { id: old?.id ?? newId(), name: name.trim(), team: structuredClone({ ...team, name: name.trim() }), updatedAt: now, ...(old?.tags ? { tags: old.tags } : {}) }
   void write(old ? current.map((x) => (x.id === old.id ? entry : x)) : [...current, entry])
   return entry
 }
@@ -78,7 +88,8 @@ export async function replaceTeams(raw: unknown): Promise<number> {
   const next: SavedTeam[] = []
   for (const x of Array.isArray(raw) ? (raw as Partial<SavedTeam>[]) : []) {
     const team = readTeam(x)
-    if (team) next.push({ id: typeof x.id === 'string' ? x.id : newId(), name: x.name!.trim(), team, updatedAt: Number.isFinite(x.updatedAt) ? x.updatedAt! : Date.now() })
+    const tags = tagList(x.tags)
+    if (team) next.push({ id: typeof x.id === 'string' ? x.id : newId(), name: x.name!.trim(), team, updatedAt: Number.isFinite(x.updatedAt) ? x.updatedAt! : Date.now(), ...(tags ? { tags } : {}) })
   }
   await load()
   await write(next)
@@ -86,8 +97,9 @@ export async function replaceTeams(raw: unknown): Promise<number> {
 }
 
 /** teams from an exported file (`nukvah.teams`): a new name is added, the same name keeps the newer copy. Anything
- * that does not read as a team is skipped. Returns how many were added or replaced */
-export async function mergeTeams(raw: unknown): Promise<number> {
+ * that does not read as a team is skipped. `tagIds`: how the file's tag ids map onto this device's (mergeTags).
+ * Returns how many were added or replaced */
+export async function mergeTeams(raw: unknown, tagIds?: Map<string, string>): Promise<number> {
   if (!Array.isArray(raw) || !raw.length) return 0
   await load()
   let next = [...current], n = 0
@@ -97,7 +109,8 @@ export async function mergeTeams(raw: unknown): Promise<number> {
     const at = Number.isFinite(x.updatedAt) ? x.updatedAt! : 0
     const old = next.find((y) => norm(y.name) === norm(x.name!))
     if (old && old.updatedAt >= at) continue
-    const entry: SavedTeam = { id: old?.id ?? newId(), name: team.name, team, updatedAt: at || Date.now() }
+    const tags = tagList(x.tags)?.map((t) => tagIds?.get(t) ?? t)
+    const entry: SavedTeam = { id: old?.id ?? newId(), name: team.name, team, updatedAt: at || Date.now(), ...(tags ? { tags } : {}) }
     next = old ? next.map((y) => (y.id === old.id ? entry : y)) : [...next, entry]
     n++
   }
@@ -107,6 +120,28 @@ export async function mergeTeams(raw: unknown): Promise<number> {
 
 export function removeTeam(id: string) {
   void write(current.filter((x) => x.id !== id))
+}
+
+/** a saved team's tags (none: the field goes) */
+export function setTeamTags(id: string, tags: string[]) {
+  void write(current.map((x) => {
+    if (x.id !== id) return x
+    const { tags: _old, ...rest } = x
+    return tags.length ? { ...rest, tags: [...new Set(tags)] } : rest
+  }))
+}
+
+/** a tag removed from the list: off every saved team too (app/artTags.ts removeTag) */
+export function dropTeamTag(tag: string) {
+  if (!current.some((x) => x.tags?.includes(tag))) return
+  void write(current.map((x) => (x.tags?.includes(tag) ? { ...x, tags: x.tags.filter((t) => t !== tag) } : x)))
+}
+
+/** how many saved teams carry each tag (the tag window's counts, with the library's items) */
+export function teamTagUses(list: SavedTeam[]): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const x of list) for (const id of x.tags ?? []) m.set(id, (m.get(id) ?? 0) + 1)
+  return m
 }
 
 /** a new name for a saved team; false when another team has it already (names are how saves find each other) */

@@ -219,7 +219,7 @@ export function Library({ lang, route = '', onOpenCalc }: { lang: Lang; route?: 
       {akasha && <AkashaImport lang={lang} onClose={() => setAkasha(false)} onFile={() => { setAkasha(false); fileRef.current?.click() }} />}
       {plan && lib && <ImportWizard lang={lang} lib={lib} plan={plan} teams={fileTeams.length + (plan.goTeams?.length ?? 0)} title={fileRest ? t('Merge with the other device', 'Объединение с другим устройством') : undefined} action={fileRest ? t('Merge', 'Объединить') : undefined}
         onClose={() => { setPlan(null); setFileTeams([]); setFileTags([]); setTwin(undefined); setFileRest(null) }}
-        onApply={async (next) => { setPlan(null); if (twin) setTravelerLook(twin); setTwin(undefined); const ids = await mergeTags(fileTags); setFileTags([]); await save(remapTags(next, ids)); await mergeTeams([...fileTeams, ...(plan.goTeams ? teamsFromGo(next, plan.goTeams, lang) : [])]); setFileTeams([]); await saveMeta({ lastImport: Date.now() })
+        onApply={async (next) => { setPlan(null); if (twin) setTravelerLook(twin); setTwin(undefined); const ids = await mergeTags(fileTags); setFileTags([]); await save(remapTags(next, ids)); await mergeTeams([...fileTeams, ...(plan.goTeams ? teamsFromGo(next, plan.goTeams, lang) : [])], ids); setFileTeams([]); await saveMeta({ lastImport: Date.now() })
           if (fileRest) { await mergeRest(fileRest); setFileRest(null); setTransferState({ got: undefined }) } }} />}
       {transfer && <TransferDialog lang={lang} lib={lib} save={save} code={transfer.code} onClose={() => setTransfer(null)} onMerge={mergeTransfer} />}
 

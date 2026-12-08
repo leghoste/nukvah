@@ -31,9 +31,12 @@ const TRANS_LABEL: Record<Transformative, { en: string; ru: string }> = {
   bloom: { en: 'Bloom', ru: 'Бутонизация' }, burgeon: { en: 'Burgeon', ru: 'Цветение' }, hyperbloom: { en: 'Hyperbloom', ru: 'Вегетация' },
 }
 
+/** the team's preset: the one it was picked as, else the first with its members */
+export const presetOf = (t: TeamState): Preset | undefined => presetFor(t.members.map((m) => m.key), t.preset)
+
 /** Defaults for a preset team: each condition's average over the gcsim timeline (toggles as uptime 0..1, stacks rounded). */
 function averageDefaults(t: TeamState): Conds {
-  const preset = presetFor(t.members.map((m) => m.key))
+  const preset = presetOf(t)
   if (!preset) return {}
   const avg = presetAverages(preset)
   const base: TeamCtx = { members: preset.team().members, active: 0, conds: {}, enemy: { level: 100, res: 0.1 } }
@@ -50,7 +53,7 @@ function averageDefaults(t: TeamState): Conds {
   return out
 }
 /** cache key: the team and its gear (gear effects' uptimes depend on what is equipped) */
-const avgId = (t: TeamState) => t.members.map((m) => `${m.key}:${m.weapon.key}:${Object.entries(m.artifacts.sets).filter(([, n]) => n >= 2).map(([k]) => k).join('+')}`).join('|')
+const avgId = (t: TeamState) => (presetOf(t)?.id ?? '') + '|' + t.members.map((m) => `${m.key}:${m.weapon.key}:${Object.entries(m.artifacts.sets).filter(([, n]) => n >= 2).map(([k]) => k).join('+')}`).join('|')
 const avgCache = new Map<string, Conds>()
 /** averages from the team's own gcsim run (the rotation panel): they win over a preset's, the player's choices over both */
 const runCache = new Map<string, Conds>()
@@ -191,7 +194,7 @@ export const ownList = (t: TeamState) =>
  * run (a team without a preset, or several enemies), with the moved buff windows and the enemy's HP; undefined when
  * there is none yet. `units`: the actions with their start frames, where known (set effects' uptimes) */
 export function rotationOf(t: TeamState, ctx: TeamCtx, lang: Lang) {
-  const preset = presetFor(t.members.map((m) => m.key))
+  const preset = presetOf(t)
   // a team without a preset, a preset's team with its own action list or script (a shared link opens that rotation, not
   // the preset's), or a fight with several enemies (a preset's sample has one): the rotation of the team's own gcsim run
   // (the rotation panel), once there is one

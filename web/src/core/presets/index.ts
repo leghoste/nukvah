@@ -392,7 +392,10 @@ export function rotationAverages(rot: Rotation): Conds {
   return out
 }
 
-/** A preset whose members are exactly the team's (any order is not supported: slots matter). */
-export function presetFor(keys: string[]): Preset | undefined {
-  return PRESETS.find((p) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i]))
+/** A preset whose members are exactly the team's (any order is not supported: slots matter). Several presets can have
+ * the same members (a variant's other rotation): the team's own preset id picks among them, else the first. */
+export function presetFor(keys: string[], id?: string): Preset | undefined {
+  const fits = (p: Preset) => p.members.length === keys.length && p.members.every((k, i) => k === keys[i])
+  const own = id ? PRESETS.find((p) => p.id === id) : undefined
+  return own && fits(own) ? own : PRESETS.find(fits)
 }

@@ -1,10 +1,11 @@
-// The player's tags (Allogenes: artifacts, weapons, builds): a name and a colour each, kept on this device in the
+// The player's tags (Allogenes: artifacts, weapons, builds, saved teams): a name and a colour each, kept on this device in the
 // library's database (record "artTags" of its meta store, named when only artifacts had tags); the items carry the tag
 // ids (LibArt.tags, LibWeapon.tags, Build.tags). One list for all three, so a tag like «Абисс» marks the whole kit. Shared by
 // every copy of the hook, like the library itself (useLibrary.ts).
 import { useEffect, useState } from 'react'
 import { loadRecord, saveMeta, saveRecord } from '../core/library/store'
 import { newId, type ArtTag, type Library } from '../core/library/types'
+import { dropTeamTag, teamTagUses, type SavedTeam } from './savedTeams'
 
 /** the palette a tag picks from: the elements' colours (bright, for the dark cards), then a few more */
 export const TAG_PALETTE = ['#ff8a5c', '#ffcf5a', '#b1e04a', '#74e8c4', '#4cc2ff', '#a4ecff', '#cf9bff', '#ff7fb0', '#e8e2d2', '#9a93b8']
@@ -59,16 +60,17 @@ export function addTag(name: string, color: string): ArtTag {
 export function updateTag(id: string, patch: Partial<Omit<ArtTag, 'id'>>) {
   void write(current.map((x) => (x.id === id ? { ...x, ...patch, ...(patch.name !== undefined ? { name: patch.name.trim() || x.name } : {}) } : x)))
 }
-/** the tag gone, and gone from every artifact, weapon and build */
+/** the tag gone, and gone from every artifact, weapon, build and saved team */
 export function removeTag(id: string, lib: Library): Library {
   void write(current.filter((x) => x.id !== id))
+  dropTeamTag(id)
   const off = <T extends { tags?: string[] }>(xs: T[]) => xs.map((x) => (x.tags?.includes(id) ? { ...x, tags: x.tags.filter((t) => t !== id) } : x))
   return { ...lib, arts: off(lib.arts), weapons: off(lib.weapons), builds: off(lib.builds) }
 }
 
-/** how many items carry each tag (artifacts, weapons and builds together) */
-export function tagUses(lib: Library): Map<string, number> {
-  const m = new Map<string, number>()
+/** how many items carry each tag (artifacts, weapons, builds and saved teams together) */
+export function tagUses(lib: Library, teams: SavedTeam[] = []): Map<string, number> {
+  const m = teamTagUses(teams)
   for (const x of [...lib.arts, ...lib.weapons, ...lib.builds]) for (const id of x.tags ?? []) m.set(id, (m.get(id) ?? 0) + 1)
   return m
 }
