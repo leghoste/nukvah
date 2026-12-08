@@ -72,7 +72,7 @@ export const Skirk: Kit = extendGeneric(data, {
     // GO applies this to Skirk only; the game text and gcsim (TalentLvlSkill, keys.SkirkPassive) give it to the party
     { id: 'a0', label: t('Skill level +1 for a Hydro/Cryo-only party', 'Уровень навыка +1 для отряда только из гидро/крио'), target: 'team',
       value: (c) => (onlyCryoHydro(c) ? { skillBoost: 1 } : {}) },
-    { id: 'serpent', label: t('Havoc: Serpent\'s Subtlety over 50', 'Опустошение: Змеиное коварство сверх 50'), target: 'self',
+    { id: 'serpent', label: t('Ruin: Serpent\'s Subtlety over 50', 'Разрушение: Змеиное коварство сверх 50'), target: 'self',
       cond: { id: 'burstSerpentOver', label: t('Points over 50', 'Очков сверх 50'), kind: 'stacks', max: 22, maxFor: serpentOver.maxFor, defaultFor: serpentOver.maxFor }, value: () => ({}) },
     { id: 'extinction', label: t('Havoc: Extinction active', 'Хаос: Опустошение активен'), target: 'self',
       cond: { id: 'burstExtinctionDmg', label: t('Extinction active', 'Опустошение активно'), kind: 'toggle', default: true }, value: () => ({}) },

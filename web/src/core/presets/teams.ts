@@ -22,6 +22,8 @@ export interface TeamSpec {
   script: string
   rotations?: number
   conds?: Conds
+  /** a nuke: the script once from the fight's start (full Energy), up to its last hit (Fixture.once) */
+  once?: true
 }
 
 /** a member with its guide's gear (or the gear of its role here) */
@@ -195,5 +197,18 @@ export const TEAM_SPECS: TeamSpec[] = [
     source: { kind: 'kqm', url: `${KQM}skirk-quickguide/#Example_Teams` },
     members: () => [mem('Skirk'), mem('Vodyanitsa'), mem('Escoffier'), mem('Mona', 4)],
     script: 'vodyanitsa skill; escoffier skill, attack; mona skill, burst; skirk skill, (attack:2, dash) x2, attack:2, burst, (attack:2, dash) x2, attack:5, dash, attack:2, dash, attack:2, charge, (attack:2, dash) x2, attack:5, attack:4',
+  },
+  {
+    id: 'skirk-ruin-nuke',
+    name: { en: 'Skirk / Vodyanitsa / Escoffier / Mona C4: Havoc: Ruin nuke', ru: 'Скирк / Водяница / Эскофье / Мона C4: нюк Разрушением' },
+    description: {
+      en: 'Vodyanitsa E → Escoffier E Q → Mona E Q → Skirk Q: Havoc: Ruin from the fight’s start with full Serpent’s Subtlety (the 12 points over 50 add to every slash), inside Mona’s Illusory Bubble, with 3 Death’s Crossing stacks. A nuke: its damage counts from the first action to the last slash, not as the DPS of a looped rotation. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Водяница E → Эскофье E Q → Мона E Q → Скирк Q: Хаос: Разрушение с начала боя с полным Змеиным коварством (12 очков сверх 50 усиливают каждый удар), под Иллюзорным пузырём Моны, с 3 уровнями Переправы смерти. Нюк: урон считается от первого действия до последнего удара, а не как DPS зацикленной ротации. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['nuke', 'freeze'],
+    source: { kind: 'nukvah' },
+    members: () => [mem('Skirk'), mem('Vodyanitsa'), mem('Escoffier'), mem('Mona', 4)],
+    script: 'vodyanitsa skill; escoffier skill, burst; mona skill, burst; skirk burst',
+    once: true,
   },
 ]
