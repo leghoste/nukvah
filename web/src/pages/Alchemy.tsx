@@ -211,7 +211,7 @@ export function Alchemy({ lang }: { lang: Lang }) {
           <div className="alch-duel">
             <button className={`duel-card char ele-${c.element}`} onClick={() => setOpen('char')} aria-label={c.name[lang]}
               style={{ '--bg': `url(${imgUrl('n', st.main.key)})` } as CSSProperties}>
-              <span className="dc-face"><img src={imgUrl('c', st.main.key)} alt="" /></span>
+              <span className="dc-face"><Tile src={imgUrl('c', st.main.key)} rarity={c.rarity} size={48} /></span>
               <span className="dc-info">
                 <b>{c.name[lang]}</b>
                 <small>{tr(lang, 'lv')} {st.main.level} · C{st.main.constellation}</small>
