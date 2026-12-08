@@ -1,7 +1,7 @@
 // The presets of teams.ts against their gcsim runs: every gcsim hit paired with a kit row (or a known reason), and
 // this engine's total within 0.5% of gcsim's.
 import { describe, expect, it } from 'vitest'
-import { PRESETS } from '.'
+import { PRESETS, PRESET_VARIANTS } from '.'
 import { TEAM_SPECS } from './teams'
 import { rotationFromGcsim } from './gcsim'
 import { simulate, timedSets } from '../engine/rotation'
@@ -10,7 +10,7 @@ import { computeTeamStats } from '../engine/aggregate'
 describe('presets from teams.ts against their gcsim run', () => {
   for (const s of TEAM_SPECS) {
     it(`${s.id}: sample present, every hit paired, within 0.5%`, () => {
-      const p = PRESETS.find((x) => x.id === s.id)
+      const p = [...PRESETS, ...PRESET_VARIANTS].find((x) => x.id === s.id)
       expect(p, `no sample: GEN_TEAMS=${s.id}`).toBeDefined()
       const tl = p!.timeline!
       const r = rotationFromGcsim(tl)

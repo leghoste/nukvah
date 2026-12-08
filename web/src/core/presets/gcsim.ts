@@ -110,6 +110,9 @@ export interface Query {
   timedOn: (c: number, withThisFrame?: boolean, permanent?: boolean) => string[]
   /** seconds since character c last started an action matching re (skill, burst...), if it has */
   sinceAction?: (c: number, re: RegExp) => number | undefined
+  /** how many of character c's hits named like `abil` landed before this hit since c last started an action matching
+   * `action` (Mualani's first Surging Bite of a Blessing), if c has started one */
+  hitsSince?: (c: number, abil: RegExp, action: RegExp) => number | undefined
   /** the gcsim hit being matched: element, flat_dmg, rejected mods, mv, ability, on-field character at the hit */
   hit?: { e: Element; fl?: number; /** the hitter's Max HP, logged with a hit that has flat damage */ hp?: number; off?: string[]; mv?: number; abil?: string; a?: number; mods?: string[]; modStats?: Record<string, Record<string, number>>; /** read statuses as they stand at the hit's frame, not from the modifiers listed with it (those are of the moment its stats were taken) */ liveRead?: boolean; /** one contributor's part of a Lunar reaction or Stellar Swirl hit: the enemy's RES shred as gcsim has it then */ reactionPart?: boolean }
   /** for a transformative reaction, which gcsim logs without modifiers: its owner's hit next to it, for gear effects only */
@@ -665,6 +668,10 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
         timedOn: (c, now, perm) => [...new Set(fx.status.filter((x) => x.c === c && (perm || x.x >= 0) && on(x, now ? hitF + 1 : f)).map((x) => x.k))],
         counter: (k, c) => { const v = fx.counters.filter((x) => x.k === k && x.c === c && x.f < f); return v.length ? v[v.length - 1].v : undefined },
         sinceAction: (c, re) => { const a = fx.actions.filter((x) => x.c === c && x.f <= f && re.test(x.a)).pop(); return a ? (f - a.f) / 60 : undefined },
+        hitsSince: (c, abil, action) => {
+          const a = fx.actions.filter((x) => x.c === c && x.f <= hitF && action.test(x.a)).pop()
+          return a ? new Set(fx.hits.filter((h) => h.c === c && h.f >= a.f && h.f < hitF && abil.test(h.abil ?? '')).map((h) => h.f)).size : undefined
+        },
       }
       Object.assign(out, tl.timed(q))
     }

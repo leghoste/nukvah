@@ -84,7 +84,7 @@ export function teamBuffs(team: TeamCtx, opt: BuffOptions = {}): OwnedBuff[] {
   team.members.forEach((m, i) => {
     const asc = ascOf(m)
     for (const b of m.ghost ? [] : getKit(m.key)?.buffs ?? []) {
-      if ((b.minConst ?? 0) > m.constellation) continue
+      if ((b.minConst ?? 0) > m.constellation || (b.maxConst ?? 6) < m.constellation) continue
       if ((b.minAsc ?? 0) > asc) continue
       out.push({ owner: i, buff: b })
     }
