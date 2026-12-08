@@ -102,7 +102,7 @@ const groups = <T extends { group?: string }>(rows: T[]) => uniq(rows.map((r) =>
 
 function Loading({ lang, guide, id }: { lang: Lang; guide: KqmGuide | null | undefined; id: string }) {
   if (guide === undefined) return <p className="hint-line">{tr(lang)('Loading…', 'Загрузка…')}</p>
-  return <p className="kq-none">{hasKqmGuide(id) ? tr(lang)('The guide did not load. Try again later.', 'Гайд не загрузился. Попробуй позже.') : KQM_LABEL.noGuide[lang]}</p>
+  return <p className="kq-none">{hasKqmGuide(id) ? tr(lang)('The guide did not load. Try again later.', 'Гайд не загрузился. Повторить можно позже.') : KQM_LABEL.noGuide[lang]}</p>
 }
 function Foot({ guide, lang }: { guide: KqmGuide; lang: Lang }) {
   return <p className="kq-foot"><a href={guide.src} target="_blank" rel="noreferrer">{KQM_LABEL.source[lang]}</a>{guide.updated && <> · {tr(lang)('updated', 'обновлён')} {guide.updated}</>}</p>

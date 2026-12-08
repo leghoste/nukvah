@@ -160,7 +160,7 @@ export function Picker({ lang, taken, onPick, onPickBuild, onPickLibChar, onClos
                 </button>
               ))}
             {lib && !lib.builds.length && !lib.chars.length && (
-              <p className="empty-note">{t('Nothing of your own yet. ', 'Своего пока ничего нет. ')}<a href="#/library">{t('Import your account (GOOD or Akasha) into Allogenes', 'Импортируй аккаунт (GOOD или Akasha) в «Аллогены»')}</a></p>
+              <p className="empty-note">{t('Nothing of your own yet. ', 'Своего пока ничего нет. ')}<a href="#/library">{t('Import your account (GOOD or Akasha) into Allogenes', 'Импорт аккаунта (GOOD или Akasha) в «Аллогены»')}</a></p>
             )}
           </div>
         ) : (

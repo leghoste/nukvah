@@ -269,7 +269,7 @@ export function Alchemy({ lang }: { lang: Lang }) {
                   </button>
                 ))}
                 <button className={`small ghost alch-pin ${pinned ? 'on' : ''}`} aria-pressed={pinned}
-                title={pinned ? t(lang, 'The arrows compare with the pinned numbers. Click to compare with the last change again', 'Стрелки сравнивают с закреплёнными числами. Нажми, чтобы снова сравнивать с прошлым изменением') : t(lang, 'The arrows show the last change. Pin these numbers to compare every later change with them', 'Стрелки показывают последнее изменение. Закрепи эти числа, чтобы сравнивать с ними все следующие')}
+                title={pinned ? t(lang, 'The arrows compare with the pinned numbers. Click to compare with the last change again', 'Стрелки сравнивают с закреплёнными числами. Нажатие вернёт сравнение с прошлым изменением') : t(lang, 'The arrows show the last change. Pin these numbers to compare every later change with them', 'Стрелки показывают последнее изменение. Закрепи эти числа, чтобы сравнивать с ними все следующие')}
                 onClick={() => { if (!pinned) setBase(valuesOf(res)); setPinned(!pinned) }}>
                 {pinned ? t(lang, 'Unpin', 'Открепить') : t(lang, 'Pin for comparison', 'Закрепить для сравнения')}
               </button>
@@ -502,7 +502,7 @@ function EnemyCard({ lang, enemy, onChange }: { lang: Lang; enemy: AlchemyEnemy;
                     onChange={(ev) => { const x = +ev.target.value; if (ev.target.value !== '' && Number.isFinite(x)) setRes(el, x / 100) }} />
                 </label>
               ) : (
-                <button key={el} className={resClass(r)} title={`${ELE_WORD[el][lang]}: ${t(lang, 'click to change', 'нажми, чтобы изменить')}`} onClick={() => setEditing(el)}>
+                <button key={el} className={resClass(r)} title={`${ELE_WORD[el][lang]}: ${t(lang, 'click to change', 'изменить по нажатию')}`} onClick={() => setEditing(el)}>
                   <GameElement element={el} size={22} />
                   <b>{r === 'immune' ? t(lang, 'immune', 'иммунитет') : `${Math.round(r * 100)}%`}</b>
                   <span className="res-bar"><i style={{ width: `${r === 'immune' ? 100 : Math.min(100, Math.max(3, r * 50))}%` }} /></span>

@@ -53,9 +53,9 @@ export function EnemyPicker({ lang, current, onPick, onClose }: {
 
   return (
     <div className="picker-backdrop" {...backdrop}>
-      <div className="picker enemy-picker" role="dialog" aria-label={t('Pick an enemy', 'Выбери противника')}>
+      <div className="picker enemy-picker" role="dialog" aria-label={t('Enemy selection', 'Выбор противника')}>
         <div className="picker-head">
-          <h2>{t('Pick an enemy', 'Выбери противника')}</h2>
+          <h2>{t('Enemy selection', 'Выбор противника')}</h2>
           <input ref={input} className="picker-search" placeholder={t('Search all enemies', 'Поиск по всем противникам')} value={q} onChange={(ev) => setQ(ev.target.value)} />
           <button className="x" onClick={onClose} aria-label={tr(lang, 'close')} title={tr(lang, 'close')}>✕</button>
           <div className="tabs picker-tabs enemy-picker-families" role="tablist">

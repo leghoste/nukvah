@@ -45,16 +45,16 @@ export function Qr({ text, size = 176, label }: { text: string; size?: number; l
 const failText = (why: TransferFailure, retry: number | undefined, t: (en: string, ru: string) => string) => {
   const min = Math.max(1, Math.ceil((retry ?? 600) / 60))
   switch (why) {
-    case 'network': return t('No connection to the transfer server. Check the internet and try again.', 'Нет связи с сервером переноса. Проверь интернет и попробуй ещё раз.')
+    case 'network': return t('No connection to the transfer server. Check the internet and try again.', 'Нет связи с сервером переноса. Стоит проверить интернет и повторить попытку.')
     case 'none': return t('No data under this code: it has been used already, has expired (codes live 10 minutes), or has a typo.', 'По этому коду ничего нет: он уже использован, истёк (код живёт 10 минут) или в нём опечатка.')
-    case 'rate': return t(`Too many wrong codes from this network. Try again in ${min} min.`, `Слишком много неверных кодов из этой сети. Попробуй через ${min} мин.`)
-    case 'too-large': return t('Too much data for one transfer (over 4 MB packed). Move it with a file instead: Export here, Import there.', 'Слишком много данных для одного переноса (больше 4 МБ в сжатом виде). Перенеси файлом: «Экспорт» здесь, «Импорт» там.')
-    case 'full': return t('The transfer server is busy. Try again in a minute.', 'Сервер переноса сейчас занят. Попробуй через минуту.')
-    case 'version': return t('The other device runs a newer version of the site. Reload this page and send again.', 'На другом устройстве более новая версия сайта. Обнови эту страницу и отправь ещё раз.')
-    case 'browser': return t('This browser cannot unpack the data. Update the browser and send again.', 'Этот браузер не умеет распаковывать данные. Обнови браузер и отправь ещё раз.')
+    case 'rate': return t(`Too many wrong codes from this network. Try again in ${min} min.`, `Слишком много неверных кодов из этой сети. Повторить можно через ${min} мин.`)
+    case 'too-large': return t('Too much data for one transfer (over 4 MB packed). Move it with a file instead: Export here, Import there.', 'Слишком много данных для одного переноса (больше 4 МБ в сжатом виде). Перенести их можно файлом: «Экспорт» здесь, «Импорт» там.')
+    case 'full': return t('The transfer server is busy. Try again in a minute.', 'Сервер переноса сейчас занят. Повторить можно через минуту.')
+    case 'version': return t('The other device runs a newer version of the site. Reload this page and send again.', 'На другом устройстве более новая версия сайта: эту страницу нужно обновить и отправить данные ещё раз.')
+    case 'browser': return t('This browser cannot unpack the data. Update the browser and send again.', 'Этот браузер не умеет распаковывать данные: браузер нужно обновить и отправить данные ещё раз.')
     case 'crypto': return t('Transfer works only on the site itself (an https page).', 'Перенос работает только на самом сайте (страница https).')
-    case 'format': return t('The data did not open. Send it again from the other device.', 'Данные не открылись. Отправь их с другого устройства ещё раз.')
-    default: return t('The transfer server answered with an error. Try again.', 'Сервер переноса ответил ошибкой. Попробуй ещё раз.')
+    case 'format': return t('The data did not open. Send it again from the other device.', 'Данные не открылись: их нужно отправить с другого устройства ещё раз.')
+    default: return t('The transfer server answered with an error. Try again.', 'Сервер переноса ответил ошибкой. Попытку можно повторить.')
   }
 }
 
@@ -226,8 +226,8 @@ export function TransferDialog({ lang, lib, save, code: code0, onClose, onMerge 
             </div>
             {boxState !== 'taken' && (
               <ul className="tr-ways">
-                <li><Camera /><b>{t('Point the phone camera at the QR code', 'Наведи камеру телефона на QR-код')}</b><small>{t('The site opens there and takes the data by itself.', 'Там откроется сайт и сам заберёт данные.')}</small></li>
-                <li><Keys /><b>{t('Or type the code there', 'Или введи код там')}</b><small>{t('Allogenes → Transfer data → Receive here.', 'Аллогены → «Перенести данные» → «Получить сюда».')}</small></li>
+                <li><Camera /><b>{t('Point the phone camera at the QR code', 'QR-код для камеры телефона')}</b><small>{t('The site opens there and takes the data by itself.', 'Там откроется сайт и сам заберёт данные.')}</small></li>
+                <li><Keys /><b>{t('Or type the code there', 'Или код вручную на телефоне')}</b><small>{t('Allogenes → Transfer data → Receive here.', 'Аллогены → «Перенести данные» → «Получить сюда».')}</small></li>
               </ul>
             )}
           </>
@@ -264,7 +264,7 @@ export function TransferDialog({ lang, lib, save, code: code0, onClose, onMerge 
   } else {
     body = (
       <div className="tr-pane">
-        <p className="wiz-note">{t('On the other device: Allogenes → Transfer data → Make a code. Then scan its QR code with this device\'s camera, or type the code here.', 'На другом устройстве: Аллогены → «Перенести данные» → «Получить код». Потом наведи камеру этого устройства на его QR-код или введи код здесь.')}</p>
+        <p className="wiz-note">{t('On the other device: Allogenes → Transfer data → Make a code. Then scan its QR code with this device\'s camera, or type the code here.', 'На другом устройстве: Аллогены → «Перенести данные» → «Получить код». Потом отсканировать его QR-код камерой этого устройства или ввести код здесь.')}</p>
         <form className="tr-enter" onSubmit={(e) => { e.preventDefault(); void receive() }}>
           <input className="tr-code-input" value={typed} onChange={(e) => { setTyped(tidyCode(e.target.value)); setError(null) }} placeholder="XXXX-XXXX" aria-label={t('Code', 'Код')}
             autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} inputMode="text" maxLength={12} autoFocus={!code0} />

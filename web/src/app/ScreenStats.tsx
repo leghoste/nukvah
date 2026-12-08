@@ -33,9 +33,9 @@ const fromBuild = (b: Build, lib: Library, m: MemberInput): MemberInput | null =
 
 const T = {
   kqm: { en: 'KQM', ru: 'KQM' }, kqmHint: { en: 'Expert: KQM standard artifacts, 20 liquid substat rolls on top of 2 fixed ones of each', ru: 'Для знающих: артефакты по стандарту KQM, 20 «жидких» роллов поверх 2 фиксированных каждого саба' },
-  screen: { en: 'Stats', ru: 'Цифры' }, screenHint: { en: 'Type the numbers of your character screen in the game; the weapon and the set still give their passives', ru: 'Введи цифры с экрана персонажа в игре; оружие и сет по-прежнему дают пассивки' },
+  screen: { en: 'Stats', ru: 'Цифры' }, screenHint: { en: 'Type the numbers of your character screen in the game; the weapon and the set still give their passives', ru: 'Цифры с экрана персонажа в игре; оружие и сет по-прежнему дают пассивки' },
   mine: { en: 'Mine', ru: 'Мои' }, mineHint: { en: 'Your own artifacts (GOOD import); the Allogenes library comes next', ru: 'Свои артефакты (импорт GOOD); библиотека «Аллогены» на подходе' },
-  mineOff: { en: 'No build of this character in your library (Allogenes): import your account there', ru: 'В библиотеке («Аллогены») нет сборки этого персонажа: импортируй туда аккаунт' },
+  mineOff: { en: 'No build of this character in your library (Allogenes): import your account there', ru: 'В библиотеке («Аллогены») нет сборки этого персонажа: туда сначала импортируется аккаунт' },
   build: { en: 'Build', ru: 'Сборка' }, asInGame: { en: 'as in the game', ru: 'как в игре' },
   snapshot: { en: 'Own artifacts (imported, or a build from another device): their real stats are used', ru: 'Свои артефакты (импорт или сборка с другого устройства): считаются их настоящие статы' },
   unlink: { en: 'To numbers', ru: 'В цифры' }, unlinkHint: { en: 'Keep these numbers in the Stats mode, apart from the library', ru: 'Оставить эти цифры в режиме «Цифры», без связи с библиотекой' },
@@ -44,7 +44,7 @@ const T = {
   changed: { en: 'Changed here', ru: 'Изменено здесь' }, saveTo: { en: 'Save to the build', ru: 'Сохранить в сборку' }, saveNew: { en: 'Save as new', ru: 'Сохранить как новую' },
   updated: { en: 'The build changed in the library.', ru: 'Сборка обновилась в библиотеке.' }, pull: { en: 'Pull it', ru: 'Подтянуть' },
   copy: { en: 'copy', ru: 'копия' },
-  follows: { en: 'KQM standard numbers until you change one', ru: 'Цифры стандарта KQM, пока ты их не изменишь' },
+  follows: { en: 'KQM standard numbers until you change one', ru: 'Цифры стандарта KQM, до первой правки' },
   more: { en: 'More', ru: 'Ещё' },
   white: { en: 'base', ru: 'база' },
   refit: { en: 'The numbers follow the new gear (same artifacts).', ru: 'Цифры пересчитаны под новую экипировку (артефакты те же).' },
