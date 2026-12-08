@@ -10,6 +10,7 @@ import { specFor } from '../gcsim/charSpecs'
 import { teamVesnaPremium, VESNA_SCRIPT } from '../verify/gcsimTeams'
 import vesnaSample from './fixtures/gcsim-vesna.json'
 import type { PresetSource, TeamKind } from './kinds'
+import { TEAM_SPECS, teamOf, type TeamSpec } from './teams'
 
 export interface Preset {
   id: string
@@ -79,6 +80,21 @@ function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 
   }
 }
 
+// samples of the presets in teams.ts (GEN_TEAMS in teamsGen.test.ts)
+const TEAM_SAMPLES = import.meta.glob('./fixtures/team-*.json', { eager: true, import: 'default' }) as Record<string, unknown>
+const GCSIM_NAME = { en: ' (gcsim timeline)', ru: ' (таймлайн gcsim)' }
+/** a preset of teams.ts, once its sample is written */
+function teamPreset(s: TeamSpec): Preset[] {
+  const raw = TEAM_SAMPLES[`./fixtures/team-${s.id}.json`]
+  if (!raw) return []
+  const tl = { ...ownSample(raw, s.script, () => teamOf(s)), ...(s.rotations ? { rotations: s.rotations } : {}) }
+  return [{
+    id: s.id, kinds: s.kinds, source: s.source, description: s.description,
+    name: { en: s.name.en + GCSIM_NAME.en, ru: s.name.ru + GCSIM_NAME.ru },
+    ...fromGcsim(tl, s.id, true),
+  }]
+}
+
 const DURATION = (buffWindows as { buffs: Record<string, { durationS?: number }> }).buffs
 
 /** Windows by the game rules for a rotation without gcsim timers: a timed on/off buff starts where it first covers a
@@ -134,7 +150,7 @@ export const PRESETS: Preset[] = [
     name: { en: 'Zibai Lunar-Crystallize', ru: 'Цзы Бай: лунный кристалл' },
     description: {
       en: 'Columbina E (Q) → Linnea E → Illuga Q E → Zibai E, [N4 + Stride] ×4, N1 Q. Two 18s rotations, Columbina Burst every other one.',
-      ru: 'Колумбина E (Q) → Линнея E → Иллуга Q E → Цзы Бай E, [N4 + поступь] ×4, N1 Q. Две ротации по 18 с, взрыв стихии Колумбины через одну.',
+      ru: 'Коломбина E (Q) → Линнея E → Иллуги Q E → Цзы Бай E, [N4 + поступь] ×4, N1 Q. Две ротации по 18 с, взрыв стихии Коломбины через одну.',
     },
     members: ['Zibai', 'Linnea', 'Columbina', 'Illuga'],
     team: () => zibaiLunarTeam({ zibaiSig: true, linneaSig: true }),
@@ -203,10 +219,10 @@ export const PRESETS: Preset[] = [
     id: 'skirk-freeze',
     kinds: ['freeze'],
     source: { kind: 'kqm', url: 'https://keqingmains.com/q/skirk-quickguide/#Example_Teams' },
-    name: { en: 'Skirk / Escoffier / Furina / Citlali (gcsim timeline)', ru: 'Скирк / Эскоффье / Фурина / Ситлали (таймлайн gcsim)' },
+    name: { en: 'Skirk / Escoffier / Furina / Citlali (gcsim timeline)', ru: 'Скирк / Эскофье / Фурина / Ситлали (таймлайн gcsim)' },
     description: {
       en: 'Furina E, dash, Q → Citlali E N1 → Escoffier E Q → Skirk E, N5, dash, N2, Q, N5, dash, N5, Charged, N5. Shreds, Fanfare, HP and Death’s Crossing stacks follow a gcsim sample (no Void Rifts absorbed); the total matches gcsim within 0.5%. Gear from the KQM guides (each character’s first weapon and set, KQMS substats); with it a fresh gcsim run matches within 3%. Change the gear freely, the rotation stays.',
-      ru: 'Фурина E, рывок, Q → Ситлали E N1 → Эскоффье E Q → Скирк E, N5, рывок, N2, Q, N5, рывок, N5, заряженная, N5. Снижение сопротивлений, фанфары, HP и уровни Переправы смерти взяты из примера gcsim (без поглощённых разломов); сумма совпадает с gcsim до 0,5%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
+      ru: 'Фурина E, рывок, Q → Ситлали E N1 → Эскофье E Q → Скирк E, N5, рывок, N2, Q, N5, рывок, N5, заряженная, N5. Снижение сопротивлений, фанфары, HP и уровни Переправы смерти взяты из примера gcsim (без поглощённых разломов); сумма совпадает с gcsim до 0,5%. Снаряжение из гайдов KQM (первое оружие и сет каждого персонажа, сабстаты KQMS); с ним свежий прогон gcsim совпадает до 3%. Снаряжение можно менять, ротация сохранится.',
     },
     ...fromGcsim(TIMELINES.skirk, 'skirk'),
   },
@@ -353,6 +369,7 @@ export const PRESETS: Preset[] = [
     },
     ...fromGcsim(TIMELINES.yoimiya, 'yoimiya'),
   },
+  ...TEAM_SPECS.flatMap(teamPreset),
 ]
 
 const averages = new Map<string, Conds>()
