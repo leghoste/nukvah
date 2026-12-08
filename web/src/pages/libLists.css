@@ -126,3 +126,12 @@
 @media (max-width: 760px) {
   .team-new-slot-main { flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; min-height: 0; }
 }
+
+/* a team's tags open for changes (the Tags button): the editors' tag field on a light panel across the card */
+.team-tags { grid-column: 1 / -1; padding: 9px 11px; border-radius: 9px; background: var(--parch); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.team-head .art-tags { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; margin: 0 0 0 4px; align-self: center; font-family: 'Golos Text', system-ui, sans-serif; text-shadow: none; }
+@media (max-width: 760px) {
+  .team-head h3 { flex-wrap: wrap; }
+  .team-head h3 .team-name-text { flex: 1 1 0; }
+  .team-head .art-tags { order: 5; flex: 1 1 100%; margin: 0; }
+}
