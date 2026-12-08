@@ -3,7 +3,7 @@ import type { Conds, TeamCtx, Text } from '../engine/types'
 import { loadFixture, rotationFromGcsim, TIMELINES, type GcsimTimeline } from './gcsim'
 import { charTimed, gearTimed } from '../gcsim/gearMods'
 import { zibaiLunarRotation, zibaiLunarTeam } from './zibaiLunar'
-import { editRotation, presetUnits, type Unit } from './edit'
+import { editRotation, presetUnits, retimeSample, type Speed, type Unit } from './edit'
 import buffWindows from '../../data/buffWindows.json'
 import { presetGear } from '../recs'
 import { specFor } from '../gcsim/charSpecs'
@@ -26,8 +26,11 @@ export interface Preset {
   script?: string
   /** the sample's actions with their start frames (gcsim presets) */
   units?: () => Unit[]
-  /** the rotation rebuilt for an edited action list (indices into units(), new order, repeats allowed) */
-  edit?: (order: number[]) => { rotation: Rotation; windows: Record<string, { a: number; b: number }[]>; starts: number[] }
+  /** the rotation rebuilt for an edited action list (indices into units(), new order, repeats allowed); with `speed`,
+   * Normal Attacks take the frames of the ATK SPD they now have (edit.ts) */
+  edit?: (order: number[], speed?: Speed) => { rotation: Rotation; windows: Record<string, { a: number; b: number }[]>; starts: number[] }
+  /** the unedited sample at the ATK SPD the player's team has; undefined where it is the sample's everywhere */
+  retime?: (speed: Speed) => { rotation: Rotation; windows: Record<string, { a: number; b: number }[]>; starts: number[] } | undefined
 }
 
 // gcsim runs of the presets' scripts with the KQM guides' gear (written by GEN_KQM=1 in core/gcsim/gcsimRun.test.ts)
@@ -52,7 +55,7 @@ function ownSample(raw: unknown, script: string, team: () => TeamCtx): GcsimTime
 }
 
 /** A preset whose rotation is gcsim's sample timeline (built once, on first use). */
-function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 'members' | 'team' | 'rotation' | 'windows' | 'units' | 'edit' | 'script' | 'timeline'> {
+function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 'members' | 'team' | 'rotation' | 'windows' | 'units' | 'edit' | 'retime' | 'script' | 'timeline'> {
   const tl = own ? tl0 : withKqm(name, tl0)
   let un: Unit[] | undefined
   let rot: Rotation | undefined
@@ -65,7 +68,8 @@ function fromGcsim(tl0: GcsimTimeline, name: string, own = false): Pick<Preset, 
     script: tl.script,
     timeline: tl,
     units: () => (un ??= presetUnits(tl)),
-    edit: (order) => editRotation(tl, (rot ??= rotationFromGcsim(tl).rotation), (win ??= statusWindows(tl)), (un ??= presetUnits(tl)), order),
+    edit: (order, speed) => editRotation(tl, (rot ??= rotationFromGcsim(tl).rotation), (win ??= statusWindows(tl)), (un ??= presetUnits(tl)), order, speed),
+    retime: (speed) => retimeSample(tl, (rot ??= rotationFromGcsim(tl).rotation), (win ??= statusWindows(tl)), (un ??= presetUnits(tl)), speed),
   }
 }
 

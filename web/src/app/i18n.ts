@@ -150,6 +150,7 @@ export const STAT_LABEL: Record<string, Record<Lang, string>> = {
   enerRech_: { en: 'Energy Recharge', ru: 'Восст. энергии' },
   critRate_: { en: 'CRIT Rate', ru: 'Шанс крита' }, critDMG_: { en: 'CRIT DMG', ru: 'Крит. урон' },
   heal_: { en: 'Healing Bonus', ru: 'Бонус лечения' },
+  atkSPD_: { en: 'ATK SPD', ru: 'Скорость атаки' },
   geo_dmg_: { en: 'Geo DMG', ru: 'Гео урон' }, hydro_dmg_: { en: 'Hydro DMG', ru: 'Гидро урон' },
   pyro_dmg_: { en: 'Pyro DMG', ru: 'Пиро урон' }, electro_dmg_: { en: 'Electro DMG', ru: 'Электро урон' },
   cryo_dmg_: { en: 'Cryo DMG', ru: 'Крио урон' }, anemo_dmg_: { en: 'Anemo DMG', ru: 'Анемо урон' },

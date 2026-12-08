@@ -189,6 +189,36 @@
   see: [fanfare]
   ui: { stat: [heal_] }
 
+- id: atk-spd
+  category: stats
+  level: 2
+  name: { en: ATK SPD, ru: Скорость атаки }
+  official: [en, ru]
+  aka: { en: [attack speed], ru: [] }
+  short:
+    en: Speeds up attack animations, so more hits fit into the same time. It works on Normal Attacks (and the Charged Attacks of a few characters) and is not shown on the in-game character screen.
+    ru: Ускоряет анимации атак, так что за то же время помещается больше ударов. Действует на обычные атаки (и на заряженные атаки немногих персонажей) и не показывается в окне характеристик в игре.
+  body:
+    en: |
+      Bonuses come from weapons (Song of Broken Pines, Skyward Spine, Tulaytullah's Remembrance), sets (Desert Pavilion Chronicle) and kits (Chongyun's field, Mika's Soulwind, the Bursts of Razor and Itto) and add up into one value. Game texts often say "Normal ATK SPD": such a bonus leaves Charged Attacks as they are. Of Charged Attacks, only those of Itto, Noelle, Wanderer and Ifa get faster.
+
+      An attack step gets shorter, its hit does not come sooner: an attack cancelled right at its hit (into a Skill, a Burst, a dash or a swap) gains nothing, while a string of Normal Attacks or a Normal Attack into a Charged Attack does.
+
+      The calculator follows gcsim: the first 10% count in full, anything above at half, 60% at most, and the frames saved are rounded down. So 12% shortens a 34-frame step by 11%, to 31 frames. When the gear on a preset or an edited rotation changes a Normal Attack's ATK SPD, its steps take the frames gcsim gives at the new value; where the rotation waited for a cooldown or energy, the wait takes up what the speed saves, and the rotation keeps its length.
+    ru: |
+      Бонусы дают оружие (Песнь разбитых сосен, Небесная ось, Воспоминания Тулайтуллы), сеты (Хроники Чертогов в пустыне) и киты (поле Чун Юня, Ветер духа Мики, взрывы стихии Рэйзора и Итто); они складываются в одно значение. В текстах игры часто стоит «скорость обычной атаки»: такой бонус заряженные атаки не трогает. Из заряженных атак быстрее становятся только атаки Итто, Ноэлль, Странника и Ифы.
+
+      Укорачивается шаг атаки, а не путь до её удара: атака, отменённая сразу на ударе (навыком, взрывом стихии, рывком или сменой персонажа), ничего не выигрывает, а серия обычных атак или обычная атака перед заряженной выигрывает.
+
+      Калькулятор считает как gcsim: первые 10% идут полностью, всё сверх них вполовину, не больше 60%, а сэкономленные кадры округляются вниз. 12% укорачивают шаг в 34 кадра на 11%, до 31 кадра. Когда снаряжение на пресете или изменённая ротация меняет скорость обычной атаки, её шаги берут кадры, которые gcsim даёт при новом значении; там, где ротация ждала отката или энергии, сэкономленное уходит в ожидание, и длина ротации не меняется.
+  see: [frames, animation-cancel, normal-attack, charged-attack]
+  sources: [gcsim-atkspd, game-amber]
+  status: partial
+  note:
+    en: 'The 10% / half / 60% curve is gcsim''s model; not checked against a second source yet.'
+    ru: 'Кривая 10% / половина / 60% это модель gcsim; со вторым источником пока не сверена.'
+  ui: { stat: [atkSPD_] }
+
 - id: shield-strength
   category: stats
   name: { en: Shield Strength, ru: Прочность щита }

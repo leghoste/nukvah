@@ -247,7 +247,7 @@ export function MemberCard({ lang, index, m, party, stats, conds, condValue, onC
         <Recs lang={lang} m={m} onChange={onChange} rank={rank} rankGcsim={rankGcsim} />
 
         <dl className="statline">
-          {SHOWN_STATS.map((k) => (
+          {[...SHOWN_STATS, ...(stats.atkSPD_ ? ['atkSPD_'] : [])].map((k) => (
             <div key={k} title={STAT_LABEL[k][lang]}><dt><StatIcon stat={k} size={14} /> {short(k, lang)}</dt><dd>{fmtStat(k, stats[k] ?? 0, lang)}</dd></div>
           ))}
         </dl>

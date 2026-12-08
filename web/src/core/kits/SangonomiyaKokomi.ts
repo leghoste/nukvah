@@ -27,6 +27,8 @@ export const SangonomiyaKokomi: Kit = extendGeneric(data, {
         const hp = ownerTotal(c, 'hp')
         return { normal_dmgInc: (at(B[3], lv(c)) + a4(c)) * hp, charged_dmgInc: (at(B[4], lv(c)) + a4(c)) * hp, skill_dmgInc: at(B[8], lv(c)) * hp }
       } },
+    { id: 'c4', label: t('C4: Normal Attack SPD +10% in the Burst', 'C4: скорость обычной атаки +10% во взрыве'), target: 'self', minConst: 4,
+      cond: { id: 'burst', label: t('In the Burst', 'Во взрыве'), kind: 'toggle', default: true }, value: () => ({ atkSPD_: scalar(sp, 'constellation4', 0) }) },
     { id: 'c6', label: t('C6: Hydro DMG +40%', 'C6: гидро урон +40%'), target: 'self', minConst: 6,
       cond: { id: 'c6', label: t('After healing an ally above 80% HP', 'После лечения союзника с HP > 80%'), kind: 'toggle', default: false },
       value: () => ({ hydro_dmg_: scalar(sp, 'constellation6', 1) }) },

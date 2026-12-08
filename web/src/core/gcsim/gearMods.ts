@@ -44,7 +44,7 @@ const MILLENNIAL = ['FreedomSworn', 'SongOfBrokenPines', 'ElegyForTheEnd']
 const ELEMENTS = ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro']
 export const STAT_OF: Record<string, string[]> = {
   'atk%': ['atk_'], 'hp%': ['hp_'], 'def%': ['def_'], atk: ['atk', 'atk_total'], hp: ['hp'], def: ['def'], em: ['eleMas', 'eleMas_total'], er: ['enerRech_'],
-  cr: ['critRate_'], cd: ['critDMG_'], heal: ['heal_'], 'phys%': ['physical_dmg_'],
+  cr: ['critRate_'], cd: ['critDMG_'], heal: ['heal_'], 'phys%': ['physical_dmg_'], 'atkspd%': ['atkSPD_'],
   ...Object.fromEntries(ELEMENTS.map((e) => [`${e}%`, [`${e}_dmg_`]])),
 }
 

@@ -9,6 +9,8 @@ import { Sheet } from './Sheet'
 import type { Lang, TeamCtx } from '../core/engine/types'
 import type { GcsimAction } from '../core/gcsim/config'
 import { getCharacter, getWeapon } from '../core/engine/registry'
+import { computeTeamStats } from '../core/engine/aggregate'
+import { atkSpdOf } from '../core/engine/atkSpd'
 import artifactSets from '../data/artifactSets.json'
 import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
 import { baseOf, estimate, fillFor, hitsOf, paramOf, walkSaving, WALK_MIN, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
@@ -68,8 +70,10 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
   const cons = ctx.members.map((m) => m.constellation)
   const forms = useMemo(() => formsOf(acts, keys, cons), [JSON.stringify(acts), keys.join('|'), cons.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
   // (gear that cuts cooldowns: Sacrificial weapons, Thundering Fury, the Gambler; opponents for Xiao's C6)
-  const opts: EstOpts = useMemo(() => ({ gear: ctx.members.map((m) => ({ weapon: m.weapon.key, refinement: m.weapon.refinement, sets: m.artifacts.sets })), enemies: ctx.enemy.count ?? 1 }),
-    [JSON.stringify(ctx.members.map((m) => [m.weapon.key, m.weapon.refinement, m.artifacts.sets])), ctx.enemy.count]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (and each member's ATK SPD on the field, with the team's conditions as they are set: Normal Attacks go faster)
+  const atkSpd = useMemo(() => ctx.members.map((_, i) => atkSpdOf(computeTeamStats({ ...ctx, active: i }).total[i])), [JSON.stringify([ctx.members, ctx.conds, ctx.counts])]) // eslint-disable-line react-hooks/exhaustive-deps
+  const opts: EstOpts = useMemo(() => ({ gear: ctx.members.map((m) => ({ weapon: m.weapon.key, refinement: m.weapon.refinement, sets: m.artifacts.sets })), enemies: ctx.enemy.count ?? 1, atkSpd }),
+    [JSON.stringify(ctx.members.map((m) => [m.weapon.key, m.weapon.refinement, m.artifacts.sets])), ctx.enemy.count, atkSpd.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
   const est = useMemo(() => estimate(acts, keys, cons, forms, measured, opts), [forms, measured, opts]) // eslint-disable-line react-hooks/exhaustive-deps
   // the action whose length is being set (variable actions with a gcsim parameter)
   const [lenAt, setLenAt] = useState<number | null>(null)

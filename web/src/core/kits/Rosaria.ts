@@ -18,9 +18,9 @@ export const Rosaria: Kit = extendGeneric(data, {
         const snap = c.cond('a4Amount')
         return { critRate_: typeof snap === 'number' && snap > 0 ? snap : Math.min(scalar(sp, 'passive2', 2), scalar(sp, 'passive2', 0) * (c.premod[c.owner].critRate_ ?? 0)) }
       } },
-    { id: 'c1', label: t('C1: Normal DMG +10% after a crit', 'C1: урон обычных +10% после крита'), target: 'self', minConst: 1,
+    { id: 'c1', label: t('C1: Normal DMG and ATK SPD +10% after a crit', 'C1: урон обычных и скорость атаки +10% после крита'), target: 'self', minConst: 1,
       cond: { id: 'RosariaC1', label: t('After a CRIT hit (4s)', 'После крита (4 с)'), kind: 'toggle', default: true },
-      value: () => ({ normal_dmg_: scalar(sp, 'constellation1', 1) }) },
+      value: () => ({ normal_dmg_: scalar(sp, 'constellation1', 1), atkSPD_: scalar(sp, 'constellation1', 0) }) },
     { id: 'c6', label: t('C6: Physical RES −20%', 'C6: физ. сопротивление −20%'), target: 'team', minConst: 6,
       cond: { id: 'RosariaC6', label: t('Enemy hit by the Burst', 'Враг поражён взрывом'), kind: 'toggle', default: true },
       value: () => ({ physical_enemyRes_: -scalar(sp, 'constellation6', 0) }) },

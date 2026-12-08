@@ -20,6 +20,8 @@ export const YunJin: Kit = extendGeneric(data, {
         if (c.member(c.owner).constellation >= 2) out.normal_dmg_ = scalar(sp, 'constellation2', 0)
         return out
       } },
+    { id: 'c6', label: t('C6: party Normal Attack SPD +12% in the Formation', 'C6: скорость обычной атаки отряда +12% в Облачном строе'), target: 'team', minConst: 6,
+      cond: { id: 'skill', label: t('Burst stacks active', 'Стаки взрыва активны'), kind: 'toggle', default: true }, value: () => ({ atkSPD_: scalar(sp, 'constellation6', 0) }) },
     // C4: DEF +20% for 12s after she triggers Crystallize
     { id: 'c4', label: t('C4: DEF +20% after Crystallize', 'C4: защита +20% после Кристалла'), target: 'self', minConst: 4,
       cond: { id: 'c4AfterCrystallize', label: t('After Crystallize (12s)', 'После Кристалла (12 с)'), kind: 'toggle', default: true },

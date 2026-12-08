@@ -45,6 +45,9 @@ export const Wanderer: Kit = extendGeneric(data, {
   buffs: [
     { id: 'skill', label: t('Windfavored state', 'Благосклонность ветра'), target: 'self',
       cond: { id: 'afterSkill', label: t('In Windfavored state', 'В благосклонности ветра'), kind: 'toggle', default: true }, value: () => ({}) },
+    { id: 'c1', label: t('C1: ATK SPD +10% in Windfavored state', 'C1: скорость атаки +10% в благосклонности ветра'), target: 'self', minConst: 1,
+      cond: { id: 'afterSkill', label: t('In Windfavored state', 'В благосклонности ветра'), kind: 'toggle', default: true },
+      value: (c) => (inSkill(c) ? { atkSPD_: scalar(sp, 'constellation1', 0) } : {}) },
     { id: 'a1pyro', label: t('A1: ATK +30% (Pyro absorbed)', 'A1: атака +30% (поглощено пиро)'), target: 'self', minAsc: 1,
       cond: { id: 'skillPyroContact', label: t('Pyro absorbed', 'Поглощено пиро'), kind: 'toggle', default: true },
       value: (c) => (inSkill(c) && has(c, 'pyro') ? { atk_: scalar(sp, 'passive1', 0) } : {}) },
