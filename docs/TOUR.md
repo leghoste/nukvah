@@ -20,7 +20,8 @@ an old flow is a bug.
 
 ## What the calculator's tour frames
 
-In order: the team menu; the phone's member strip; a member's card (portrait, level, constellation, talents, weapon,
+In order: the team button (`.team-pick-btn`, since 8 Dec 2026 a window, `app/TeamPicker.tsx`, with three tabs:
+recommended teams, teams by character, saved teams with their tags); the phone's member strip; a member's card (portrait, level, constellation, talents, weapon,
 set); the stats modes; the build finder; the team's damage (the results column, or the phone's bottom bar); the
 rotation timeline; the action order; **Share** (`.share-btn`, since 0.15.0: a choice between the team's picture,
 `app/shareCard.ts`, and its short link); the sections menu. The other sections' steps are in `tourSteps.ts`.

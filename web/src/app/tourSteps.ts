@@ -22,8 +22,9 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       at: ['.preset-pick'],
       title: { en: 'Team', ru: 'Отряд' },
-      text: { en: 'Ready teams, saved ones, or a new one from scratch.', ru: 'Готовые составы, сохранённые отряды или новый с нуля.' },
-      go: { label: { en: 'Pick a team', ru: 'Выбрать отряд' }, click: '.preset-pick .isel-btn' },
+      // (Max, 8 Dec 2026: the team menu became a window with three tabs, app/TeamPicker.tsx)
+      text: { en: 'Recommended teams with their rotation and damage, teams by character, and saved ones.', ru: 'Рекомендуемые отряды с ротацией и уроном, отряды по персонажу и свои сохранённые.' },
+      go: { label: { en: 'Pick a team', ru: 'Выбрать отряд' }, click: '.preset-pick .team-pick-btn' },
     },
     {
       at: ['.party-strip'], only: 'narrow',
