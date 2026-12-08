@@ -34,7 +34,8 @@ export function rotationSteps(p: Preset, lang: Lang): { member?: string; text: s
     return { k, words: [...words].sort((a, b) => b.length - a.length) }
   })
   return rotationText(p, lang).split(/\s*→\s*/).map((s) => {
-    for (const { k, words } of names) for (const w of words) if (s.startsWith(w + ' ') || s === w) return { member: k, text: s.slice(w.length).trim() }
+    // (the name may end in a comma or colon: "Кэ Цин, то же комбо")
+    for (const { k, words } of names) for (const w of words) if (s.startsWith(w) && /^([\s,:]|$)/.test(s.slice(w.length))) return { member: k, text: s.slice(w.length).replace(/^[,:]/, '').trim() }
     // a name spelt one letter off (a description's Колумбина for the site's Коломбина, a case ending: Иллуги)
     const first = s.split(' ')[0]
     if (first.length >= 5) for (const { k, words } of names) if (words.some((w) => w.length >= 5 && oneOff(w, first))) return { member: k, text: s.slice(first.length).trim() }

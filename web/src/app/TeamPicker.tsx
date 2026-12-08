@@ -63,7 +63,10 @@ export function TeamPicker({ lang, current, saved, onPreset, onSaved, onCustom, 
   // the tab of the team now shown (a saved one, a preset); else the one used last
   const [tab, setTab0] = useState<PickTab>(() => (current.saved ? 'mine' : current.preset ? 'recommended' : ((localStorage.getItem(TAB_KEY) as PickTab | null) ?? 'recommended')))
   const setTab = (k: PickTab) => { setTab0(k); localStorage.setItem(TAB_KEY, k) }
-  const [q, setQ] = useState('')
+  // each tab keeps its own search (a name typed for a saved team says nothing about the presets)
+  const [qs, setQs] = useState<Record<PickTab, string>>({ recommended: '', char: '', mine: '' })
+  const q = qs[tab]
+  const setQ = (v: string) => setQs((x) => ({ ...x, [tab]: v }))
   const [ele, setEle] = useState<string | null>(null)
   const [kind, setKind] = useState<TeamKind | null>(null)
   const [tag, setTag] = useState('')
