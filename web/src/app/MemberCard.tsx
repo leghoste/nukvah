@@ -16,6 +16,7 @@ import { useKqmGuide } from './kqmGuide'
 import { KQM_SAYS, kqmTagLine } from './kqmTags'
 import { MinePanel, ModeSwitch, ScreenInputs } from './ScreenStats'
 import { modeOf, screenOf, withScreen } from '../core/engine/screen'
+import { ATK_SPD_CAP } from '../core/engine/atkSpd'
 
 const weapons = weaponsJson as unknown as Record<string, { name: Record<string, string>; rarity: number }>
 const sets = setsJson as unknown as Record<string, { name: Record<string, string>; rarities: number[]; setNum: number[] }>
@@ -247,9 +248,15 @@ export function MemberCard({ lang, index, m, party, stats, conds, condValue, onC
         <Recs lang={lang} m={m} onChange={onChange} rank={rank} rankGcsim={rankGcsim} />
 
         <dl className="statline">
-          {[...SHOWN_STATS, ...(stats.atkSPD_ ? ['atkSPD_'] : [])].map((k) => (
+          {SHOWN_STATS.map((k) => (
             <div key={k} title={STAT_LABEL[k][lang]}><dt><StatIcon stat={k} size={14} /> {short(k, lang)}</dt><dd>{fmtStat(k, stats[k] ?? 0, lang)}</dd></div>
           ))}
+          {/* (ATK SPD where there is any: above the cap the bonuses no longer count) */}
+          {!!stats.atkSPD_ && (
+            <div title={stats.atkSPD_ > ATK_SPD_CAP ? tr(lang, 'atkSpdCapped', { sum: fmtStat('atkSPD_', stats.atkSPD_, lang), cap: fmtStat('atkSPD_', ATK_SPD_CAP, lang) }) : STAT_LABEL.atkSPD_[lang]}>
+              <dt>{short('atkSPD_', lang)}</dt><dd>{fmtStat('atkSPD_', Math.min(stats.atkSPD_, ATK_SPD_CAP), lang)}{stats.atkSPD_ > ATK_SPD_CAP && <small className="capped"> {tr(lang, 'cap')}</small>}</dd>
+            </div>
+          )}
         </dl>
 
         {myConds.length > 0 && (

@@ -9,6 +9,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { atkSpdFrames, spedFrames, spedUp } from '../engine/atkSpd'
 import { computeTeamStats } from '../engine/aggregate'
+import { gearUptimes } from '../gear/uptime'
 import { PRESETS } from '../presets'
 import { presetUnits } from '../presets/edit'
 import { loadFixture, type GcsimTimeline } from '../presets/gcsim'
@@ -60,6 +61,23 @@ describe('ATK SPD as gcsim applies it', () => {
     // Mika's Soulwind at Skill level 9: 21%; Razor's Burst at level 9: 39%
     expect(spd(team([m('Eula'), m('Mika')]), 0)).toBeCloseTo(0.21, 6)
     expect(spd(team([m('Razor')]), 0)).toBeCloseTo(0.39, 6)
+  })
+})
+
+describe('effects started by a kind of hit take their uptime from the rotation’s hits of that kind', () => {
+  // (GO's sheets give "After hitting an opponent with a Charged Attack" the generic trigger: it used to keep its default,
+  // on, so Wanderer's card read 20% ATK SPD with Desert Pavilion Chronicle in a rotation without Charged Attacks)
+  it('Desert Pavilion Chronicle on Wanderer: off without Charged Attacks; Tenacity of the Millelith by Skill hits', () => {
+    const p = PRESETS.find((x) => x.id === 'wanderer-faruzan')!
+    const up = gearUptimes(p.team(), p.rotation(), p.units?.())
+    expect(up['Wanderer.DesertPavilionChronicle.set4']).toBe(false)
+    const z = PRESETS.find((x) => x.id === 'hutao-vape')!
+    const t = gearUptimes(z.team(), z.rotation(), z.units?.())['Zhongli.TenacityOfTheMillelith.skill'] as number
+    expect(t).toBeGreaterThan(0.5)
+    expect(t).toBeLessThan(1)
+    const i = p.team().members.findIndex((m) => m.key === 'Wanderer')
+    const t0 = p.team()
+    expect(computeTeamStats({ ...t0, active: i, conds: { ...t0.conds, ...up } }).total[i].atkSPD_).toBeCloseTo(0.1, 6)
   })
 })
 

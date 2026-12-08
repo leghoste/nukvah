@@ -204,19 +204,19 @@
 
       An attack step gets shorter, its hit does not come sooner: an attack cancelled right at its hit (into a Skill, a Burst, a dash or a swap) gains nothing, while a string of Normal Attacks or a Normal Attack into a Charged Attack does.
 
-      The calculator follows gcsim: the first 10% count in full, anything above at half, 60% at most, and the frames saved are rounded down. So 12% shortens a 34-frame step by 11%, to 31 frames. When the gear on a preset or an edited rotation changes a Normal Attack's ATK SPD, its steps take the frames gcsim gives at the new value; where the rotation waited for a cooldown or energy, the wait takes up what the speed saves, and the rotation keeps its length.
+      The calculator follows gcsim: the first 10% count in full, anything above at half, and the frames saved are rounded down. Bonuses past +60% no longer count (gcsim's cap; the game wiki suspects one at about +63%), so the character card shows 60% at most. So 12% shortens a 34-frame step by 11%, to 31 frames. When the gear on a preset or an edited rotation changes a Normal Attack's ATK SPD, its steps take the frames gcsim gives at the new value; where the rotation waited for a cooldown or energy, the wait takes up what the speed saves, and the rotation keeps its length.
     ru: |
       Бонусы дают оружие (Песнь разбитых сосен, Небесная ось, Воспоминания Тулайтуллы), сеты (Хроники Чертогов в пустыне) и киты (поле Чун Юня, Ветер духа Мики, взрывы стихии Рэйзора и Итто); они складываются в одно значение. В текстах игры часто стоит «скорость обычной атаки»: такой бонус заряженные атаки не трогает. Из заряженных атак быстрее становятся только атаки Итто, Ноэлль, Странника и Ифы.
 
       Укорачивается шаг атаки, а не путь до её удара: атака, отменённая сразу на ударе (навыком, взрывом стихии, рывком или сменой персонажа), ничего не выигрывает, а серия обычных атак или обычная атака перед заряженной выигрывает.
 
-      Калькулятор считает как gcsim: первые 10% идут полностью, всё сверх них вполовину, не больше 60%, а сэкономленные кадры округляются вниз. 12% укорачивают шаг в 34 кадра на 11%, до 31 кадра. Когда снаряжение на пресете или изменённая ротация меняет скорость обычной атаки, её шаги берут кадры, которые gcsim даёт при новом значении; там, где ротация ждала отката или энергии, сэкономленное уходит в ожидание, и длина ротации не меняется.
+      Калькулятор считает как gcsim: первые 10% идут полностью, всё сверх них вполовину, а сэкономленные кадры округляются вниз. Бонусы сверх +60% уже не действуют (кап gcsim; вики игры предполагает кап около +63%), поэтому карточка персонажа показывает не больше 60%. 12% укорачивают шаг в 34 кадра на 11%, до 31 кадра. Когда снаряжение на пресете или изменённая ротация меняет скорость обычной атаки, её шаги берут кадры, которые gcsim даёт при новом значении; там, где ротация ждала отката или энергии, сэкономленное уходит в ожидание, и длина ротации не меняется.
   see: [frames, animation-cancel, normal-attack, charged-attack]
-  sources: [gcsim-atkspd, game-amber]
+  sources: [gcsim-atkspd, gcsim-atkspd-docs, 'wiki:Attack Speed', game-amber]
   status: partial
   note:
-    en: 'The 10% / half / 60% curve is gcsim''s model; not checked against a second source yet.'
-    ru: 'Кривая 10% / половина / 60% это модель gcsim; со вторым источником пока не сверена.'
+    en: 'The 10% / half curve is gcsim''s approximation (its docs say it is not exact for every character); the cap is 60% in gcsim and about 63% by the wiki''s guess.'
+    ru: 'Кривая 10% / половина это приближение gcsim (его документация оговаривает, что не для всех персонажей точное); кап 60% у gcsim и около 63% по предположению вики.'
   ui: { stat: [atkSPD_] }
 
 - id: shield-strength
