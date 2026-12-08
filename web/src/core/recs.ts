@@ -95,7 +95,12 @@ const UNMODELLED_SETS = new Set<string>()
  * main stats and KQMS substats. Characters without a guide keep theirs. */
 export function withRecGear(m: MemberInput, role?: Partial<Raw>): MemberInput {
   const r = role && raw[m.key] ? recFromGuide({ ...raw[m.key], ...role }, CONSTELLATION[m.key]) : RECS[m.key]
-  if (!r) return m
+  return r ? withGear(m, r) : m
+}
+
+/** A member with this gear: its first weapon we have (R1 at 5★, R5 below), first 4-piece set this engine computes, main
+ * stats and liquid substats. */
+export function withGear(m: MemberInput, r: Pick<Rec, 'weapons' | 'sets' | 'mains' | 'liquid'>): MemberInput {
   const w = r.weapons.find((k) => WEAPONS[k])
   const set = r.sets.find((k) => !UNMODELLED_SETS.has(k))
   return {

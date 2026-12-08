@@ -10,7 +10,7 @@ import type { Conds, Element, Lunar, TeamCtx } from '../engine/types'
 import { hitTalentLevel } from '../kits/util'
 import { rowCtx, rowLevel, rowsOf } from '../engine/rows'
 import { kitInfer } from '../gcsim/kitMods'
-import { teamAlhaithamHyperbloom, teamArleOverload, teamAyakaFreeze, teamChasca, teamClorinde, teamHuTao, teamHydro, teamHyperbloom, teamLyney, teamMavuika, teamNational, teamNavia, teamNilou, teamSkirk, teamWanderer, teamGanyuMelt, teamEula, teamYoimiya } from '../verify/gcsimTeams'
+import { teamAlhaithamHyperbloom, teamArleOverload, teamAyakaFreeze, teamChasca, teamClorinde, teamHuTao, teamHydro, teamHyperbloom, teamLyney, teamMavuika, teamNational, teamNavia, teamSkirk, teamWanderer, teamGanyuMelt, teamEula, teamYoimiya } from '../verify/gcsimTeams'
 import arle from './fixtures/gcsim-arle.json'
 import ganyu from './fixtures/gcsim-ganyu.json'
 import eula from './fixtures/gcsim-eula.json'
@@ -26,7 +26,6 @@ import lyney from './fixtures/gcsim-lyney.json'
 import mavuika from './fixtures/gcsim-mavuika.json'
 import national from './fixtures/gcsim-national.json'
 import navia from './fixtures/gcsim-navia.json'
-import nilou from './fixtures/gcsim-nilou.json'
 import skirk from './fixtures/gcsim-skirk.json'
 import wanderer from './fixtures/gcsim-wanderer.json'
 
@@ -170,7 +169,7 @@ export interface GcsimTimeline {
 /** Citlali C1: a Stellar Blade spent on this hit, as a fresh run logs it (gcsim/fixture.ts); stored samples keep the default */
 const citlaliC1 = (q: Query): Conds => (q.hit?.mods?.includes('citlali-c1-blade') ? { 'Citlali.c1BladeConsume': true } : q.hit?.mods?.includes('citlali-c1-none') ? { 'Citlali.c1BladeConsume': false } : {})
 
-export const TIMELINES: Record<'national' | 'hydro' | 'mavuika' | 'hutao' | 'skirk' | 'chasca' | 'arle' | 'haitham' | 'nilou' | 'ayaka' | 'hyper' | 'clorinde' | 'navia' | 'lyney' | 'wanderer' | 'ganyu' | 'eula' | 'yoimiya', GcsimTimeline> = {
+export const TIMELINES: Record<'national' | 'hydro' | 'mavuika' | 'hutao' | 'skirk' | 'chasca' | 'arle' | 'haitham' | 'ayaka' | 'hyper' | 'clorinde' | 'navia' | 'lyney' | 'wanderer' | 'ganyu' | 'eula' | 'yoimiya', GcsimTimeline> = {
   national: {
     fixture: loadFixture(national),
     // the fixture note abbreviates Raiden's part; the hits show (N3 C) x3, N2 C
@@ -336,20 +335,6 @@ export const TIMELINES: Record<'national' | 'hydro' | 'mavuika' | 'hutao' | 'ski
     ],
     // Dendro infusion while Alhaitham has Chisel-Light Mirrors (gcsim's count, logged as counter M)
     timed: (q) => ({ 'Alhaitham.withMirrors': (q.counter('M', 0) ?? 0) > 0 }),
-  },
-  nilou: {
-    fixture: loadFixture(nilou),
-    script: 'nilou skill, attack:3; nahida skill, burst; kokomi skill; collei skill, burst; nilou burst; nahida attack:3, attack:3',
-    team: teamNilou,
-    // Kokomi never uses her Burst in this sample
-    conds: { 'SangonomiyaKokomi.burst': false },
-    status: [
-      { key: 'nilou-a1', cond: 'Nilou.a1AfterSkill', on: true, off: false, who: 'any' },
-      { key: 'nilou-a1-em', cond: 'Nilou.a1DendroHitEm', on: true, off: false, who: 'hitter' },
-      { key: 'nahida-a1', cond: 'Nahida.condA1ActiveInBurst', on: true, off: false, who: 'any' },
-      { key: 'dendro-res-30', cond: 'team.dendroRes30', on: true, off: false, who: 'hitter' },
-      { key: 'dendro-res-20', cond: 'team.dendroRes20', on: true, off: false, who: 'hitter' },
-    ],
   },
   ayaka: {
     fixture: loadFixture(ayaka),

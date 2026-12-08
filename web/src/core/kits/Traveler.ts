@@ -8,7 +8,8 @@ import electroData from '../../data/characters/TravelerElectro.json'
 import geoData from '../../data/characters/TravelerGeo.json'
 import hydroData from '../../data/characters/TravelerHydro.json'
 import pyroData from '../../data/characters/TravelerPyro.json'
-import type { Buff, BuffCtx, HitDef, Kit } from '../engine/types'
+import { getCharacter } from '../engine/registry'
+import type { Buff, BuffCtx, CondDef, HitDef, Kit } from '../engine/types'
 import { ascOf } from '../stats'
 import { absorbedElement, at, extendGeneric, hitTalentLevel, num, ownerTotal, scalar, t, type SkillParam } from './util'
 
@@ -85,6 +86,15 @@ export const TravelerElectro: Kit = extendGeneric(electroData, {
 // Dendro: GO passive1 — on-field character EM +6 per second in the Lea Lotus Lamp (10); passive2 — Skill DMG +0.15% and
 // Burst DMG +0.1% per EM; C6 on-field Dendro DMG +12% (and the Lamp's transformed element)
 const dendroSp = dendroData.skillParam as unknown as SkillParam
+const LAMP_ELEMENTS = ['hydro', 'electro', 'pyro'] as const
+const LAMP_TRANSFIG: CondDef = {
+  id: 'c6Transfig', label: t('Lamp transfigured by', 'Лампа приняла'), kind: 'stacks', max: 3,
+  options: [t('Hydro', 'Гидро'), t('Electro', 'Электро'), t('Pyro', 'Пиро')],
+  defaultFor: (team, owner) => {
+    const i = team.members.findIndex((m, j) => j !== owner && (LAMP_ELEMENTS as readonly string[]).includes(getCharacter(m.key)?.element ?? ''))
+    return i < 0 ? 0 : LAMP_ELEMENTS.indexOf(getCharacter(team.members[i].key)!.element as (typeof LAMP_ELEMENTS)[number]) + 1
+  },
+}
 export const TravelerDendro: Kit = extendGeneric(dendroData, {
   buffs: [
     ...shared(dendroData.skillParam as unknown as SkillParam),
@@ -100,8 +110,16 @@ export const TravelerDendro: Kit = extendGeneric(dendroData, {
         if (typeof amt === 'number') return { skill_dmg_: amt, burst_dmg_: amt }
         return { skill_dmg_: scalar(dendroSp, 'passive2', 0) * ownerTotal(c, 'eleMas'), burst_dmg_: scalar(dendroSp, 'passive2', 1) * ownerTotal(c, 'eleMas') }
       } },
-    { id: 'c6', label: t('C6: on-field Dendro DMG +12% in the Lamp', 'C6: дендро урон активного +12% в лампе'), target: 'active', minConst: 6,
-      cond: { id: 'c6BurstEffect', label: t('In the Lamp field', 'В поле лампы'), kind: 'toggle', default: true }, value: () => ({ dendro_dmg_: scalar(dendroSp, 'constellation6', 0) }) },
+    // (and as much for the element of a Lotuslight Transfiguration: the first Hydro, Electro or Pyro to reach the Lamp,
+    // taken as the first teammate of one of those elements)
+    { id: 'c6', label: t('C6: on-field Dendro DMG +12% in the Lamp, +12% of the absorbed element', 'C6: дендро урон активного +12% в лампе, +12% урона поглощённого элемента'), target: 'active', minConst: 6,
+      cond: { id: 'c6BurstEffect', label: t('In the Lamp field', 'В поле лампы'), kind: 'toggle', default: true },
+      conds: [LAMP_TRANSFIG],
+      value: (c) => {
+        const v = scalar(dendroSp, 'constellation6', 0)
+        const e = LAMP_ELEMENTS[Math.round(num(c.cond('c6Transfig'))) - 1]
+        return e ? { dendro_dmg_: v, [`${e}_dmg_`]: v } : { dendro_dmg_: v }
+      } },
   ],
 })
 

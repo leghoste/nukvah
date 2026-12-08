@@ -6,7 +6,7 @@
 // quick guide (withRecGear: first weapon R1 at 5★ / R5 below, first set, main stats, KQMS substats), or the guide's
 // gear for the role the character has in this team.
 import type { Conds, MemberInput, TeamCtx, Text } from '../engine/types'
-import { withRecGear } from '../recs'
+import { GENERIC_REC, recFor, withGear, withRecGear, type Rec } from '../recs'
 import type { PresetSource, TeamKind } from './kinds'
 
 type Role = Parameters<typeof withRecGear>[1]
@@ -33,6 +33,11 @@ export function mem(key: string, constellation = 0, role?: Role): MemberInput {
     weapon: { key: 'DullBlade', level: 90, refinement: 1 },
     artifacts: { sets: {}, sands: 'atk_', goblet: 'atk_', circlet: 'critRate_', liquid: {} },
   }, role)
+}
+
+/** a member KQM has no guide on, with the gear given here (Mitya: our picks, as the calculator gives him) */
+export function memGear(key: string, constellation: number, gear: Pick<Rec, 'weapons' | 'sets' | 'mains' | 'liquid'>): MemberInput {
+  return withGear({ ...mem(key, constellation) }, gear)
 }
 
 export const teamOf = (s: TeamSpec): TeamCtx => ({ members: s.members(), active: 0, conds: s.conds ?? {}, enemy: { level: 100, res: 0.1 } })
@@ -167,7 +172,7 @@ export const TEAM_SPECS: TeamSpec[] = [
     name: { en: 'Wriothesley / Odette / Yae Miko / Escoffier', ru: 'Ризли / Одетта / Яэ Мико / Эскофье' },
     description: {
       en: 'Odette E E → Yae E ×3 → Escoffier E → Wriothesley E, (N5 C D) ×3, N2. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
-      ru: 'Одетта E E → Яэ E ×3 → Эскофье E → Ризли E, (N5 C, рывок) ×3, N2. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+      ru: 'Одетта E E → Яэ E E E → Митя E с удержанием → Валерий Q E, залп в упор → Митя градиентная детонация, Q, градиентная детонация. Навык с удержанием оставляет перегруженное ядро, и пока на поле остальные, реакции Звёздного проводника копят градиентные маяки, которые заряженная атака потом выпускает. Удары и баффы взяты из прогона gcsim (Митя: Звёздный указ, Застывшее в тени разочарование, МС/МС/шанс крит. попадания; Валерий: Кромсатель пиков, Сердце горна, сила атаки во всех трёх; остальные из гайдов KQM); сумма совпадает с ним до 0,1%.',
     },
     kinds: ['stellarconduct', 'hypercarry'],
     source: { kind: 'kqm', url: `${KQM}wriothesley-quickguide/#Example_Teams` },
@@ -210,5 +215,37 @@ export const TEAM_SPECS: TeamSpec[] = [
     members: () => [mem('Skirk'), mem('Vodyanitsa'), mem('Escoffier'), mem('Mona', 4)],
     script: 'vodyanitsa skill; escoffier skill, burst; mona skill, burst; skirk burst',
     once: true,
+  },
+  {
+    // (Max, 8 Dec: Dendro Traveler C6 in place of Collei, a clearly stronger team; Nahida keeps Deepwood, so the
+    // Traveler takes the guide's Elemental Mastery set and an EM sword: blooms on a Hydro aura are the Lamp's)
+    id: 'nilou-bloom',
+    name: { en: 'Nilou / Nahida / Kokomi / Dendro Traveler C6', ru: 'Нилу / Нахида / Кокоми / Дендро ГГ C6' },
+    description: {
+      en: 'Nilou E N3 → Nahida E Q → Kokomi E → Traveler E Q → Nilou Q → Nahida N3 ×2. The Lea Lotus Lamp takes in Hydro and keeps applying Dendro, at C6 with +12% Dendro and Hydro DMG for the character inside it. Bountiful Cores, who triggers each one, the Bounty’s EM and buffs follow a gcsim run with the KQM guides’ gear (the Traveler: Freedom-Sworn, Gilded Dreams, EM on all three); the total matches it within 0.1%.',
+      ru: 'Нилу E N3 → Нахида E Q → Кокоми E → ГГ E Q → Нилу Q → Нахида N3 ×2. Лампа Лотоса Лиа поглощает Гидро и продолжает накладывать Дендро, а на C6 даёт +12% Дендро и Гидро урона персонажу в своём поле. Пышные ядра, кто запускает каждое, МС от дара золотой чаши и баффы взяты из прогона gcsim с экипировкой из гайдов KQM (у ГГ: Клятва свободы, Позолоченные сны, МС во всех трёх); сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['bloom'],
+    source: { kind: 'nukvah' },
+    members: () => [mem('Nilou'), mem('Nahida'), mem('SangonomiyaKokomi'),
+      mem('TravelerDendro', 6, { weapons: ['FreedomSworn'], sets: ['GildedDreams'], mains: { sands: 'eleMas', goblet: 'eleMas', circlet: 'eleMas' } })],
+    script: 'nilou skill, attack:3; nahida skill, burst; kokomi skill; luminedendro skill, burst; nilou burst; nahida attack:3, attack:3',
+  },
+  {
+    // (Max, 8 Dec: «добавь ещё отряд Мити». KQM has no Mitya guide yet: the team is timesaver.gg's, built from the kit
+    // texts; their order with Mitya's held Skill before Valeriy, so that Valeriy's Electro builds the Beacons (their
+    // «swap through»): 140.2k against 129.7k DPS in gcsim with Mitya waiting out his cooldown. Mitya's gear is our pick
+    // (recs.ts OWN_PICKS), Valeriy's Icy Veins')
+    id: 'mitya-stellar-conduct',
+    name: { en: 'Mitya / Odette / Yae Miko / Valeriy', ru: 'Митя / Одетта / Яэ Мико / Валерий' },
+    description: {
+      en: 'Odette E E → Yae E E E → Mitya held E → Valeriy Q E, Point-Blank Bombardment → Mitya Gradient Detonation, Q, Gradient Detonation. The held Skill leaves an Overloaded Core; while the others are on the field Stellar-Conduct reactions build his Gradient Beacons, which the Charged Attack then fires. Hits and buffs follow a gcsim run (Mitya: Starsealed Edict, Disenchantment in Deep Shadow, EM/EM/CRIT Rate; Valeriy: Summit Shaper, Heart of the Furnace, ATK% on all three; the others from the KQM guides); the total matches it within 0.1%.',
+      ru: 'Одетта E E → Яэ E E E → Митя E с удержанием → Валерий Q E, мортира → Митя градиентный подрыв, Q, градиентный подрыв. Навык с удержанием оставляет перегруженное ядро обнаружения; пока на поле остальные, реакции звёздного проводника копят градиентные маяки, которые заряженная атака потом выпускает. Удары и баффы взяты из прогона gcsim (Митя: Звёздная печать, Разочарование в глубокой тени, МС/МС/шанс крит. попадания; Валерий: Скалолом, Сердце горнила, сила атаки во всех трёх; остальные из гайдов KQM); сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['stellarconduct'],
+    source: { kind: 'community', name: 'timesaver.gg', url: 'https://timesaver.gg/blog/genshin-mitya-team' },
+    members: () => [memGear('Mitya', 0, recFor('Mitya')), mem('Odette'), mem('YaeMiko'),
+      memGear('Valeriy', 0, { ...GENERIC_REC, weapons: ['SummitShaper'], sets: ['HeartOfTheFurnace'], mains: { sands: 'atk_', goblet: 'atk_', circlet: 'atk_' } })],
+    script: 'odette skill, skill; yae skill, skill, skill; mitya skill[hold=1]; valeriy burst, skill, attack; mitya charge, burst, charge',
   },
 ]
