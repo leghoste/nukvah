@@ -16,6 +16,8 @@ export const Xinyan: Kit = extendGeneric(data, {
       extra: (c) => (c.member(c.owner).constellation >= 2 ? { burst_critRate_: scalar(sp, 'constellation2', 0) } : {}) },
   ],
   buffs: [
+    { id: 'c1', label: t('C1: Normal and Charged ATK SPD +12% after a crit', 'C1: скорость обычных и заряженных атак +12% после крита'), target: 'self', minConst: 1,
+      cond: { id: 'c1AfterCrit', label: t('After a CRIT hit (5s)', 'После крита (5 с)'), kind: 'toggle', default: true }, value: () => ({ atkSPD_: scalar(sp, 'constellation1', 0) }) },
     { id: 'a4', label: t('A4: shielded on-field character Physical DMG +15%', 'A4: физ. урон активного под щитом +15%'), target: 'active', minAsc: 4,
       cond: { id: 'p2Shield', label: t('Protected by her shield', 'Под её щитом'), kind: 'toggle', default: true }, value: () => ({ physical_dmg_: scalar(sp, 'passive2', 0) }) },
     { id: 'c4', label: t('C4: enemy Physical RES −15% after a Skill hit', 'C4: физ. сопротивление врага −15% после удара навыка'), target: 'team', minConst: 4,

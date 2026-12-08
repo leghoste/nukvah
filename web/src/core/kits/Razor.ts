@@ -31,6 +31,9 @@ export const Razor: Kit = extendGeneric(data, {
   ],
   buffs: [
     HEXEREI_TOGGLE,
+    { id: 'burstSpd', label: t('Lightning Fang: Normal Attack SPD bonus', 'Клык молнии: бонус скорости обычной атаки'), target: 'self',
+      cond: { id: 'inBurst', label: t('In the Burst', 'Во взрыве'), kind: 'toggle', default: true },
+      value: (c) => ({ atkSPD_: at(B[2], hitTalentLevel(c.member(c.owner), boosts, 'burst', c.total[c.owner])) }) },
     { id: 'c1', label: t('C1: DMG +10% after picking up an Elemental Orb/Particle', 'C1: урон +10% после подбора частицы'), target: 'self', minConst: 1,
       cond: { id: 'C1', label: t('Particle picked up (8s)', 'Частица подобрана (8 с)'), kind: 'toggle', default: true }, value: () => ({ dmg_: 0.1 }) },
     { id: 'c2', label: t('C2: CRIT Rate +10% vs enemies below 30% HP', 'C2: шанс крита +10% по врагам ниже 30% HP'), target: 'self', minConst: 2,

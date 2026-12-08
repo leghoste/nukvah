@@ -26,9 +26,9 @@ export const AratakiItto: Kit = extendGeneric(data, {
     ...charged('kesaFinal', 'Arataki Kesagiri final slash', 'Аратаки Кэсагири: финал', 6, true),
   ],
   buffs: [
-    { id: 'burst', label: t('Royal Descent: ATK from DEF, Geo infusion', 'Явление: атака от защиты, гео наделение'), target: 'self',
+    { id: 'burst', label: t('Royal Descent: ATK from DEF, Geo infusion, ATK SPD +10%', 'Явление: атака от защиты, гео наделение, скорость атаки +10%'), target: 'self',
       cond: { id: 'burst', label: t('In the Burst', 'Во взрыве'), kind: 'toggle', default: true },
-      value: (c) => ({ atk: at(B[1], hitTalentLevel(c.member(c.owner), boosts, 'burst', c.total[c.owner])) * ownerTotal(c, 'def') }) },
+      value: (c) => ({ atk: at(B[1], hitTalentLevel(c.member(c.owner), boosts, 'burst', c.total[c.owner])) * ownerTotal(c, 'def'), atkSPD_: at(B[0], hitTalentLevel(c.member(c.owner), boosts, 'burst', c.total[c.owner])) }) },
     { id: 'c4', label: t('C4: party ATK/DEF +20% after the Burst', 'C4: атака/защита отряда +20% после взрыва'), target: 'team', minConst: 4,
       cond: { id: 'constellation4', label: t('After the Burst ends (10s)', 'После окончания взрыва (10 с)'), kind: 'toggle', default: false },
       value: () => ({ atk_: scalar(sp, 'constellation4', 1), def_: scalar(sp, 'constellation4', 0) }) },

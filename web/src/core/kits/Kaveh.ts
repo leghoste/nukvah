@@ -24,6 +24,8 @@ export const Kaveh: Kit = extendGeneric(data, {
     { id: 'a4', label: t('A4: EM +25 per hit during the Burst (4 stacks)', 'A4: МС +25 за удар во время взрыва (4 стака)'), target: 'self', minAsc: 4,
       cond: { id: 'a4Stacks', label: t('Stacks', 'Стаки'), kind: 'stacks', max: 4, default: 4 },
       value: (c) => (ascOf(c.member(c.owner)) >= 4 && inBurst(c) ? { eleMas: Math.min(4, num(c.cond('a4Stacks'))) * scalar(sp, 'passive2', 1) } : {}) },
+    { id: 'c2', label: t('C2: Normal Attack SPD +15% during the Burst', 'C2: скорость обычной атаки +15% во время взрыва'), target: 'self', minConst: 2,
+      cond: { id: 'afterBurst', label: t('During the Burst', 'Во время взрыва'), kind: 'toggle', default: true }, value: () => ({ atkSPD_: scalar(sp, 'constellation2', 0) }) },
     { id: 'c4', label: t('C4: Bloom DMG +60%', 'C4: урон цветения +60%'), target: 'self', minConst: 4, value: () => ({ bloom_dmg_: scalar(sp, 'constellation4', 0) }) },
   ],
 })

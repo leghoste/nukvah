@@ -9,6 +9,8 @@ import type { CondDef, Conds, Lang, Stats, TeamCtx } from '../core/engine/types'
 import { rowCtx, rowLevel, rowsOf } from '../core/engine/rows'
 import { STELLAR_CONDUCT_ENABLERS } from '../core/engine/resonance'
 import { presetAverages, presetFor, type Preset } from '../core/presets'
+import type { Speed } from '../core/presets/edit'
+import { atkSpdOf } from '../core/engine/atkSpd'
 import { gearUptimes } from '../core/gear/uptime'
 import { enemyHpThreshold, goProcs } from '../core/gear/goGear'
 import { gcsimSample } from '../core/gcsim/runner'
@@ -196,11 +198,32 @@ export function rotationOf(t: TeamState, ctx: TeamCtx, lang: Lang) {
   const run = !preset || ownList(t) || (t.enemy.count ?? 1) > 1 ? runRotations.get(teamKey(t)) : undefined
   if (preset && ownList(t) && !run) return undefined
   if (!preset && !run) return undefined
-  const edited = preset && t.actions && preset.edit ? preset.edit(t.actions) : undefined
+  // (the preset's sample keeps gcsim's timing unless the list was edited or a Normal Attack's ATK SPD differs from the
+  // sample's: the player's gear, constellations, or the buffs a moved hit has)
+  const speed = preset && !run ? speedOf(preset, ctx) : undefined
+  const edited = !preset ? undefined : t.actions && preset.edit ? preset.edit(t.actions, speed) : speed && preset.retime ? preset.retime(speed) : undefined
   const windows = run ? run.windows : edited ? edited.windows : preset!.windows?.()
   const rotation = untilKill(ctx, withMovedWindows(run ? run.rotation : edited ? edited.rotation : preset!.rotation(), windows, t.windows), lang)
   const units = !run && !edited ? preset?.units?.() : undefined
   return { preset, rotation, windows, edited, units }
+}
+
+/** a member's ATK SPD with a hit's conditions: on the preset's sample team (gcsim ran it with the KQM gear) and on the
+ * player's (edit.ts) */
+const sampleSpeed = new Map<string, (m: number, conds: Conds | undefined) => number>()
+function speedMemo(team: TeamCtx) {
+  const cache = new Map<string, number>()
+  return (m: number, conds: Conds | undefined) => {
+    const k = `${m}|${conds ? JSON.stringify(conds) : ''}`
+    let v = cache.get(k)
+    if (v === undefined) { v = atkSpdOf(computeTeamStats({ ...team, active: m, conds: { ...team.conds, ...conds } }).total[m]); cache.set(k, v) }
+    return v
+  }
+}
+export function speedOf(preset: Preset, ctx: TeamCtx): Speed {
+  let sample = sampleSpeed.get(preset.id)
+  if (!sample) { sample = speedMemo(preset.team()); sampleSpeed.set(preset.id, sample) }
+  return { sample, now: speedMemo(ctx) }
 }
 
 /** An enemy with HP (enemy.hp set): the rotation stays whole (the headline is a full rotation's damage against this

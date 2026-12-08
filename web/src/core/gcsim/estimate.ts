@@ -10,6 +10,7 @@ import cooldownsData from '../../data/cooldowns.json'
 import { getCharacter } from '../engine/registry'
 import type { GcsimAction } from './config'
 import { formsOf, type Form, type Txt } from './forms'
+import { spedFrames, spedUp } from '../engine/atkSpd'
 
 type Table = Record<string, number>
 interface Frames { cancels?: Record<string, Table | Table[]>; measured?: { seq: Record<string, [string, number, number, number, string][]> } }
@@ -546,6 +547,8 @@ export interface EstOpts {
   gear?: (EstGear | undefined)[]
   /** opponents on the field (1 when not given) */
   enemies?: number
+  /** each member's ATK SPD (fraction): shortens Normal Attacks (and a few Charged Attacks) as gcsim does (engine/atkSpd.ts) */
+  atkSpd?: number[]
 }
 
 /** the rotation's estimated timing (frames, 60 a second) */
@@ -644,13 +647,16 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
     // (`attack:4` is four Normal Attacks, `charge:3` three Charged Attacks)
     const n = Math.max(1, +(x.a.match(/^[a-z_]+:(\d+)/)?.[1] ?? 1))
     const again = NEXT[b] ?? 'default'
+    // (ATK SPD: the frames to the next action, never before the action's hitmark)
+    const spd = spedUp(key, x.a) ? opts.atkSpd?.[x.member] ?? 0 : 0
     for (let k = 0; k < n; k++) {
       const hit = b === 'attack' ? counter[x.member] : 0
       const { t: tb, lag, hits } = tableOf(key, x.a, hit, form)
+      const sp = (c: number) => (spd ? spedFrames(c, spd, tb.hitmark ?? 0) : c)
       const last = k === n - 1
-      const to = !last ? (tb[again] ?? tb.default) : nk ? (tb[nk] ?? tb.default) - (form?.less?.[nk] ?? 0) : tb.default
+      const to = !last ? sp(tb[again] ?? tb.default) : nk ? sp(tb[nk] ?? tb.default) - (form?.less?.[nk] ?? 0) : sp(tb.default)
       dur += to + lag + (form?.extra ?? 0)
-      full += (!last ? (tb[again] ?? tb.default) : tb.default) + lag + (form?.extra ?? 0)
+      full += (!last ? sp(tb[again] ?? tb.default) : sp(tb.default)) + lag + (form?.extra ?? 0)
       if (b === 'attack') counter[x.member] = (hit + 1) % hits
     }
     if (b !== 'attack') counter[x.member] = 0

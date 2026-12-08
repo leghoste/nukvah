@@ -39,6 +39,8 @@ export const KamisatoAyato: Kit = extendGeneric(data, {
     { id: 'burst', label: t('Burst: Normal Attack DMG +20% in the field', 'Взрыв: урон обычных +20% в поле'), target: 'active',
       cond: { id: 'burstInArea', label: t('Active character in the field', 'Активный в поле'), kind: 'toggle', default: true },
       value: (c) => ({ normal_dmg_: at(B[1], hitTalentLevel(c.member(c.owner), boosts, 'burst', c.total[c.owner])) }) },
+    { id: 'c4', label: t('C4: party Normal Attack SPD +15% after the Burst', 'C4: скорость обычной атаки отряда +15% после взрыва'), target: 'team', minConst: 4,
+      cond: { id: 'c4AfterBurst', label: t('After the Burst (15s)', 'После взрыва (15 с)'), kind: 'toggle', default: true }, value: () => ({ atkSPD_: scalar(sp, 'constellation4', 0) }) },
     { id: 'c1', label: t('C1: Shunsuiken +40% vs enemies at ≤50% HP', 'C1: Сюнсуйкэн +40% по врагам с HP ≤ 50%'), target: 'self', minConst: 1,
       cond: { id: 'c1OppHp', label: t('Enemy HP ≤ 50%', 'HP врага ≤ 50%'), kind: 'toggle', default: false }, value: () => ({}) },
     { id: 'c2', label: t('C2: Max HP +50% at 3+ stacks', 'C2: макс. HP +50% при 3+ стаках'), target: 'self', minConst: 2,
