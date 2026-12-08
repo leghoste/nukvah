@@ -15,7 +15,7 @@ import { gcsimSample, gcsimLoaded, loadGcsim } from '../core/gcsim/runner'
 import { nextPaint, noteStage, simPlan, SimProgressBar, type SimProgress, type SimStage } from './simProgress'
 import { parseScript } from '../core/presets/edit'
 import { getCharacter } from '../core/engine/registry'
-import { fmtInt } from './i18n'
+import { fmtInt, fmtSecs, tr } from './i18n'
 import { RotationTimeline } from './RotationTimeline'
 import type { CondRow } from './calc'
 import { useNarrow } from './narrow'
@@ -89,7 +89,9 @@ export function GcsimPanel({ ctx, conds, lang, eleColor, presetScript, timeline,
   const cfg = lacks.length ? '' : gcsimConfig(ctx, text, { duration: 40 })
   // damage: the script looped, one pass in steady state (up to where the rotation restarts, tails of the previous pass
   // included, as in gcsim's DPS); the single pass above only shows what gcsim had to wait for
-  const loopCfg = lacks.length ? '' : gcsimConfig(ctx, text, { duration: LOOP_SECONDS, loop: true })
+  // (a nuke, Fixture.once: no loop, its single pass from the fight's start up to its last hit)
+  const once = !!timeline?.fixture.once
+  const loopCfg = lacks.length || once ? '' : gcsimConfig(ctx, text, { duration: LOOP_SECONDS, loop: true })
   const seq = useRef(0)
   const go = async () => {
     if (!cfg) return
@@ -117,18 +119,20 @@ export function GcsimPanel({ ctx, conds, lang, eleColor, presetScript, timeline,
       await stage('single')
       const single = await gcsimSample(cfg, 1)
       await stage('loop')
-      const s = await gcsimSample(loopCfg, 1)
+      const s = loopCfg ? await gcsimSample(loopCfg, 1) : single
       if (my !== seq.current) return
       await stage('engine')
       // (a script too long to loop three times in the run falls back to the single pass)
-      const parsed = passWindow(s) ? parseRun(s, ctx.members.length, LOOP_SECONDS) : parseRun(single, ctx.members.length, 40)
+      const parsed = passWindow(s) ? parseRun(s, ctx.members.length, LOOP_SECONDS) : parseRun(single, ctx.members.length, 40, once)
       const src = passWindow(s) ? s : single
       // the same run computed by this engine: gcsim's hits matched to the kits, conditions from the preset's status
       // mapping (or the defaults for other teams); everything is put on the page together at the end, so nothing jumps
       // in piece by piece
       let engine: { mine: { total: number; unmatched: number }; rotation: Rotation; windows: Record<string, { a: number; b: number }[]> } | null = null
       try {
-        const fx = passWindow(src) ? windowFixture(fixtureFromLogs(src), parsed.startFrame, parsed.endFrame) : windowFixture(fixtureFromLogs(src), 0, parsed.endFrame, true)
+        const fx = passWindow(src) ? windowFixture(fixtureFromLogs(src), parsed.startFrame, parsed.endFrame)
+          : once ? { ...windowFixture(fixtureFromLogs(src), 0, parsed.endFrame, true), len: undefined, once: true as const }
+          : windowFixture(fixtureFromLogs(src), 0, parsed.endFrame, true)
         // the preset's status mapping, with the characters' own specs under it for what it leaves open (constellations
         // above the preset's); for other teams the specs alone
         const base: GcsimTimeline = timeline ? { ...withSpec(timeline, ctx), team: () => ctx, fixture: fx } : { fixture: fx, team: () => ctx, conds: {}, script: text, ...specFor(ctx) }
@@ -209,7 +213,9 @@ export function GcsimPanel({ ctx, conds, lang, eleColor, presetScript, timeline,
       {run && (
         <div className={`gcsim-result${progress ? ' stale' : ''}`}>
           {/* (the rotation's damage, then its DPS; each member's share is damage over the same rotation, not DPS) */}
-          <p className="gcsim-total"><b>{fmtInt(run.sim.total, lang)}</b> {t('damage per rotation', 'урона за ротацию')} ({(run.rotation.duration).toFixed(1).replace('.', lang === 'ru' ? ',' : '.')} {t('s', 'с')}) · <b>{fmtInt(run.sim.dps, lang)}</b> DPS</p>
+          {once
+            ? <p className="gcsim-total" title={tr(lang, 'nukeNote')}><b>{fmtInt(run.sim.total, lang)}</b> {t('nuke damage in', 'урона нюка за')} {fmtSecs(run.rotation.duration, lang)} {t('s', 'с')}</p>
+            : <p className="gcsim-total"><b>{fmtInt(run.sim.total, lang)}</b> {t('damage per rotation', 'урона за ротацию')} ({(run.rotation.duration).toFixed(1).replace('.', lang === 'ru' ? ',' : '.')} {t('s', 'с')}) · <b>{fmtInt(run.sim.dps, lang)}</b> DPS</p>}
           <p className="note">{t('Per character, damage per rotation', 'По персонажам, урон за ротацию')}: {ctx.members.map((m, i) => `${getCharacter(m.key).name[lang]} ${fmtInt(run.sim.byMember[i], lang)} (${run.sim.total ? Math.round(run.sim.byMember[i] / run.sim.total * 100) : 0}%)`).join(' · ')}</p>
           {mine && <p className="note">{t('This site’s engine on the same run', 'Наш движок на том же прогоне')}: <b>{fmtInt(mine.total, lang)}</b> ({((mine.total / run.sim.total - 1) * 100).toFixed(1)}%){timeline ? '' : t(' — buffs of characters without a mapping yet keep their default uptime', ' — баффы персонажей, для которых ещё нет сопоставления, с аптаймом по умолчанию')}{mine.unmatched ? t(`; ${mine.unmatched} gcsim hits have no row in our kits and are counted with gcsim’s own damage`, `; ${mine.unmatched} ударов gcsim не нашли строки в наших китах и посчитаны уроном самого gcsim`) : ''}</p>}
           {waits.length > 0 && (

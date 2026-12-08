@@ -53,7 +53,7 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       at: ['.results .results-head', '.results .actions'], only: 'wide',
       title: { en: 'Team damage', ru: 'Урон отряда' },
-      text: { en: 'Per rotation and per second; below, who dealt it and with what.', ru: 'За ротацию и в секунду; ниже — кто и чем его нанёс.' },
+      text: { en: 'Per rotation and per second (a nuke: over its window from the fight’s start); below, who dealt it and with what.', ru: 'За ротацию и в секунду (у нюка — за его окно с начала боя); ниже — кто и чем его нанёс.' },
       go: { label: { en: 'Compare a variant', ru: 'Сравнить вариант' }, click: '.results .actions .ghost' },
     },
     {

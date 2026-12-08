@@ -46,6 +46,9 @@ export interface Fixture {
   counters: { f: number; c: number; k: string; v: number }[]
   /** frames of one rotation (a pass of a looped run, gcsim/fixture.ts windowFixture); else up to the last hit */
   len?: number
+  /** a nuke: one pass from the fight's start (full Energy), up to its last hit; not looped, so its damage is read for
+   * that window and not as DPS next to looped rotations */
+  once?: true
   /** every elemental application gcsim logged on an enemy: frame, character, target (1 = the first enemy), element
    * applied, its gauge (gcsim durability: 25 = 1U), then the auras on the target before and after it
    * ("pyro:19.7,dendro:8", gcsim durability), and the ability. Samples stored before 2 Dec 2026 have none. */
@@ -56,6 +59,13 @@ export interface Fixture {
 }
 type RawFixture = Omit<Fixture, 'status' | 'counters'> & { status: unknown[]; counters?: unknown[] }
 /** status and counters may be stored as arrays [f, c, key, x|v] to keep fixtures small */
+/** A sample's length in seconds: a looped run's pass (len); a nuke up to the frame after its last hit; otherwise up to
+ * its last hit, rounded up to whole seconds */
+export function sampleSeconds(fx: Pick<Fixture, 'len' | 'once' | 'hits' | 'trans'>): number {
+  if (fx.len) return fx.len / 60
+  const last = Math.max(0, ...fx.hits.map((h) => h.f), ...fx.trans.map((h) => h.f))
+  return fx.once ? (last + 1) / 60 : Math.ceil(last / 60)
+}
 export const loadFixture = (raw: unknown): Fixture => {
   const r = raw as RawFixture
   const row = (x: unknown) => (Array.isArray(x) ? x : null)
@@ -962,5 +972,5 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
   }
   // (a line that never moves says nothing: full HP all along, no Bond of Life)
   const shown = meters.filter((m) => m.kind === 'heal' || m.pts.some((p) => Math.abs(p.v - m.pts[0].v) > 0.01) || (m.kind !== 'hp' && m.pts[0].v > 0))
-  return { rotation: { duration: fx.len ? fx.len / 60 : Math.ceil(last / 60), ...(fx.len ? { looped: fx.len / 60 } : {}), rotations: tl.rotations ?? 1, active: base.active, events, meters: shown.length ? shown : undefined, ...aurasOf(fx) }, matches, unmatched }
+  return { rotation: { duration: sampleSeconds(fx), ...(fx.len ? { looped: fx.len / 60 } : {}), ...(fx.once ? { once: true as const } : {}), rotations: tl.rotations ?? 1, active: base.active, events, meters: shown.length ? shown : undefined, ...aurasOf(fx) }, matches, unmatched }
 }

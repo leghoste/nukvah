@@ -5,6 +5,7 @@ import type { Lang } from '../core/engine/types'
 import { getCharacter } from '../core/engine/registry'
 import { simulate } from '../core/engine/rotation'
 import type { Preset } from '../core/presets'
+import { sampleSeconds } from '../core/presets/gcsim'
 import charIndex from '../data/characterIndex.json'
 
 const INDEX = new Map((charIndex as { key: string; name: Record<Lang, string> }[]).map((c) => [c.key, c.name]))
@@ -58,6 +59,8 @@ export interface PresetStats {
   total: number
   seconds: number
   dps: number
+  /** a nuke (Fixture.once): its damage is for its window from the fight's start, shown without DPS */
+  once?: boolean
 }
 const stats = new Map<string, PresetStats | null>()
 
@@ -71,11 +74,10 @@ export function presetStats(p: Preset): PresetStats | null {
   let out: PresetStats | null = null
   {
     const all = fx.hits.reduce((a, h) => a + h.avg, 0) + fx.trans.reduce((a, h) => a + h.avg, 0)
-    const last = Math.max(0, ...fx.hits.map((h) => h.f), ...fx.trans.map((h) => h.f))
     // (the sample's length as the rotation takes it: core/presets/gcsim.ts rotationFromGcsim)
-    const seconds = fx.len ? fx.len / 60 : Math.ceil(last / 60)
+    const seconds = sampleSeconds(fx)
     const n = p.timeline?.rotations ?? 1
-    if (seconds > 0 && all > 0) out = { total: all / n, seconds: seconds / n, dps: all / seconds }
+    if (seconds > 0 && all > 0) out = { total: all / n, seconds: seconds / n, dps: all / seconds, ...(fx.once ? { once: true } : {}) }
   }
   stats.set(p.id, out)
   return out
@@ -90,7 +92,7 @@ export function statsLater(p: Preset, done: (s: PresetStats | null) => void): ()
     try {
       const rot = p.rotation(), sim = simulate(p.team(), rot)
       const n = rot.rotations ?? 1
-      if (rot.duration > 0) out = { total: sim.total / n, seconds: rot.duration / n, dps: sim.total / rot.duration }
+      if (rot.duration > 0) out = { total: sim.total / n, seconds: rot.duration / n, dps: sim.total / rot.duration, ...(rot.once ? { once: true } : {}) }
     } catch { out = null }
     stats.set(p.id, out)
     done(out)

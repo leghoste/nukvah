@@ -28,7 +28,15 @@ export function passWindow(s: GcsimSample): { a: number; b: number } | undefined
   return marks.length >= 3 ? { a: marks[1], b: marks[2] } : undefined
 }
 
-export function parseRun(s: GcsimSample, members: number, duration: number): GcsimRun {
+/** The end of a nuke's single pass (Fixture.once): the last hit of its last action (gcsim's source_frame: the frame
+ * the hit was queued, so a Burst's hits after its animation count and a summon's later ticks, queued as they come,
+ * do not) */
+export function onceEnd(s: GcsimSample): number {
+  const lastAction = Math.max(0, ...s.logs.filter((e) => e.event === 'action' && /^executed /.test(e.msg)).map((e) => e.frame))
+  return Math.max(lastAction, ...s.logs.filter((e) => e.event === 'damage' && e.char_index >= 0 && Number((e.logs as Record<string, unknown>).damage) > 0 && Number((e.logs as Record<string, unknown>).source_frame ?? -1) === lastAction).map((e) => e.frame))
+}
+
+export function parseRun(s: GcsimSample, members: number, duration: number, once = false): GcsimRun {
   const logs = s.logs
   // expected damage of each hit: gcsim's calc event for it (average over crit), else the damage itself (reactions)
   const calc = new Map<string, number>()
@@ -55,7 +63,8 @@ export function parseRun(s: GcsimSample, members: number, duration: number): Gcs
   // a looped run: one pass in steady state (passWindow); a single pass: up to a second after its last action
   const pass = passWindow(s)
   const startFrame = pass?.a ?? 0
-  const endFrame = pass?.b ?? (lastAction ? lastAction + 60 : duration * 60)
+  // (a nuke: up to its last hit, onceEnd)
+  const endFrame = pass?.b ?? (once ? onceEnd(s) : lastAction ? lastAction + 60 : duration * 60)
   active = activeAt(startFrame)
   const events: RotationEvent[] = []
   const results: RotationResult['events'] = []
@@ -95,9 +104,10 @@ export function parseRun(s: GcsimSample, members: number, duration: number): Gcs
   }
   const actions = logs.filter((e) => e.event === 'action' && /^executed /.test(e.msg) && e.frame >= startFrame && (!pass || e.frame < endFrame)).map((e) => ({ f: e.frame - startFrame, c: e.char_index, a: String((e.logs as { action?: string }).action ?? e.msg.slice(9)) }))
   const total = byMember.reduce((a, b) => a + b, 0)
-  const end = Math.max(1, (endFrame - startFrame) / 60, ...results.map((r) => r.t))
+  // (a nuke: up to the frame after its last hit, as its preset's sample, core/presets/gcsim.ts sampleSeconds)
+  const end = once ? (endFrame + 1 - startFrame) / 60 : Math.max(1, (endFrame - startFrame) / 60, ...results.map((r) => r.t))
   return {
-    rotation: { duration: Math.ceil(end), rotations: 1, active, events, ...aurasOf(windowFixture({ note: '', hits: [], trans: [], actions: [], status: [], counters: [], ...aurasFromLogs(s) }, startFrame, endFrame, !pass)) },
+    rotation: { duration: once ? end : Math.ceil(end), ...(once ? { once: true as const } : {}), rotations: 1, active, events, ...aurasOf(windowFixture({ note: '', hits: [], trans: [], actions: [], status: [], counters: [], ...aurasFromLogs(s) }, startFrame, endFrame, !pass)) },
     sim: { total, dps: total / end, events: results, byMember },
     windows,
     actions,

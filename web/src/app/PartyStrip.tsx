@@ -41,7 +41,7 @@ export function PartyStrip({ lang, members, active, shares, onPick, onAdd, eleCo
 
 /** Phones: the team's result at the bottom edge while the result block itself is off the screen, so a change to a stat
  * up in a card shows its effect at once (the wide layout has the result beside the cards). A tap goes to the results. */
-export function ResultBar({ lang, value, sig, total, dps, parts, onOpen }: {
+export function ResultBar({ lang, value, sig, total, dps, unit = 'DPS', parts, onOpen }: {
   lang: Lang
   /** the damage per rotation, for the change shown after an edit */
   value: number
@@ -49,6 +49,8 @@ export function ResultBar({ lang, value, sig, total, dps, parts, onOpen }: {
   sig: string
   total: string
   dps: string
+  /** what `dps` is: DPS, or a nuke's window in seconds */
+  unit?: string
   parts: { color: string; share: number }[]
   onOpen: () => void
 }) {
@@ -73,7 +75,7 @@ export function ResultBar({ lang, value, sig, total, dps, parts, onOpen }: {
     <button className="result-bar" onClick={onOpen} aria-label={lang === 'ru' ? 'К результатам' : 'To the results'}>
       <span className="rb-big">{total}</span>
       {delta && <span key={delta.n} className={`rb-delta ${delta.v > 0 ? 'up' : 'down'}`}>{delta.v > 0 ? '▲' : '▼'} {Math.abs(delta.v).toLocaleString(lang, { maximumFractionDigits: 1 })}%</span>}
-      <span className="rb-sub"><b>{dps}</b> {lang === 'ru' ? 'DPS' : 'DPS'}</span>
+      <span className="rb-sub"><b>{dps}</b> {unit}</span>
       <span className="rb-mix" aria-hidden="true">{parts.map((p, i) => <i key={i} style={{ flexGrow: Math.max(0.01, p.share), background: p.color }} />)}</span>
       <span className="rb-go" aria-hidden="true">›</span>
     </button>

@@ -70,6 +70,9 @@ const S = {
   avgUptime: { en: 'average', ru: 'в среднем' },
   team: { en: 'Team', ru: 'Отряд' },
   perRotation: { en: 'damage per rotation', ru: 'урон за ротацию' },
+  // a nuke (Rotation.once): damage from the fight's start to its last hit, no DPS
+  perNuke: { en: 'nuke damage in', ru: 'урон нюка за' },
+  nukeNote: { en: 'From the fight\'s start to the last hit. Not comparable with the DPS of looped rotations.', ru: 'С начала боя до последнего удара. С DPS зацикленных ротаций не сравнивается.' },
   dps: { en: 'DPS', ru: 'DPS' },
   rotationLen: { en: 'rotation', ru: 'ротация' },
   sec: { en: 's', ru: 'с' },
@@ -161,6 +164,8 @@ export const STAT_LABEL: Record<string, Record<Lang, string>> = {
 }
 
 export const fmtInt = (n: number, lang: Lang) => Math.round(n).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')
+/** seconds to one decimal (a nuke's window) */
+export const fmtSecs = (s: number, lang: Lang) => s.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 export const fmtShort = (n: number, lang: Lang) => {
   const ru = lang === 'ru'
   if (n >= 1e6) return `${(n / 1e6).toLocaleString(ru ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 })}${ru ? ' млн' : 'M'}`
