@@ -1,0 +1,10 @@
+{
+  "name": "nukvah-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --no-warnings --test test/bot.test.mjs",
+    "dev": "npx wrangler dev --port 8798",
+    "deploy": "npx wrangler deploy"
+  }
+}

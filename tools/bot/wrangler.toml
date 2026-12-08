@@ -1,0 +1,25 @@
+# Cloudflare Worker config for Nukvah's Discord and Telegram bots (tools/bot/README.md)
+name = "nukvah-bot"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# the bot keeps no logs of its visitors: Workers Logs stay off
+[observability]
+enabled = false
+
+[vars]
+SITE = "https://leghoste.github.io/nukvah/"
+# the site's own pages may call /api (the Origin a browser sends)
+SITE_ORIGINS = "https://leghoste.github.io,http://localhost:5173,http://127.0.0.1:5173"
+
+# profiles, accounts, devices and the copies players sent (migrations/)
+[[d1_databases]]
+binding = "DB"
+database_name = "nukvah-bot"
+database_id = "REPLACE-WITH-THE-ID-FROM-wrangler-d1-create"
+migrations_dir = "migrations"
+
+# once a day: codes nobody took, previous copies past 7 days, profiles idle for 12 months
+[triggers]
+crons = ["17 3 * * *"]
