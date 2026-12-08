@@ -107,10 +107,10 @@ export function TeamPicker({ lang, current, saved, onPreset, onSaved, onCustom, 
 
   return (
     <div className="picker-backdrop" {...backdrop}>
-      <div className="picker team-picker" role="dialog" aria-modal="true" aria-label={t('Pick a team', 'Выбери отряд')}>
+      <div className="picker team-picker" role="dialog" aria-modal="true" aria-label={t('Team selection', 'Выбор отряда')}>
         <div className="picker-head rows">
           <div className="picker-row">
-            {!narrow && <h2>{t('Pick a team', 'Выбери отряд')}</h2>}
+            {!narrow && <h2>{t('Team selection', 'Выбор отряда')}</h2>}
             <div className="tabs picker-tabs" role="tablist">
               {tabs.map((x, i) => (
                 <button key={x.k} role="tab" id={`tp-tab-${x.k}`} aria-selected={tab === x.k} aria-controls="tp-panel" tabIndex={tab === x.k ? 0 : -1}
