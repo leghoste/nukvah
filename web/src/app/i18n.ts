@@ -46,6 +46,8 @@ const S = {
   recsMains: { en: 'Main stats', ru: 'Основные статы' },
   recsSubs: { en: 'Substats', ru: 'Сабстаты' },
   recsErUntil: { en: 'ER to {n}%', ru: 'ER до {n}%' },
+  cap: { en: 'cap', ru: 'кап' },
+  atkSpdCapped: { en: 'ATK SPD: bonuses add up to {sum}, only {cap} counts (the cap)', ru: 'Скорость атаки: бонусы дают {sum}, засчитывается {cap} (кап)' },
   recsApply: { en: 'Use the KQM build', ru: 'Взять сборку KQM' },
   recsRank: { en: 'Compare with this engine', ru: 'Сравнить движком' },
   recsRanking: { en: 'Comparing…', ru: 'Считаю…' },

@@ -74,14 +74,14 @@ export const TOUR_STEPS: Record<TourPage, TourStep[]> = {
     {
       scope: '.gcsim-panel', at: ['.actions-head', '.actions-edit', '.row'], only: 'wide',
       title: { en: 'Action order', ru: 'Порядок действий' },
-      text: { en: 'A character is picked by portrait, then their actions go in one after another. Each action’s time, cancels and pauses show before a run; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия добавляются подряд. Время каждого действия, отмены и паузы видны до запуска; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
+      text: { en: 'A character is picked by portrait, then their actions go one after another into the dashed slot at the end. Each action’s time, cancels and pauses show before a run; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия встают подряд в пунктирную ячейку в конце. Время каждого действия, отмены и паузы видны до запуска; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
       // (the phone's action list is long: the frame goes round the picker, where actions are added, and the button)
       scope: '.gcsim-panel', at: ['.act-picker'], only: 'narrow',
       title: { en: 'Action order', ru: 'Порядок действий' },
-      text: { en: 'A character is picked by portrait, then their actions go to the end of the list; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия добавляются в конец списка; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
+      text: { en: 'A character is picked by portrait, then their actions go into the dashed slot at the end of the list; gcsim lays them out frame by frame, Nukvah’s own engine computes the damage.', ru: 'Персонаж выбирается портретом, его действия встают в пунктирную ячейку в конце списка; gcsim раскладывает их по кадрам, урон считает собственный движок Nukvah.' },
       go: { label: { en: 'Run', ru: 'Запустить' }, click: '.gcsim-panel .row .primary' },
     },
     {
