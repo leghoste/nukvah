@@ -32,7 +32,8 @@ const TRANS_LABEL: Record<Transformative, { en: string; ru: string }> = {
 }
 
 /** the team's preset: the one it was picked as, else the first with its members */
-export const presetOf = (t: TeamState): Preset | undefined => presetFor(t.members.map((m) => m.key), t.preset)
+/** the team's preset, or its variant for a member's constellation (Mualani's C2 rotation) */
+export const presetOf = (t: TeamState): Preset | undefined => presetFor(t.members.map((m) => m.key), t.preset, t.members.map((m) => m.constellation))
 
 /** Defaults for a preset team: each condition's average over the gcsim timeline (toggles as uptime 0..1, stacks rounded). */
 function averageDefaults(t: TeamState): Conds {

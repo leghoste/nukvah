@@ -691,7 +691,7 @@ export default function App() {
       )}
       {teamPick && (
         <TeamPicker lang={lang} saved={saved} onClose={closeTeamPick}
-          current={{ preset: savedNow || team.gcsimActions ? undefined : res.preset?.id, saved: savedNow?.id, keys: team.members.map((m) => m.key) }}
+          current={{ preset: savedNow || team.gcsimActions ? undefined : res.preset?.variantOf?.of ?? res.preset?.id, saved: savedNow?.id, keys: team.members.map((m) => m.key) }}
           onPreset={pickPreset} onSaved={pickSaved} onNew={pickNew} onCustom={pickCustom} onRemoveSaved={removeTeam} />
       )}
       {picking !== null && (

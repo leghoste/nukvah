@@ -145,6 +145,8 @@ export interface Buff {
   cond?: CondDef
   /** minimum constellation / ascension phase, character buffs only */
   minConst?: number
+  /** the last constellation it acts at, where a higher one replaces it (Mualani's C1 condition, which her C6 makes always on) */
+  maxConst?: number
   minAsc?: number
   /** further conditions the buff reads (GO weapon/set sheets), listed in the UI like `cond` */
   conds?: CondDef[]

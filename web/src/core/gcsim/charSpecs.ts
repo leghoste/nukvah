@@ -67,8 +67,13 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   },
   // (Heartstopper Strike's multiplier grows with Declension stacks, which gcsim logs only as that multiplier)
   ShikanoinHeizou: { retry: { 'ShikanoinHeizou.declensionStacks': [4, 3, 2, 1, 0] } },
-  // Mualani's A4: the stacks her Burst spent show in its flat damage
-  Mualani: { retry: { 'Mualani.a4Stacks': [3, 2, 1, 0] } },
+  // Mualani's A4: the stacks her Burst spent show in its flat damage; C1 is for the first Surging Bite since she entered
+  // the Blessing (her Skill), whatever constellation the run was at (game text: gcsim spends it on the first Bite of
+  // any kind, kits/Mualani.ts simInc)
+  Mualani: {
+    retry: { 'Mualani.a4Stacks': [3, 2, 1, 0] },
+    timed: (q, i) => (q.hitter === i && q.hit?.abil === "Sharky's Surging Bite" ? { 'Mualani.c1First': (q.hitsSince?.(i, /^Sharky's Surging Bite/, /^skill/) ?? 0) === 0 } : {}),
+  },
   // Durin's A4: ten Primordial Fusion stacks a Burst, one a dragon attack; the attacks after them deal plain damage
   Durin: {
     retry: { 'Durin.a4Stack': [true, false] },
