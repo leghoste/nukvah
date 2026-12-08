@@ -1,6 +1,6 @@
 // Lookup of game data, kits and gear passives.
 import weaponsJson from '../../data/weapons.json'
-import type { Buff, Kit } from './types'
+import type { Buff, BuffCtx, CondDef, Element, Kit } from './types'
 import { KITS } from '../kits'
 import { genericKit } from '../kits/generic'
 import { SET_PASSIVES, WEAPON_PASSIVES } from '../gear'
@@ -61,7 +61,55 @@ export function getWeapon(key: string): WeaponData {
   return w
 }
 
-export const getKit = (key: string): Kit | undefined => KITS[key] ?? (characters[key] ? genericKit(characters[key]) : undefined)
+const kitCache = new Map<string, Kit | undefined>()
+export function getKit(key: string): Kit | undefined {
+  if (!kitCache.has(key)) {
+    const k = KITS[key] ?? (characters[key] ? genericKit(characters[key]) : undefined)
+    kitCache.set(key, k && characters[key] ? withTeamInfusions(k, characters[key].weaponType) : k)
+  }
+  return kitCache.get(key)
+}
+
+// Infusions other characters give (Kit.teamInfusion), the one that cannot be overridden first: Chongyun's Cryo, then
+// Bennett's C6 Pyro. A wielder's own infusion (Diluc's Dawn) stays above them.
+// (read on first use: the kits import this module)
+let givers: Kit[] | undefined
+const GIVERS = () => (givers ??= Object.values(KITS).filter((k) => k.teamInfusion).sort((a, b) => (b.teamInfusion!.element === 'cryo' ? 1 : 0) - (a.teamInfusion!.element === 'cryo' ? 1 : 0)))
+
+/** the element a teammate's infusion gives the member `c.owner` (who wields a `weapon`), if any */
+function teamInfusionOf(c: BuffCtx, weapon: string): Element | undefined {
+  for (const g of GIVERS()) {
+    const ti = g.teamInfusion!
+    if (!ti.weapons.includes(weapon)) continue
+    const l = c.team.members.findIndex((m, j) => j !== c.owner && !m.ghost && m.key === g.key)
+    if (l < 0) continue
+    const conds = g.buffs.flatMap((b) => [b.cond, ...(b.conds ?? [])]).filter((x): x is CondDef => !!x)
+    const cond = (id: string) => c.team.conds[`${g.key}.${id}`] ?? conds.find((x) => x.id === id)?.default
+    if (ti.when({ ...c, owner: l, target: c.owner, cond })) return ti.element
+  }
+  return undefined
+}
+
+/** a wielder's kit with its physical attack rows twinned for each infusion a teammate can give it */
+function withTeamInfusions(k: Kit, weapon: string): Kit {
+  const els = [...new Set(GIVERS().filter((g) => g.teamInfusion!.weapons.includes(weapon)).map((g) => g.teamInfusion!.element))]
+  if (!els.length) return k
+  const hits = [...k.hits]
+  for (const h of k.hits) {
+    if (h.talent !== 'auto' || h.element !== 'physical') continue
+    const own = h.enabled
+    const ownOn = (c: BuffCtx) => own?.(c) ?? true
+    hits[hits.indexOf(h)] = { ...h, enabled: (c) => ownOn(c) && !teamInfusionOf(c, weapon) }
+    for (const el of els) {
+      const id = `${h.id}_${el}`
+      const i = hits.findIndex((x) => x.id === id)
+      const on = (c: BuffCtx) => ownOn(c) && teamInfusionOf(c, weapon) === el
+      if (i >= 0) { const tw = hits[i], twOn = tw.enabled; hits[i] = { ...tw, enabled: (c) => (twOn?.(c) ?? true) || on(c) } }
+      else hits.push({ ...h, id, element: el, label: { en: `${h.label.en} (${el})`, ru: `${h.label.ru} (${el})` }, enabled: on })
+    }
+  }
+  return { ...k, hits }
+}
 
 const goWeaponCache = new Map<string, Buff[]>()
 const goSetCache = new Map<string, Buff[]>()

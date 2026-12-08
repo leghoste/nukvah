@@ -8,10 +8,11 @@ import { extendGeneric, num, scalar, t, type SkillParam } from './util'
 const sp = data.skillParam as unknown as SkillParam
 const S = sp.skill
 // GO: passive2 (A4) when the field ends, a spirit blade deals 100% of the Skill DMG and lowers Cryo RES by 10%; C1 three
-// ice blades (50% ATK each); C6 Burst DMG +15% vs enemies with a lower HP %. (Cryo infusion for melee teammates in the
-// field is not a damage multiplier here.) A1: Sword, Claymore and Polearm users in the field, Normal Attack SPD +8% (gcsim
+// ice blades (50% ATK each); C6 Burst DMG +15% vs enemies with a lower HP %. The field infuses Sword, Claymore and
+// Polearm users in it with Cryo, which no other infusion overrides; A1: their Normal Attack SPD +8% (gcsim
 // chongyun/skill.go: the on-field character, while the field lasts).
 export const Chongyun: Kit = extendGeneric(data, {
+  teamInfusion: { element: 'cryo', weapons: ['sword', 'claymore', 'polearm'], when: (c) => !!num(c.cond('a1Field')) },
   hits: [
     { id: 'a4Blade', label: t('A4: spirit blade (100% of Skill DMG)', 'A4: призрачный клинок (100% урона навыка)'), talent: 'skill', element: 'cryo', move: 'skill',
       kind: { type: 'talent', scaling: { atk: S[0] } }, special: () => scalar(sp, 'passive2', 0), enabled: (c) => ascOf(c.member(c.owner)) >= 4 },

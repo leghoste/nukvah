@@ -248,4 +248,57 @@ export const TEAM_SPECS: TeamSpec[] = [
       memGear('Valeriy', 0, { ...GENERIC_REC, weapons: ['SummitShaper'], sets: ['HeartOfTheFurnace'], mains: { sands: 'atk_', goblet: 'atk_', circlet: 'atk_' } })],
     script: 'odette skill, skill; yae skill, skill, skill; mitya skill[hold=1]; valeriy burst, skill, attack; mitya charge, burst, charge',
   },
+  {
+    // (Max, 8 Dec: teams whose constellations change how they are played, as movement checks for the engine. KQM's
+    // Xiao guide: with Faruzan C6 her Skill and aimed shot drop out, her Burst alone keeps Pressurized Collapse going)
+    id: 'xiao-faruzan-c6',
+    name: { en: 'Xiao / Faruzan C6 / Xianyun / Furina', ru: 'Сяо / Фарузан C6 / Сянь Юнь / Фурина' },
+    description: {
+      en: 'Faruzan Q → Furina E D Q → Xianyun E P Q → Xiao E E Q, [jump, plunge] ×12. At C6 Faruzan skips her Skill and aimed shot: her Burst alone gives Xiao the Anemo buffs, and each of his Anemo hits sets off a Pressurized Collapse once every 3 s. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Фарузан Q → Фурина E, рывок, Q → Сянь Юнь E, удар в падении, Q → Сяо E E Q, [прыжок, удар в падении] ×12. На C6 Фарузан обходится без навыка и прицельного выстрела: её взрыв стихии сам даёт Сяо Анемо баффы, а его Анемо удары раз в 3 с вызывают Сжатый коллапс. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['plunge', 'hypercarry'],
+    source: { kind: 'kqm', url: `${KQM}xiao-quickguide/#Example_Teams` },
+    members: () => [mem('Xiao'), mem('Faruzan', 6), mem('Xianyun'), mem('Furina')],
+    script: 'faruzan burst; furina skill, dash, burst; xianyun skill, high_plunge, burst; xiao skill, skill, burst, (jump, high_plunge) x12',
+  },
+  {
+    // (constellation playstyles, as above. KQM's Lynette guide, C6 Hyperbloom Trigger: after Enigma Thrust her C6 turns
+    // her attacks Anemo and she swirls Fischl's Electro into the Dendro Cores; gear is the guide's for that role, Energy
+    // Recharge from its solo-Anemo on-field row. In gcsim the Electro Swirl sets off Fischl's A4 strike, which pops the
+    // cores a frame before the Swirl's AoE (5 f after it): all 15 Hyperblooms are Fischl's, 31.9k DPS)
+    id: 'lynette-c6-hyperbloom',
+    name: { en: 'Lynette C6 / Fischl / Xingqiu / Nahida', ru: 'Линнетт C6 / Фишль / Син Цю / Нахида' },
+    description: {
+      en: 'Nahida Q E N1 → Fischl N1 Q → Xingqiu E D Q N1 → Lynette Q E 2[N3 D N2 D] N2 → Nahida E CA → Fischl N1 E → Lynette E N2 J N3 J N2 D N1 CA. At C6 Enigma Thrust gives Lynette an Anemo infusion for 6 s: her attacks swirl Fischl’s Electro and Xingqiu’s Hydro. KQM counts on the swirled Electro to burst the Dendro Cores as her Hyperbloom; in the gcsim run the Electro Swirl also sets off Oz’s strike (Fischl’s A4), which reaches the cores first, so every Hyperbloom there is Fischl’s. Hits and buffs follow that run (Lynette: Freedom-Sworn, Gilded Dreams, EM on all three; the others from the KQM guides); the total matches it within 0.1%.',
+      ru: 'Нахида Q E N1 → Фишль N1 Q → Син Цю E, рывок, Q, N1 → Линнетт Q E 2[N3, рывок, N2, рывок] N2 → Нахида E, заряженная → Фишль N1 E → Линнетт E N2, прыжок, N3, прыжок, N2, рывок, N1, заряженная. На C6 выпад даёт Линнетт анемо наделение на 6 с: её атаки рассеивают Электро Фишль и Гидро Син Цю. KQM рассчитывает, что рассеянное Электро взорвёт ядра Дендро и Вегетация будет её; в прогоне gcsim это же рассеивание запускает удар Оза (A4 Фишль), который успевает к ядрам раньше, и вся Вегетация там засчитывается Фишль. Удары и баффы взяты из этого прогона (Линнетт: Клятва свободы, Позолоченные сны, МС во всех трёх; остальные из гайдов KQM); сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['hyperbloom'],
+    source: { kind: 'kqm', url: `${KQM}lynette-quickguide/#C6_Hyperbloom_Trigger` },
+    members: () => [
+      mem('Lynette', 6, {
+        weapons: ['FreedomSworn', 'XiphosMoonlight', 'IronSting', 'ToukabouShigure', 'SapwoodBlade', 'FavoniusSword'],
+        sets: ['GildedDreams', 'FlowerOfParadiseLost'],
+        mains: { sands: 'eleMas', goblet: 'eleMas', circlet: 'eleMas' }, priority: ['enerRech_', 'eleMas'], er: 145,
+      }),
+      mem('Fischl'), mem('Xingqiu'), mem('Nahida')],
+    script: 'nahida burst, skill, attack; fischl attack, burst; xingqiu skill, dash, burst, attack; '
+      + 'lynette burst, skill, attack:3, dash, attack:2, dash, attack:3, dash, attack:2, dash, attack:2; '
+      + 'nahida skill, charge; fischl attack, skill; lynette skill, attack:2, jump, attack:3, jump, attack:2, dash, attack, charge',
+  },
+  {
+    // (constellation playstyles, as above. KQM's Kaeya guide, Forward Melt Support with C6 Kaeya: Bennett's C6 gives
+    // Diluc's plunges Pyro without his Burst, Kaeya's C6 an extra Icicle and Energy back)
+    id: 'diluc-kaeya-c6-melt',
+    name: { en: 'Diluc / Kaeya C6 / Bennett C6 / Xianyun', ru: 'Дилюк / Кэйа C6 / Беннет C6 / Сянь Юнь' },
+    description: {
+      en: 'Diluc E E E → Bennett E Q → Xianyun E P Q → Kaeya E Q → Diluc 4[J P] 3[J P D] J P. With C6 Bennett’s field infuses the sword, claymore and polearm users in it with Pyro, so Diluc’s plunges melt Kaeya’s Cryo without his Burst; with C6 Kaeya’s Burst has an extra Icicle and gives back Energy. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Дилюк E E E → Беннет E Q → Сянь Юнь E, удар в падении, Q → Кэйа E Q → Дилюк 4[прыжок, удар в падении] 3[прыжок, удар в падении, рывок], прыжок, удар в падении. На C6 поле Беннета даёт пиро наделение персонажам с мечом, двуручным мечом и копьём, так что удары в падении Дилюка растапливают Крио Кэйи без его взрыва стихии; на C6 у взрыва Кэйи есть лишняя сосулька и он возвращает энергию. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['plunge', 'melt'],
+    source: { kind: 'kqm', url: `${KQM}kaeya-quickguide/#Forward_Melt_Support` },
+    members: () => [mem('Diluc'), mem('Kaeya', 6), mem('Bennett', 6), mem('Xianyun')],
+    script: 'diluc skill, skill, skill; bennett skill, burst; xianyun skill, high_plunge, burst; kaeya skill, burst; '
+      + 'diluc (jump, high_plunge) x4, (jump, high_plunge, dash) x3, jump, high_plunge',
+  },
 ]

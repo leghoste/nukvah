@@ -1,14 +1,16 @@
 // Port of GO libs/gi/sheets/src/Characters/Bennett/index.tsx: talent rows from the generic kit, Burst ATK buff.
 import data from '../../data/characters/Bennett.json'
 import type { Kit } from '../engine/types'
-import { at, extendGeneric, scalar, t, talentLevelOf, type SkillParam } from './util'
+import { at, extendGeneric, num, scalar, t, talentLevelOf, type SkillParam } from './util'
 
 const sp = data.skillParam as unknown as SkillParam
 const B = sp.burst
 const boosts = { c3: 'skill', c5: 'burst' } as const
-// GO dm.burst: 0 dmg, 1 regen %, 2 regen flat, 3 ATK bonus ratio (of Bennett's base ATK)
+// GO dm.burst: 0 dmg, 1 regen %, 2 regen flat, 3 ATK bonus ratio (of Bennett's base ATK). C6: Sword, Claymore and
+// Polearm users in the field also get a Pyro infusion (gcsim bennett/burst.go, Normal, Charged and Plunging Attacks)
 
 export const Bennett: Kit = extendGeneric(data, {
+  teamInfusion: { element: 'pyro', weapons: ['sword', 'claymore', 'polearm'], when: (c) => c.member(c.owner).constellation >= 6 && !!num(c.cond('activeInArea')) },
   buffs: [
     {
       id: 'burstAtk', label: t('Fantastic Voyage: ATK from base ATK', 'Фантастическое путешествие: атака от базовой атаки'), target: 'active',

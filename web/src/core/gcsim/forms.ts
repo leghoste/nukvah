@@ -151,6 +151,9 @@ const RULES: Record<string, Rule> = {
   Mualani: stateRule('skill', { attack: 'sharkBiteFrames', skill: 'skillCancelFrames' }, true),
   Xilonen: stateRule('skill', { attack: 'rollerFrames' }),
   Ifa: stateRule('skill', { attack: 'skillAttackTapFrames', charge: 'skillAttackHoldFrames', skill: 'skillCancelFrames' }, true),
+  // Xiao's plunges in his Burst: gcsim's tables for a plunge in the Burst with Xianyun's Starwicker up (XYX), as his
+  // plunge teams play him; without her it has others (X), a few frames apart before the next jump
+  Xiao: stateRule('burst', { high_plunge: 'highPlungeFramesXYX', low_plunge: 'lowPlungeFramesXYX' }),
   // Spirit Steed's Stride: the Skill again in her state, for 70 Radiance (the estimate counts the Radiance from time
   // and her hits; Lunar-Crystallize reactions bring more, gcsim's run counts them) (gcsim zibai/skill.go)
   Zibai: {

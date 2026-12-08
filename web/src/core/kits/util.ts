@@ -52,6 +52,7 @@ export function extendGeneric(data: unknown, extra: {
   unverified?: boolean
   /** additions to generic rows by id (a constellation's bonus to one row) */
   patch?: Record<string, Partial<_HitDef>>
+  teamInfusion?: _Kit['teamInfusion']
 }): _Kit {
   const g = _genericKit(data as _CharacterData)
   let hits = g.hits.filter((h) => !(extra.drop ?? []).includes(h.id) && !(extra.dropTalents ?? []).includes(h.talent))
@@ -69,6 +70,7 @@ export function extendGeneric(data: unknown, extra: {
     unverified: extra.unverified,
     hits: [...hits, ...(extra.hits ?? [])],
     buffs: extra.buffs ?? [],
+    ...(extra.teamInfusion ? { teamInfusion: extra.teamInfusion } : {}),
   }
 }
 

@@ -92,7 +92,9 @@ function itemOf(mod: string, items: Item[], q?: Query): Item | undefined {
   return found.find((it) => it.owner === q.hitter) ?? found[0]
 }
 
-/** conditions of `it` a modifier stands for: those naming its piece count or element, else all of them */
+const TRIGGER_WORDS = new Set(['skill', 'burst', 'normal', 'charged', 'plunge'])
+
+/** conditions of `it` a modifier stands for: those naming its piece count, element or trigger, else all of them */
 function condsFor(mod: string, it: Item): Item['conds'] {
   const m = mod.toLowerCase()
   const pc = m.match(/(\d)pc/)?.[1]
@@ -100,6 +102,10 @@ function condsFor(mod: string, it: Item): Item['conds'] {
   let cs = it.conds
   if (pc) { const f = cs.filter((c) => c.id.toLowerCase().includes(pc) || c.id.toLowerCase().startsWith('set' + pc)); if (f.length) cs = f }
   if (ele) { const f = cs.filter((c) => c.id.toLowerCase().includes(ele)); if (f.length) cs = f }
+  // a name ending in what set it off (beacon-of-the-reed-sea-skill): the conditions named after that, not the item's
+  // other one with the same value (Beacon's ATK after taking DMG, which gcsim never sets off without enemy attacks)
+  const tail = m.split(/[-_ ]/).at(-1)
+  if (tail && TRIGGER_WORDS.has(tail)) { const f = cs.filter((c) => c.id.toLowerCase().includes(tail)); if (f.length) cs = f }
   if (/nightsoul/.test(m)) { const f = cs.filter((c) => /nightsoul/i.test(c.id)); if (f.length) cs = f }
   else if (it.key === 'ScrollOfTheHeroOfCinderCity') cs = cs.filter((c) => !/nightsoul/i.test(c.id))
   return cs
@@ -293,6 +299,9 @@ export function gearTimed(team: TeamCtx): (q: Query) => Conds {
       if (!it) continue
       const combo = comboFor(it, mod, q)
       if (combo === 'none') continue
+      // (a reaction bonus no combination gives is the item's own unconditional one, as Crimson Witch's +15% to Melt and
+      // Vaporize: its amount is no stack count)
+      if (!combo && reactMods.includes(mod)) continue
       if (combo) {
         for (const [id, v] of Object.entries(combo)) {
           const k = keyOf(it, id)
