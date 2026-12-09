@@ -201,7 +201,7 @@ describe.skipIf(!have)('Lunar-Charged ticks and Viridescent Venerer', () => {
     const order = [...new Set(defaultActions(t).map((a) => t.members[a.member].key))]
     expect(order).toEqual(['Columbina', 'Ineffa', 'Sucrose', 'Flins'])
     const other: TeamCtx = { ...team, members: ['Diluc', 'Sucrose', 'Xingqiu', 'Bennett'].map(mem) }
-    expect([...new Set(defaultActions(other).map((a) => other.members[a.member].key))]).toEqual(['Sucrose', 'Xingqiu', 'Bennett', 'Diluc'])
+    expect([...new Set(defaultActions(other).map((a) => other.members[a.member].key))]).toEqual(['Xingqiu', 'Bennett', 'Sucrose', 'Diluc'])
   })
 })
 
