@@ -192,13 +192,16 @@ const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'a
  * first member. Sucrose first, with nothing yet to swirl, cost Flins / Columbina / Ineffa / Sucrose 10% (119k against
  * 132k with her last, team of Conquer30's DPS Test Dummy++ run, video 1q14Pblp5nw: damage shares 49/21/28/2 in the game,
  * 45/23/30/2 with Sucrose last, 40/21/36/2 with her first). */
+/** a support's turn in a default rotation: their own combo, else Skill then Burst */
+export const supportCombo = (key: string): string[] => SUPPORT_COMBO[key] ?? ['skill', 'burst']
+
 export function defaultActions(team: TeamCtx): GcsimAction[] {
   const out: GcsimAction[] = []
   if (!team.members.length) return out
   const supports = team.members.map((m, i) => ({ m, i })).slice(1)
   const anemoLast = (x: { m: MemberInput }) => (getCharacter(x.m.key).element === 'anemo' ? 1 : 0)
   if (team.members.some((m) => getKit(m.key)?.isMoonsign)) supports.sort((a, b) => anemoLast(a) - anemoLast(b))
-  for (const { m, i } of supports) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a })
+  for (const { m, i } of supports) for (const a of supportCombo(m.key)) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
   for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
   return out
