@@ -173,6 +173,13 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
   // Skill enters Masterstroke again: a fourth press at the end set his 18s CD and stalled the loop). Conquer30's
   // DPS Test Dummy++ run (video fEKfzZVUI50: 186k in the game) made 191k this way with its support moves, 161k with the
   // default ones (the plain default: 116k).
+  // Arlecchino: KQM's sample rotations, her Skill before the supports (MAIN_OPENER), then C 5[N3D] N3 without the
+  // Burst. The Directive turns into a Blood-Debt Due 5s after it lands, and her Charged Attack absorbs it for a Bond of
+  // Life of 130% of her Max HP; her Masque of the Red Death Normals (Pyro, + ATK x Bond) consume 7.5% of it a hit, and
+  // each of them cuts her 30s Skill CD. The plain default (E Q N3x3) absorbed the Directive only with the Burst, whose
+  // heal then cleared the Bond: Physical Normals, 494k in 15.6s for a tester's Arlecchino / Bennett / Kazuha / Xilonen
+  // (9 Dec 2026), against 1.67M in 17.4s on the in-game dummy (96k DPS, Arlecchino 1.53M); this way 1.68M in 16.5s.
+  Arlecchino: ['charge', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3'],
   Lohen: ['skill', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'skill', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge', 'attack', 'charge'],
 }
 // (Odette: E E, KQM's default combo, the second press being Coda at Dawn's Tolling: its Stellar hit, and it upgrades
@@ -182,10 +189,12 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
 // (Xilonen: E N2, KQM's support combo: her Normal Attacks in Nightsoul's Blessing fill her points, which turns her
 // Samplers on, and only then do they shred the party's elements' RES (36% at C0). Skill then Burst never turned them on:
 // Lohen / Nicole / Durin / Xilonen made 136k that way against 196k with E N2.)
+/** The first member's actions before the supports' (their Skill set up to ripen while the others act) */
+const MAIN_OPENER: Record<string, string[]> = { Arlecchino: ['skill'] }
 const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
- * (or the combos above for the characters that need their own). In a team with a Moonsign character the Anemo supports
+ * (or the combos above for the characters that need their own, with an opener before the supports for some). In a team with a Moonsign character the Anemo supports
  * go last, right before the first member (KQM's Lunar rotations: Ineffa E Q > Columbina Q E > Sucrose E Q > Flins): their
  * Swirls then meet the Hydro and Electro already on the enemy, so Viridescent Venerer's Electro shred is up for the
  * Lunar-Charged hits (gcsim applies it only from a Swirl with the holder on the field), and Thrilling Tales goes to the
@@ -198,6 +207,7 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   const supports = team.members.map((m, i) => ({ m, i })).slice(1)
   const anemoLast = (x: { m: MemberInput }) => (getCharacter(x.m.key).element === 'anemo' ? 1 : 0)
   if (team.members.some((m) => getKit(m.key)?.isMoonsign)) supports.sort((a, b) => anemoLast(a) - anemoLast(b))
+  for (const a of MAIN_OPENER[team.members[0].key] ?? []) out.push({ member: 0, a })
   for (const { m, i } of supports) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
   for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
