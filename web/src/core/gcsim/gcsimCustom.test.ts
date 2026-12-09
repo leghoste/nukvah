@@ -230,3 +230,51 @@ describe.skipIf(!have)("Sucrose's Burst absorbs, and her C6 follows the absorbed
     for (const m of flame) expect(Math.abs(simulate(team, { ...r.rotation, events: [m.event] }).total / m.gcsim - 1), `${m.label} at ${m.event.t.toFixed(2)}s`).toBeLessThan(0.01)
   }, 60000)
 })
+
+import { passWindow } from './parse'
+// A tester's Arlecchino / Bennett / Kazuha / Xilonen with their own builds (shared link, 9 Dec 2026): the in-game dummy
+// (level 100, 10% RES) gave 1.67M in 17.4s, 96k DPS, Arlecchino 1.53M (91%); the old default (E Q N3x3) 494k in 15.6s,
+// all Normals Physical: the Burst absorbed the Directive and its heal cleared the Bond before them.
+describe.skipIf(!have)('Arlecchino’s default: Skill first, the Charged Attack absorbs the Directive, Masque Normals', () => {
+  const real = (key: string, cons: number, talents: [number, number, number], weapon: string, ref: number, set: string, main: [string, string, string], r: Record<string, number>): MemberInput =>
+    ({ key, level: 90, constellation: cons, talents: { auto: talents[0], skill: talents[1], burst: talents[2] }, weapon: { key: weapon, level: 90, refinement: ref }, artifacts: { sets: { [set]: 4 }, sands: main[0], goblet: main[1], circlet: main[2], liquid: {}, real: r } })
+  const team: TeamCtx = {
+    members: [
+      real('Arlecchino', 0, [10, 8, 8], 'CrimsonMoonsSemblance', 1, 'FragmentOfHarmonicWhimsy', ['atk_', 'pyro_dmg_', 'critDMG_'], { hp: 5497, atk_: 0.834, critDMG_: 1.096, critRate_: 0.486, eleMas: 81, atk: 348, def: 60, enerRech_: 0.065, pyro_dmg_: 0.466, def_: 0.073 }),
+      real('Bennett', 6, [4, 7, 10], 'AquilaFavonia', 1, 'NoblesseOblige', ['enerRech_', 'hp_', 'heal_'], { hp: 4780, eleMas: 108, atk_: 0.181, critDMG_: 0.862, enerRech_: 0.79, atk: 340, critRate_: 0.252, def: 16, hp_: 0.571, heal_: 0.359 }),
+      real('KaedeharaKazuha', 0, [1, 9, 9], 'FreedomSworn', 1, 'ViridescentVenerer', ['eleMas', 'eleMas', 'eleMas'], { hp: 4780, def_: 0.24, eleMas: 723.5, enerRech_: 0.504, critRate_: 0.303, atk: 365, hp_: 0.053, atk_: 0.146, def: 21, critDMG_: 0.218 }),
+      real('Xilonen', 0, [1, 9, 7], 'FavoniusSword', 5, 'ScrollOfTheHeroOfCinderCity', ['def_', 'def_', 'critRate_'], { hp: 4780, enerRech_: 0.518, def_: 1.604, atk: 367, critRate_: 0.536, eleMas: 19, def: 42, critDMG_: 0.287, atk_: 0.239, hp_: 0.087 }),
+    ],
+    active: 0, conds: { 'Arlecchino.bondPercent': 100 }, enemy: { level: 100, res: 0.1 },
+  }
+  it('the list: her Skill before the supports, a Charged Attack before her first Normal, no Burst', () => {
+    const acts = defaultActions(team)
+    expect(acts[0]).toEqual({ member: 0, a: 'skill' })
+    const own = acts.filter((x) => x.member === 0).map((x) => x.a)
+    expect(own.indexOf('charge')).toBeLessThan(own.findIndex((a) => a.startsWith('attack')))
+    expect(own).not.toContain('burst')
+  })
+  it('the looped pass as the page runs it: Masque Normals, no Skill CD wait, the dummy’s DPS, this engine on gcsim', async () => {
+    await load()
+    const g = globalThis as unknown as G
+    const script = actionsToScript(defaultActions(team), team)
+    const s = JSON.parse(g.sample!(gcsimConfig(team, script, { duration: 120, loop: true }), '1'))
+    expect(s.error).toBeUndefined()
+    const w = passWindow(s)!
+    const run = parseRun(s, 4, 120)
+    const fx = windowFixture(fixtureFromLogs(s), run.startFrame, run.endFrame)
+    const secs = (w.b - w.a) / 60
+    expect(secs).toBeLessThan(18)
+    const dps = run.sim.total / secs
+    expect(dps).toBeGreaterThan(90000)
+    expect(dps).toBeLessThan(115000)
+    const sp = specFor(team), gear = gearTimed(team), chars = charTimed(team)
+    const r = rotationFromGcsim({ fixture: fx, team: () => team, conds: {}, script, ...sp, timed: (q) => ({ ...sp.timed!(q), ...gear(q), ...chars(q) }) })
+    expect(r.unmatched).toEqual([])
+    // (her Normals matched to the kit's Masque rows, Pyro with the Bond's bonus, or to the plain Physical ones)
+    const na = r.matches.filter((m) => /^Arlecchino\.(masque|normal)N\d/.test(m.label))
+    expect(na.length).toBeGreaterThan(15)
+    expect(na.filter((m) => /\.masqueN/.test(m.label)).length / na.length).toBeGreaterThan(0.9)
+    expect(Math.abs(simulate(team, r.rotation).total / run.sim.total - 1)).toBeLessThan(0.01)
+  }, 60000)
+})
