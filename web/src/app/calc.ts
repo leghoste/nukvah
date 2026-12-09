@@ -66,7 +66,9 @@ export function setRunRotation(t: TeamState, rotation: Rotation, windows: Record
   runRotations.set(teamKey(t), { rotation, windows })
 }
 
-/** Store a gcsim run's condition averages as this team's defaults (toggles as uptime, stacks as their mean). */
+/** Store a gcsim run's condition averages as this team's defaults (toggles as uptime; stacks as their mean rounded to a
+ * whole count, as a preset's are: kits read a count as an index into their talent tables, where 2.54 Void Rifts is no
+ * row, and Skirk's Burst bonus crashed the page on it, 9 Dec 2026). */
 export function setRunAverages(t: TeamState, avg: Conds) {
   const ctx: TeamCtx = { members: t.members, active: 0, conds: {}, enemy: t.enemy }
   const out: Conds = {}
@@ -77,7 +79,7 @@ export function setRunAverages(t: TeamState, avg: Conds) {
       const v = avg[k]
       if (typeof v !== 'number' && typeof v !== 'boolean') continue
       const n = typeof v === 'boolean' ? (v ? 1 : 0) : v
-      out[k] = c.kind === 'stacks' ? Math.round(n * 100) / 100 : n >= 0.995 ? true : n <= 0.005 ? false : Math.round(n * 100) / 100
+      out[k] = c.kind === 'stacks' ? Math.round(n) : n >= 0.995 ? true : n <= 0.005 ? false : Math.round(n * 100) / 100
     }
   runCache.set(avgId(t), out)
 }

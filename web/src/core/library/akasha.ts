@@ -9,7 +9,7 @@
 import charIndex from '../../data/characterIndex.json'
 import weaponsJson from '../../data/weapons.json'
 import setsJson from '../../data/artifactSets.json'
-import type { FileBuild, Good } from './good'
+import type { FileBuild, Good, Worn } from './good'
 import type { Slot } from './types'
 
 /** the export file the bookmarklet saves */
@@ -98,7 +98,9 @@ export function readAkasha(text: string): AkashaExport {
 }
 
 /** the export as a GOOD file: each character once (from its newest build), each weapon and piece once, the newest
- * build of each character wearing its gear (GOOD locations), the other builds as this site's builds by index */
+ * build of each character wearing its gear (GOOD locations), the other builds as this site's builds by index. A piece
+ * in two characters' newest builds (Akasha's snapshots are of different days) has one location, so the others wear it
+ * through `nukvah.worn` (a tester, 9 Dec 2026: such characters came in without those pieces) */
 export function akashaToGood(x: AkashaExport): AkashaResult {
   const unknown = new Set<string>()
   const good: Required<Pick<Good, 'characters' | 'weapons' | 'artifacts'>> & Good = { format: 'GOOD', version: 2, source: 'Akasha', characters: [], weapons: [], artifacts: [], nukvah: { builds: [] } }
@@ -107,6 +109,7 @@ export function akashaToGood(x: AkashaExport): AkashaResult {
   const charIdx = new Map<string, number>()
   const artIdx = new Map<string, number>()
   const weaponIdx = new Map<string, number>()
+  const worn: Worn[] = []
   for (const b of builds) {
     const c = charOf(b)
     if (!c) { unknown.add(b.name); continue }
@@ -118,13 +121,15 @@ export function akashaToGood(x: AkashaExport): AkashaResult {
       charIdx.set(goodKey, good.characters.length)
       good.characters.push({ key: goodKey, level: b.level, ascension: b.ascension, constellation: b.constellation, talent: { ...b.talents }, ...(c.element ? { element: c.element } : {}) })
     }
-    // the weapon: one per build in Akasha; the same key, level and refinement is taken as the same weapon
+    // the weapon: one per build in Akasha, with no id; the same key, level and refinement in a character's builds is
+    // taken as the same weapon, another character's as a copy of its own (two Favonius Swords R5 are two weapons, and
+    // the second character came in without one)
     let weapon: number | undefined
     if (b.weapon) {
       const wk = WEAPON.get(norm(b.weapon.name))
       if (!wk) unknown.add(b.weapon.name)
       else {
-        const id = `${wk}|${b.weapon.level}|${b.weapon.refinement}`
+        const id = `${goodKey}|${wk}|${b.weapon.level}|${b.weapon.refinement}`
         if (!weaponIdx.has(id)) { weaponIdx.set(id, good.weapons.length); good.weapons.push({ key: wk, level: b.weapon.level, ascension: b.weapon.ascension, refinement: b.weapon.refinement, location: '' }) }
         weapon = weaponIdx.get(id)
         if (first && !good.weapons[weapon!].location) good.weapons[weapon!].location = goodKey
@@ -144,9 +149,13 @@ export function akashaToGood(x: AkashaExport): AkashaResult {
       arts[slot] = i
       if (first && !good.artifacts[i].location) good.artifacts[i].location = goodKey
     }
+    // (the newest build's pieces another character's newest build took first)
+    const elsewhere = Object.fromEntries(Object.entries(arts).filter(([, i]) => good.artifacts[i!].location !== goodKey))
+    if (first && Object.keys(elsewhere).length) worn.push({ char: charIdx.get(goodKey)!, arts: elsewhere })
     // the newest build is "As in the game" (made by the import from the locations); the others are named builds
     if (!first) good.nukvah!.builds.push({ name: b.type || 'Akasha', charKey: site, char: charIdx.get(goodKey)!, ...(weapon !== undefined ? { weapon } : {}), arts } as FileBuild)
   }
+  if (worn.length) good.nukvah!.worn = worn
   return { good, unknown: [...unknown] }
 }
 
