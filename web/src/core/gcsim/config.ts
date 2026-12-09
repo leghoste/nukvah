@@ -193,6 +193,9 @@ const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
 const MAIN_OPENER: Record<string, string[]> = { Arlecchino: ['skill'] }
 const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
+/** a support's turn in a default rotation: their own combo, else Skill then Burst */
+export const supportCombo = (key: string): string[] => SUPPORT_COMBO[key] ?? ['skill', 'burst']
+
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
  * (or the combos above for the characters that need their own, with an opener before the supports for some). The Anemo
  * supports go last, right before the first member, as in KQM's rotations (Max, 9 Dec 2026: for every team, it was
@@ -212,7 +215,7 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   const anemoLast = (x: { m: MemberInput }) => (getCharacter(x.m.key).element === 'anemo' ? 1 : 0)
   supports.sort((a, b) => anemoLast(a) - anemoLast(b))
   for (const a of MAIN_OPENER[team.members[0].key] ?? []) out.push({ member: 0, a })
-  for (const { m, i } of supports) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a })
+  for (const { m, i } of supports) for (const a of supportCombo(m.key)) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
   for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
   return out
