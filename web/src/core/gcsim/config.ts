@@ -3,7 +3,7 @@
 import framesData from '../../data/frames.json'
 import { artifactStatsOf } from '../engine/kqms'
 import type { MemberInput, TeamCtx } from '../engine/types'
-import { getCharacter, getKit, getWeapon } from '../engine/registry'
+import { getCharacter, getWeapon } from '../engine/registry'
 
 const FRAMES = (framesData as unknown as { chars: Record<string, { gcsim: string; weapon: string; approximate?: { reference: string } }> }).chars
 
@@ -194,8 +194,12 @@ const MAIN_OPENER: Record<string, string[]> = { Arlecchino: ['skill'] }
 const SUPPORT_COMBO: Record<string, string[]> = { Valeriy: ['burst', 'skill', 'attack'], Durin: ['skill', 'skill', 'burst'], Skirk: ['skill[hold=1]', 'burst'], Odette: ['skill', 'skill'], Xilonen: ['skill', 'attack:2'] }
 
 /** The default actions: supports' Skill and Burst, then the first member's Skill, Burst and three Normal combos
- * (or the combos above for the characters that need their own, with an opener before the supports for some). In a team with a Moonsign character the Anemo supports
- * go last, right before the first member (KQM's Lunar rotations: Ineffa E Q > Columbina Q E > Sucrose E Q > Flins): their
+ * (or the combos above for the characters that need their own, with an opener before the supports for some). The Anemo
+ * supports go last, right before the first member, as in KQM's rotations (Max, 9 Dec 2026: for every team, it was
+ * Moonsign teams only): VV's shred and Kazuha's A4 then run during the main damage. Looped gcsim DPS with default gear:
+ * Arlecchino / Bennett / Kazuha / Xilonen +11%, Keqing / Furina / Kazuha / Bennett +10%, Xiao / Furina / Faruzan /
+ * Bennett +6%, Lyney +4%, Tartaglia +3.5%; Diluc / Sucrose / Xingqiu / Bennett -2.9%, Hu Tao / Xingqiu / Kazuha /
+ * Zhongli -2.7%. Moonsign teams (KQM's Lunar rotations: Ineffa E Q > Columbina Q E > Sucrose E Q > Flins): their
  * Swirls then meet the Hydro and Electro already on the enemy, so Viridescent Venerer's Electro shred is up for the
  * Lunar-Charged hits (gcsim applies it only from a Swirl with the holder on the field), and Thrilling Tales goes to the
  * first member. Sucrose first, with nothing yet to swirl, cost Flins / Columbina / Ineffa / Sucrose 10% (119k against
@@ -206,7 +210,7 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   if (!team.members.length) return out
   const supports = team.members.map((m, i) => ({ m, i })).slice(1)
   const anemoLast = (x: { m: MemberInput }) => (getCharacter(x.m.key).element === 'anemo' ? 1 : 0)
-  if (team.members.some((m) => getKit(m.key)?.isMoonsign)) supports.sort((a, b) => anemoLast(a) - anemoLast(b))
+  supports.sort((a, b) => anemoLast(a) - anemoLast(b))
   for (const a of MAIN_OPENER[team.members[0].key] ?? []) out.push({ member: 0, a })
   for (const { m, i } of supports) for (const a of SUPPORT_COMBO[m.key] ?? ['skill', 'burst']) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
