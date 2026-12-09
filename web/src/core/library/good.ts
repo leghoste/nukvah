@@ -9,13 +9,17 @@ const SUB = (artifactStats as unknown as { sub: Record<string, Record<string, nu
 interface GoodChar { key: string; level: number; constellation: number; ascension?: number; talent: { auto: number; skill: number; burst: number }; element?: string }
 interface GoodWeapon { id?: string; key: string; level: number; ascension?: number; refinement: number; location?: string; lock?: boolean }
 interface GoodArtifact { id?: string; setKey: string; slotKey: string; level: number; rarity: number; mainStatKey: string; location?: string; lock?: boolean; substats?: { key: string; value: number }[] }
-export interface Good { format?: string; version?: number; source?: string; characters?: GoodChar[]; weapons?: GoodWeapon[]; artifacts?: GoodArtifact[]; nukvah?: { builds: FileBuild[]; teams?: unknown[]; artTags?: ArtTag[]; artMeta?: Record<string, ArtMeta>; weaponMeta?: Record<string, { tags?: string[] }>; goTeams?: GoTeam[] } }
+export interface Good { format?: string; version?: number; source?: string; characters?: GoodChar[]; weapons?: GoodWeapon[]; artifacts?: GoodArtifact[]; nukvah?: { builds: FileBuild[]; worn?: Worn[]; teams?: unknown[]; artTags?: ArtTag[]; artMeta?: Record<string, ArtMeta>; weaponMeta?: Record<string, { tags?: string[] }>; goTeams?: GoTeam[] } }
 /** a team from Genshin Optimizer (go.ts): its members by character and, when they wear one of GO's builds, that
  * build's name in the file's `nukvah.builds`; no build: what the character wears */
 export interface GoTeam { name: string; updatedAt: number; members: { charKey: string; build?: string }[] }
 /** what the player gave an artifact on this site (its name, its tags), by its index in the file's artifacts */
 export interface ArtMeta { name?: string; tags?: string[] }
 /** a build in an exported file: its parts as indexes into the file's own lists (library ids do not travel) */
+/** what a character wears beyond its GOOD locations: a weapon or piece whose one location is another character's
+ * (indexes into the file's lists). Akasha's newest builds of two characters can share a piece, and this site's "As in
+ * the game" builds can too; without this the import left all but one of them without it */
+export interface Worn { char: number; weapon?: number; arts: Partial<Record<Slot, number>> }
 export interface FileBuild { name: string; charKey: string; note?: string; tags?: string[]; char: number; weapon?: number; arts: Partial<Record<Slot, number>> }
 
 const ELE: Record<string, string> = { anemo: 'Anemo', geo: 'Geo', electro: 'Electro', dendro: 'Dendro', hydro: 'Hydro', pyro: 'Pyro', cryo: 'Cryo' }
@@ -166,9 +170,16 @@ export function planImport(lib: Library, g: Good, known: (siteKey: string) => bo
     const key = siteKey(c)
     // GOOD locations are the GOOD character key (the Traveler: "Traveler")
     const wFile = fileWeapons.find((w) => w.location === c.key)
-    const wIdx = wFile ? wIndex.get(wFile) : undefined
+    let wIdx = wFile ? wIndex.get(wFile) : undefined
     const artIdx: Partial<Record<Slot, number>> = {}
     for (const a of fileArts) if (a.location === c.key && artIndex.has(a)) artIdx[a.slotKey as Slot] = artIndex.get(a)
+    // (what it wears whose location is another character's)
+    for (const w of g.nukvah?.worn ?? []) {
+      if (fileC[w.char] !== c) continue
+      const wf = w.weapon !== undefined ? fileW[w.weapon] : undefined
+      if (wIdx === undefined && wf && wIndex.has(wf)) wIdx = wIndex.get(wf)
+      for (const sl of SLOTS) { const a = w.arts[sl] !== undefined ? fileA[w.arts[sl]!] : undefined; if (artIdx[sl] === undefined && a && artIndex.has(a)) artIdx[sl] = artIndex.get(a) }
+    }
     const b = lib.builds.find((x) => x.ingame && x.charKey === key)
     // a new item is never what the build wears now, even when it wears nothing there
     const idOf = <T extends { id: string }>(it: PlanItem<T, unknown> | undefined) => (!it ? undefined : it.kind !== 'new' ? it.old?.id : '\u0000new')
@@ -285,6 +296,16 @@ export function toGood(lib: Library, teams: unknown[] = [], artTags: ArtTag[] = 
     if (b.weaponId) where.set(b.weaponId, c.key)
     for (const id of Object.values(b.arts)) if (id) where.set(id, c.key)
   }
+  // a weapon or piece on two "As in the game" builds: the one location above, the others through `worn`
+  const worn: Worn[] = []
+  for (const b of lib.builds) {
+    const char = b.ingame ? lib.chars.findIndex((x) => x.id === b.charId) : -1
+    if (char < 0) continue
+    const key = lib.chars[char].key
+    const weapon = b.weaponId && where.get(b.weaponId) !== key ? lib.weapons.findIndex((w) => w.id === b.weaponId) : -1
+    const arts = Object.fromEntries(Object.entries(b.arts).filter(([, id]) => id && where.get(id) !== key).map(([sl, id]) => [sl, lib.arts.findIndex((a) => a.id === id)]).filter(([, i]) => (i as number) >= 0))
+    if (weapon >= 0 || Object.keys(arts).length) worn.push({ char, ...(weapon >= 0 ? { weapon } : {}), arts })
+  }
   return {
     format: 'GOOD', version: 2, source: `${site.name} (${site.url})`,
     characters: lib.chars.map((c) => ({ key: c.key, level: c.level, ascension: c.ascension, constellation: c.constellation, talent: { ...c.talent }, ...(c.element ? { element: c.element } : {}) })),
@@ -296,6 +317,7 @@ export function toGood(lib: Library, teams: unknown[] = [], artTags: ArtTag[] = 
         ...(b.weaponId && lib.weapons.some((w) => w.id === b.weaponId) ? { weapon: lib.weapons.findIndex((w) => w.id === b.weaponId) } : {}),
         arts: Object.fromEntries(Object.entries(b.arts).map(([sl, id]) => [sl, lib.arts.findIndex((a) => a.id === id)]).filter(([, i]) => (i as number) >= 0)),
       })),
+      ...(worn.length ? { worn } : {}),
       ...(teams.length ? { teams } : {}),
       ...(artTags.length ? { artTags } : {}),
       ...(lib.weapons.some((w) => w.tags?.length) ? { weaponMeta: Object.fromEntries(lib.weapons.flatMap((w, i) => (w.tags?.length ? [[i, { tags: w.tags }]] : []))) } : {}),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { akashaToGood, readAkasha, statKey, type AkashaExport } from './akasha'
-import { applyImport, planImport } from './good'
+import { applyImport, planImport, toGood } from './good'
 import { buildToMember } from './build'
 import { emptyLibrary } from './types'
 import { defaultMember } from '../../app/state'
@@ -64,5 +64,39 @@ describe('Akasha import', () => {
     // the same export again: nothing new
     const again = planImport(lib, akashaToGood(x).good, known)
     expect([...again.chars, ...again.weapons, ...again.arts].every((i) => i.kind === 'same')).toBe(true)
+  })
+  // a tester, 9 Dec 2026: Akasha's snapshots are of different days, so two characters' newest builds can list the same
+  // piece; the import kept it on one and the others came in without it. Two characters on the same 4-star weapon lost
+  // it the same way.
+  it('a piece in two characters\' newest builds: both "As in the game" builds wear it, through an export too', () => {
+    const shared: AkashaExport = { ...x, builds: [
+      x.builds[0],
+      { type: 'current', name: 'Xiangling', element: 'Pyro', level: 90, ascension: 6, constellation: 6, talents: { auto: 6, skill: 9, burst: 10 },
+        weapon: { name: 'The Catch', level: 90, ascension: 6, refinement: 5 }, updated: 1500,
+        arts: [pieces[0], art('p9', 'EQUIP_NECKLACE', 'Flat ATK', { 'Crit RATE': 7, 'Crit DMG': 14, 'Energy Recharge': 11, 'Elemental Mastery': 40 }), pieces[2]] },
+      { type: 'current', name: 'Thoma', element: 'Pyro', level: 90, ascension: 6, constellation: 6, talents: { auto: 1, skill: 9, burst: 9 },
+        weapon: { name: 'The Catch', level: 90, ascension: 6, refinement: 5 }, updated: 1200, arts: [pieces[2]] },
+    ] }
+    const lib = applyImport(emptyLibrary(), planImport(emptyLibrary(), akashaToGood(shared).good, known))
+    const wears = (lib: ReturnType<typeof emptyLibrary>, k: string) => lib.builds.find((b) => b.ingame && b.charKey === k)!
+    const hu = wears(lib, 'HuTao'), xl = wears(lib, 'Xiangling'), th = wears(lib, 'Thoma')
+    expect(Object.keys(hu.arts)).toHaveLength(5)
+    expect(Object.keys(xl.arts).sort()).toEqual(['flower', 'plume', 'sands'])
+    expect(xl.arts.flower).toBe(hu.arts.flower)
+    expect(th.arts.sands).toBe(hu.arts.sands)
+    expect(lib.arts).toHaveLength(6)
+    // each character on its own The Catch
+    expect(lib.weapons.find((w) => w.id === xl.weaponId)?.key).toBe('TheCatch')
+    expect(lib.weapons.find((w) => w.id === th.weaponId)?.key).toBe('TheCatch')
+    expect(xl.weaponId).not.toBe(th.weaponId)
+    // this site's export (and the transfer between devices) keeps them shared
+    const back = applyImport(emptyLibrary(), planImport(emptyLibrary(), toGood(lib), known))
+    expect(Object.keys(wears(back, 'Xiangling').arts).sort()).toEqual(['flower', 'plume', 'sands'])
+    expect(wears(back, 'Thoma').arts.sands).toBe(wears(back, 'HuTao').arts.sands)
+    expect(back.arts).toHaveLength(6)
+    // the same export again: nothing new, no "As in the game" build changed
+    const again = planImport(lib, akashaToGood(shared).good, known)
+    expect([...again.chars, ...again.weapons, ...again.arts].every((i) => i.kind === 'same')).toBe(true)
+    expect(again.ingame.filter((c) => c.changed)).toEqual([])
   })
 })
