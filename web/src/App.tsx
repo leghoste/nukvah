@@ -3,7 +3,7 @@ import './App.css'
 import type { Lang, MemberInput } from './core/engine/types'
 import { getCharacter } from './core/engine/registry'
 import { optimiseTeam } from './core/engine/optimize'
-import { PRESETS, presetRotations } from './core/presets'
+import { PRESETS, presetFor, presetRotations } from './core/presets'
 import { recFor } from './core/recs'
 import { calculate, condRows, condValue, type CalcResult } from './app/calc'
 import { decodeState, defaultMember, encodeState, type AppState, type TeamState } from './app/state'
@@ -14,6 +14,7 @@ import { defaultActions, type GcsimAction } from './core/gcsim/config'
 import { parseScript } from './core/presets/edit'
 import { formsOf } from './core/gcsim/forms'
 import { actLabel } from './app/RotationEditor'
+import { addMember, removeMember, replaceMember } from './app/rosterActions'
 import { SimProgressBar, type SimProgress } from './app/simProgress'
 import { parseGood, type ImportedChar } from './app/importGood'
 import { ENEMIES, enemyByKey, enemyWith, openWorldHp } from './app/enemies'
@@ -242,15 +243,31 @@ export default function App() {
   const conds = useMemo(() => condRows(team, lang, res.rotation), [team, lang, res.rotation, runTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setMember = (i: number, m: MemberInput) => setTeam({ ...team, members: team.members.map((x, j) => (j === i ? m : x)) })
+  // the rotation as the panel shows it (the team's own list or script, else its preset's), carried over to the changed
+  // team (Max, 9 Dec 2026: replacing a character must not wipe it); a team that fits a preset takes the preset's
+  const carry = (members: MemberInput[], change: (acts: GcsimAction[]) => GcsimAction[]): Partial<TeamState> => {
+    const keys = team.members.map((m) => m.key)
+    const parse = (sc?: string) => { if (!sc) return undefined; try { return parseScript(sc, keys) } catch { return undefined } }
+    const was = team.gcsimFor === keys.join('|') ? parse(team.script) ?? team.gcsimActions : parse(res.preset?.script)
+    if (!was || !members.length || presetFor(members.map((m) => m.key), undefined, members.map((m) => m.constellation))) return {}
+    return { gcsimActions: change(was), gcsimFor: members.map((m) => m.key).join('|'), script: undefined }
+  }
   const pick = (key: string) => {
     if (picking === null) return
     const members = [...team.members]
-    if (picking < members.length) members[picking] = defaultMember(key)
+    const at = picking
+    if (at < members.length) members[at] = defaultMember(key)
     else members.push(defaultMember(key))
-    setTeam({ ...team, members, name: '' })
+    const kept = at < team.members.length
+      ? (team.members[at].key === key ? {} : carry(members, (acts) => replaceMember(acts, at, key)))
+      : carry(members, (acts) => addMember(acts, at, key))
+    setTeam({ ...team, members, name: '', ...kept })
     setPicking(null)
   }
-  const remove = (i: number) => setTeam({ ...team, members: team.members.filter((_, j) => j !== i) })
+  const remove = (i: number) => {
+    const members = team.members.filter((_, j) => j !== i)
+    setTeam({ ...team, members, ...carry(members, (acts) => removeMember(acts, i)) })
+  }
   const onCond = (key: string, v: number | boolean) => setTeam({ ...team, conds: { ...team.conds, [key]: v } })
 
   const optimise = () => {
