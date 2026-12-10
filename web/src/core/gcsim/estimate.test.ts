@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { dashAfter, estimate, fillFor, measuredFrom, paramOf, variableOf, walkSaving, withoutParam, withParam } from './estimate'
+import { dashAfter, dreamStay, estimate, fillFor, measuredFrom, paramOf, variableOf, walkSaving, withoutParam, withParam } from './estimate'
 import { actionsToScript, defaultActions, gcsimConfig, type GcsimAction } from './config'
 import { PRESETS } from '../presets'
 import { parseScript } from '../presets/edit'
@@ -13,6 +13,30 @@ import { getCharacter } from '../engine/registry'
 import type { MemberInput, TeamCtx } from '../engine/types'
 
 const out = (s: string) => (globalThis as unknown as { process: { stdout: { write: (s: string) => void } } }).process.stdout.write(s + String.fromCharCode(10))
+
+describe('Mizuki: a stay in Dreamdrifter (gcsim wait)', () => {
+  const team = (keys: string[]): TeamCtx => ({ members: keys.map((key) => ({ key, level: 90, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: { key: 'ApprenticesNotes', level: 90, refinement: 1 }, artifacts: { sets: {}, sands: 'atk_', goblet: 'anemo_dmg_', circlet: 'critRate_' } }) as MemberInput), active: 0, conds: {}, enemy: { level: 100, res: 0.1 } })
+  it('starts at the earliest cancel (E 30 frames, Q 91 in gcsim) and lasts its f; the script has wait(f)', () => {
+    const keys = ['YumemizukiMizuki', 'Odette']
+    const e = estimate([{ member: 0, a: 'skill' }, { member: 0, a: 'burst' }, { member: 0, a: 'wait[f=300]' }], keys, [0, 0])
+    expect(e.steps[1].start).toBe(34)
+    expect(e.steps[2].start).toBe(125)
+    expect(e.steps[2].dur).toBe(300)
+    expect(estimate([{ member: 0, a: 'skill' }, { member: 0, a: 'wait[f=60]' }], keys, [0, 0]).steps[1].start).toBe(30)
+    expect(actionsToScript([{ member: 1, a: 'skill' }, { member: 0, a: 'skill' }, { member: 0, a: 'wait[f=300]' }, { member: 1, a: 'skill' }], team(keys))).toBe('odette skill;\nmizuki skill;\nwait(300);\nodette skill;'.replace('mizuki', 'yumemizukimizuki'))
+  })
+  it('the default: E Q, then the stay to the 10 s state when a member applies a Swirlable element, else 5 s', () => {
+    const acts = defaultActions(team(['YumemizukiMizuki', 'Odette', 'Faruzan', 'Escoffier']))
+    expect(acts.slice(-3).map((x) => x.a)).toEqual(['skill', 'burst', 'wait[f=498]'])
+    expect(dreamStay([{ member: 0, a: 'skill' }, { member: 0, a: 'burst' }], ['YumemizukiMizuki', 'Faruzan'], [0, 0])).toBe(186)
+    // (a swap ends it: nothing to stay for)
+    expect(dreamStay([{ member: 0, a: 'skill' }, { member: 1, a: 'skill' }, { member: 0, a: 'burst' }], ['YumemizukiMizuki', 'Odette'], [0, 0])).toBe(0)
+  })
+  it('a run of the list: the stay is gcsim’s executed wait', () => {
+    const acts = [{ member: 0, a: 'skill' }, { member: 0, a: 'wait[f=300]' }, { member: 1, a: 'skill' }]
+    expect(measuredFrom([{ f: 0, c: 0, a: 'skill' }, { f: 30, c: 0, a: 'wait' }, { f: 330, c: 1, a: 'swap' }, { f: 342, c: 1, a: 'skill' }], acts, 400)).toEqual([30, 300, 46])
+  })
+})
 
 describe('estimate: cooldowns, swaps, cancels', () => {
   const keys = ['Flins', 'Sucrose']

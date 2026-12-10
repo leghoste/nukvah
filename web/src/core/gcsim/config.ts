@@ -4,6 +4,7 @@ import framesData from '../../data/frames.json'
 import { artifactStatsOf } from '../engine/kqms'
 import type { MemberInput, TeamCtx } from '../engine/types'
 import { getCharacter, getWeapon } from '../engine/registry'
+import { dreamStay } from './estimate'
 
 const FRAMES = (framesData as unknown as { chars: Record<string, { gcsim: string; weapon: string; approximate?: { reference: string } }> }).chars
 
@@ -116,7 +117,13 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
   const lines: string[] = []
   let cur: GcsimAction[] = []
   const flush = () => { if (cur.length) lines.push(`${gcsimChar(team.members[cur[0].member].key) ?? team.members[cur[0].member].key.toLowerCase()} ${cur.map((x) => x.a).join(', ')};`); cur = [] }
-  for (const x of acts) { if (cur.length && cur[0].member !== x.member) flush(); cur.push(x) }
+  for (const x of acts) {
+    // (a stay on the field, `wait[f=N]`: gcsim's wait(N), the active character standing by: Mizuki in Dreamdrifter)
+    const w = /^wait\[f=(\d+)\]$/.exec(x.a)
+    if (w) { flush(); lines.push(`wait(${w[1]});`); continue }
+    if (cur.length && cur[0].member !== x.member) flush()
+    cur.push(x)
+  }
   flush()
   return lines.join('\n')
 }
@@ -135,6 +142,7 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
  * against 57k for E Q 3[N3], 75.5k in his in-game run). As the first member / as a support. */
 const ECP = ['skill', 'charge', 'high_plunge']
 const MAIN_COMBO: Record<string, string[] | ((cons: number) => string[])> = {
+  YumemizukiMizuki: ['skill', 'burst'],
   Mitya: ['skill[hold=1]', 'charge', 'burst', 'charge'],
   Alhaitham: ['burst', 'attack:3', 'dash', 'attack:3', 'dash', 'attack', 'skill', 'attack:3', 'dash', 'attack:3', 'charge', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3', 'dash', 'attack:3'],
   // Nefer: KQM's preferred combo, each Phantasm Performance cancelled by a dash once its hits are out (E 3[CD] E CD CQ
@@ -218,5 +226,11 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   for (const { m, i } of supports) for (const a of supportCombo(m.key)) out.push({ member: i, a })
   const main = MAIN_COMBO[team.members[0].key]
   for (const a of (typeof main === 'function' ? main(team.members[0].constellation) : main) ?? ['skill', 'burst', 'attack:3', 'attack:3', 'attack:3']) out.push({ member: 0, a })
+  // Mizuki: E Q, then Dreamdrifter on the field to its end (KQM: Mizuki E (Q), nothing else; her Normals wait for the
+  // state's end in gcsim anyway)
+  if (team.members[0].key === 'YumemizukiMizuki') {
+    const f = dreamStay(out, team.members.map((m) => m.key), team.members.map((m) => m.constellation))
+    if (f) out.push({ member: 0, a: `wait[f=${f}]` })
+  }
   return out
 }

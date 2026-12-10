@@ -19,7 +19,7 @@ const FRAMES = (framesData as unknown as { chars: Record<string, Frames> }).char
 export const SWAP_FRAMES = 12
 const SWAP_CD = 60
 /** gcsim's cancel-table key for the next action */
-const NEXT: Record<string, string> = { attack: 'Attack', charge: 'Charge', aim: 'Aim', skill: 'Skill', burst: 'Burst', dash: 'Dash', jump: 'Jump', walk: 'Walk', high_plunge: 'HighPlunge', low_plunge: 'LowPlunge' }
+const NEXT: Record<string, string> = { attack: 'Attack', charge: 'Charge', aim: 'Aim', skill: 'Skill', burst: 'Burst', dash: 'Dash', jump: 'Jump', walk: 'Walk', wait: 'Wait', high_plunge: 'HighPlunge', low_plunge: 'LowPlunge' }
 export const baseOf = (a: string) => a.replace(/[:[].*$/, '')
 const holdOf = (a: string) => +(a.match(/hold=(\d)/)?.[1] ?? NaN)
 /** skill charges gcsim gives (SetNumCharges in internal/characters) */
@@ -252,11 +252,11 @@ const CD_RULES: Record<string, CdRule> = {
     },
   },
   // the Skill in Dreamdrifter (5 s) ends it (mizuki/skill.go)
-  // (in it only a dash, the Burst, a walk or a swap: other moves wait for its end; mizuki/mizuki.go ActionReady)
+  // (in it only a dash, the Burst, a walk, a stay (gcsim's wait) or a swap: other moves wait for its end; mizuki/mizuki.go ActionReady)
   YumemizukiMizuki: {
     use: ({ b, t, st }) => (b === 'skill' && t < (st.on ?? -1) ? { none: true } : undefined),
     after: ({ b, t, st }) => { if (b === 'skill') st.on = t < (st.on ?? -1) ? -1 : t + 300 },
-    block: ({ b, t, st }) => (!['skill', 'dash', 'burst', 'walk'].includes(b) && t < (st.on ?? -1) ? st.on : undefined),
+    block: ({ b, t, st }) => (!['skill', 'dash', 'burst', 'walk', 'wait'].includes(b) && t < (st.on ?? -1) ? st.on : undefined),
   },
   // Chiori's Tailoring window after the upward sweep (tap 26..104, hold 42..119 frames; chiori/skill.go, asc.go); a
   // Normal Attack in it uses it too
@@ -420,6 +420,8 @@ export function tableOf(key: string, a: string, hit: number, form: Form | undefi
     }
     // (a walk: as many frames as gcsim's `f`, 1 by default; anything can follow it at once)
     case 'walk': return { t: { default: Math.max(1, paramOf(a, 'f') ?? 1) }, lag: 0, hits }
+    // (a stay on the field, gcsim's wait(f): the character stands by, as Mizuki drifts in Dreamdrifter)
+    case 'wait': return { t: { default: Math.max(1, paramOf(a, 'f') ?? 1) }, lag: 0, hits }
     default: return { t: { default: 30 }, lag: 0, hits }
   }
 }
@@ -433,8 +435,17 @@ export function tableOf(key: string, a: string, hit: number, form: Form | undefi
  * Sayu's 110 + hold, Kirara's 72 + hold frames. */
 export interface Variable {
   why: Txt
-  param?: { key: string; label: Txt; min: number; max: number; step: number; def: number; seconds?: boolean; frames: (v: number) => number }
+  param?: { key: string; label: Txt; min: number; max: number; step: number; def: number; seconds?: boolean; frames: (v: number) => number
+    /** no "as gcsim decides": the length is the parameter itself (a stay on the field) */
+    fixed?: boolean }
 }
+/** Mizuki's Dreamdrifter (mizuki/skill.go, asc.go): 5 s from the Skill, 2.5 s more for each of her first two Swirls in
+ * it (A1, once per 0.3 s); a swap or another Skill ends it. Her continuous attacks come every 44 frames from 18 frames
+ * after the Skill. Nothing else is needed of her in it, so it is an action of its own: a stay on the field (gcsim's
+ * `wait(f)`) for as long as it is set. */
+export const DREAM_BASE = 300, DREAM_EXT = 150, DREAM_MAX = DREAM_BASE + 2 * DREAM_EXT
+/** a member's stay on the field (`wait[f=N]`) */
+export const isStay = (a: string) => /^wait\[f=\d+\]$/.test(a)
 const HOLD = (base: number, max: number, why: Txt): Variable => ({ why, param: { key: 'hold', label: { en: 'held', ru: 'удержание' }, min: 1, max, step: 6, def: 1, seconds: true, frames: (v) => base + v } })
 const CHASCA_SHELLS = [40, 57, 75, 89, 110, 127]
 export function variableOf(key: string, a: string, form?: Form): Variable | undefined {
@@ -447,8 +458,37 @@ export function variableOf(key: string, a: string, form?: Form): Variable | unde
     if (key === 'Sayu') return HOLD(110, 600, { en: 'the roll lasts as long as it is held', ru: 'катится, пока навык удерживают' })
     if (key === 'Kirara') return HOLD(72, 600, { en: 'the dash lasts as long as it is held', ru: 'бежит, пока навык удерживают' })
   }
+  if (b === 'wait') return { why: key === 'YumemizukiMizuki'
+    ? { en: 'Dreamdrifter: 5 s from the Skill, +2.5 s for each of her first two Swirls in it (A1, up to 10 s); a swap or another Skill ends it', ru: 'Странница снов: 5 с от навыка, +2,5 с за каждое из первых двух её рассеиваний в ней (A1, до 10 с); смена персонажа или повторный навык её прерывает' }
+    : { en: 'stays on the field for as long as set', ru: 'остаётся на поле, сколько задано' },
+  param: { key: 'f', label: { en: 'on the field', ru: 'на поле' }, min: 12, max: DREAM_MAX, step: 6, def: DREAM_BASE, seconds: true, fixed: true, frames: (v) => v } }
   if (form?.variable) return { why: form.variable }
   return undefined
+}
+
+/** Frames of Mizuki's Dreamdrifter left at the end of the list (0: not in it): from her last Skill that entered it,
+ * with her on the field since; `extended` counts both A1 extensions (her Swirls need an element on the enemy) */
+export function dreamLeft(acts: GcsimAction[], keys: string[], est: Estimate, extended: boolean): number {
+  const last = acts.at(-1)
+  if (!last || keys[last.member] !== 'YumemizukiMizuki') return 0
+  let on = -1
+  for (let i = 0; i < acts.length; i++) {
+    const x = acts[i]
+    if (x.member !== last.member) { on = -1; continue }
+    if (baseOf(x.a) === 'skill') on = on >= 0 ? -1 : est.steps[i].start
+  }
+  if (on < 0) return 0
+  // (hitlag of the hits in it stretches it: in gcsim's run of Mizuki / Odette / Faruzan / Escoffier her last
+  // continuous attack came 620 frames after the Skill, the 10 s state)
+  return Math.max(0, on + (extended ? DREAM_MAX + 30 : DREAM_BASE + 15) - est.total)
+}
+
+/** Mizuki's stay in Dreamdrifter to its end, after the list (frames, in the slider's 6-frame steps; 0: not in it):
+ * with both A1 extensions when a member applies an element her drifting can Swirl */
+export function dreamStay(acts: GcsimAction[], keys: string[], cons: number[], opts: EstOpts = {}): number {
+  const swirlable = keys.some((k) => ['pyro', 'hydro', 'electro', 'cryo'].includes(getCharacter(k).element))
+  const f = Math.floor(dreamLeft(acts, keys, estimate(acts, keys, cons, undefined, undefined, opts), swirlable) / 6) * 6
+  return f >= 12 ? f : 0
 }
 /** an action's parameter value (`charge[ticks=4]` -> 4), undefined when not set */
 export const paramOf = (a: string, k: string) => { const m = a.match(new RegExp('[[,]' + k + '=(\\d+)')); return m ? +m[1] : undefined }
@@ -473,10 +513,13 @@ export function measuredFrom(executed: { f: number; c: number; a: string }[], ac
   /** where the pass ends (frames, as the actions'): the last action runs up to it (the swap back to the first one's character off) */
   end?: number): (number | undefined)[] | undefined {
   // (swaps and waits are gcsim's own between the list's actions)
-  const ex = executed.filter((x) => !/^(swap|wait|delay)/.test(x.a))
+  // (a stay of the list's own, `wait[f=N]`, is gcsim's executed wait; other waits are skipped)
+  const ex = executed.filter((x) => !/^(swap|delay|noop)/.test(x.a))
   const starts: number[] = []
   let j = 0
   for (const x of acts) {
+    while (ex[j] && /^wait/.test(ex[j].a) && !isStay(x.a)) j++
+    if (isStay(x.a)) { if (!/^wait/.test(ex[j]?.a ?? '')) return undefined; starts.push(ex[j].f); j++; continue }
     if (ex[j]?.c !== x.member || baseOf(ex[j].a) !== baseOf(x.a)) return undefined
     starts.push(ex[j].f)
     j += countOf(x.a)
@@ -660,7 +703,10 @@ export function estimate(acts: GcsimAction[], keys: string[], cons: number[], fo
       const { t: tb, lag, hits } = tableOf(key, x.a, hit, form)
       const sp = (c: number) => (spd ? spedFrames(c, spd, tb.hitmark ?? 0) : c)
       const last = k === n - 1
-      const to = !last ? sp(tb[again] ?? tb.default) : nk ? sp(tb[nk] ?? tb.default) - (form?.less?.[nk] ?? 0) : sp(tb.default)
+      // (a stay, gcsim's wait, starts as soon as the action can be cancelled at all: its earliest entry; Mizuki's
+      // Skill: 30 frames, its swap entry, against 50 for a walk)
+      const earliest = () => Math.min(...Object.entries(tb).filter(([k2, v]) => k2 !== 'hitmark' && typeof v === 'number').map(([, v]) => v as number))
+      const to = !last ? sp(tb[again] ?? tb.default) : nk === 'Wait' ? sp(earliest()) : nk ? sp(tb[nk] ?? tb.default) - (form?.less?.[nk] ?? 0) : sp(tb.default)
       dur += to + lag + (form?.extra ?? 0)
       full += (!last ? sp(tb[again] ?? tb.default) : sp(tb.default)) + lag + (form?.extra ?? 0)
       if (b === 'attack') counter[x.member] = (hit + 1) % hits

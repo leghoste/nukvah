@@ -75,12 +75,14 @@ const ACT: Record<string, Record<Lang, string>> = {
   skill: { en: 'E', ru: 'E' }, burst: { en: 'Q', ru: 'Q' }, charge: { en: 'CA', ru: 'заряж.' }, aim: { en: 'aim', ru: 'прицел' },
   high_plunge: { en: 'plunge', ru: 'падение' }, low_plunge: { en: 'low plunge', ru: 'низк. падение' },
   dash: { en: 'dash', ru: 'рывок' }, jump: { en: 'jump', ru: 'прыжок' }, walk: { en: 'walk', ru: 'шаг' },
+  // (a stay on the field: Mizuki in Dreamdrifter)
+  wait: { en: 'in Skill', ru: 'в навыке' },
 }
 export type ActKind = 'skill' | 'burst' | 'auto' | 'move'
 /** one action's picture and label: the talent's icon for a Skill or a Burst, the weapon's for attacks */
 export function actionCell(a: string, lang: Lang, label?: string): { kind: ActKind; label: string } {
   const base = a.replace(/[:[].*$/, '')
-  const kind: ActKind = base === 'skill' ? 'skill' : base === 'burst' ? 'burst' : /^(attack|charge|aim|high_plunge|low_plunge)$/.test(base) ? 'auto' : 'move'
+  const kind: ActKind = base === 'skill' || base === 'wait' ? 'skill' : base === 'burst' ? 'burst' : /^(attack|charge|aim|high_plunge|low_plunge)$/.test(base) ? 'auto' : 'move'
   if (label) return { kind, label }
   const hold = /hold=([1-9])/.exec(a)?.[1]
   if (base === 'attack') return { kind, label: `N${/^attack:(\d+)/.exec(a)?.[1] ?? '1'}` }
