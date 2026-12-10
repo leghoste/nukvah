@@ -25,16 +25,20 @@ describe('Mizuki: a stay in Dreamdrifter (gcsim wait)', () => {
     expect(estimate([{ member: 0, a: 'skill' }, { member: 0, a: 'wait[f=60]' }], keys, [0, 0]).steps[1].start).toBe(30)
     expect(actionsToScript([{ member: 1, a: 'skill' }, { member: 0, a: 'skill' }, { member: 0, a: 'wait[f=300]' }, { member: 1, a: 'skill' }], team(keys))).toBe('odette skill;\nmizuki skill;\nwait(300);\nodette skill;'.replace('mizuki', 'yumemizukimizuki'))
   })
-  it('the default: E Q, then the stay to the 10 s state when a member applies a Swirlable element, else 5 s', () => {
+  it('the default: E Q, then the stay to the state’s end (10 s when a member applies a Swirlable element, else 5 s)', () => {
     const acts = defaultActions(team(['YumemizukiMizuki', 'Odette', 'Faruzan', 'Escoffier']))
-    expect(acts.slice(-3).map((x) => x.a)).toEqual(['skill', 'burst', 'wait[f=498]'])
-    expect(dreamStay([{ member: 0, a: 'skill' }, { member: 0, a: 'burst' }], ['YumemizukiMizuki', 'Faruzan'], [0, 0])).toBe(186)
+    expect(acts.slice(-3).map((x) => x.a)).toEqual(['skill', 'burst', 'wait'])
+    // (no length: to the state's end, 630 frames after the Skill; gcsim's script waits while it lasts)
+    const e = estimate(acts, ['YumemizukiMizuki', 'Odette', 'Faruzan', 'Escoffier'], [0, 0, 0, 0])
+    expect(e.steps.at(-1)!.start + e.steps.at(-1)!.dur - e.steps.at(-3)!.start).toBe(630)
+    expect(actionsToScript(acts.slice(-1), team(['YumemizukiMizuki']))).toBe('while .yumemizukimizuki.status.dreamdrifter-state > 0 { wait(.yumemizukimizuki.status.dreamdrifter-state); }')
+    expect(dreamStay([{ member: 0, a: 'skill' }, { member: 0, a: 'burst' }], ['YumemizukiMizuki', 'Faruzan'], [0, 0])).toBe(187)
     // (a swap ends it: nothing to stay for)
     expect(dreamStay([{ member: 0, a: 'skill' }, { member: 1, a: 'skill' }, { member: 0, a: 'burst' }], ['YumemizukiMizuki', 'Odette'], [0, 0])).toBe(0)
   })
   it('a run of the list: the stay is gcsim’s executed wait', () => {
     const acts = [{ member: 0, a: 'skill' }, { member: 0, a: 'wait[f=300]' }, { member: 1, a: 'skill' }]
-    expect(measuredFrom([{ f: 0, c: 0, a: 'skill' }, { f: 30, c: 0, a: 'wait' }, { f: 330, c: 1, a: 'swap' }, { f: 342, c: 1, a: 'skill' }], acts, 400)).toEqual([30, 300, 46])
+    expect(measuredFrom([{ f: 0, c: 0, a: 'skill' }, { f: 30, c: 0, a: 'wait' }, { f: 320, c: 0, a: 'wait' }, { f: 330, c: 1, a: 'swap' }, { f: 342, c: 1, a: 'skill' }], acts, 400)).toEqual([30, 300, 46])
   })
 })
 

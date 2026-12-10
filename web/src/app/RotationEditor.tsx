@@ -240,8 +240,8 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
     // her drifting can Swirl, else to the 5 s one
     if (k === 'YumemizukiMizuki') {
       const f = dreamStay(acts, keys, cons, opts)
-      if (f) out.push({ id: `wait[f=${f}]`, label: actLabel('wait[f=1]', lang, k), group: 'skill', frames: f,
-        title: t(`Stay in Dreamdrifter to its end (${sec(f)} s, the length can be set)`, `Остаться в Страннице снов до её конца (${sec(f)} с, длину можно задать)`) })
+      if (f) out.push({ id: 'wait', label: actLabel('wait', lang, k), group: 'skill', frames: f,
+        title: t(`Stay in Dreamdrifter to its end (about ${sec(f)} s; a length can be set)`, `Остаться в Страннице снов до её конца (около ${sec(f)} с; можно задать длину)`) })
     }
     for (const o of formOptions(k)) {
       const adds = expandForm(acts, keys, cons, who, o.id)

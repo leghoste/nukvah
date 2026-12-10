@@ -119,8 +119,14 @@ export function actionsToScript(acts: GcsimAction[], team: TeamCtx): string {
   const flush = () => { if (cur.length) lines.push(`${gcsimChar(team.members[cur[0].member].key) ?? team.members[cur[0].member].key.toLowerCase()} ${cur.map((x) => x.a).join(', ')};`); cur = [] }
   for (const x of acts) {
     // (a stay on the field, `wait[f=N]`: gcsim's wait(N), the active character standing by: Mizuki in Dreamdrifter)
-    const w = /^wait\[f=(\d+)\]$/.exec(x.a)
-    if (w) { flush(); lines.push(`wait(${w[1]});`); continue }
+    // (with no length: while Mizuki's Dreamdrifter lasts, its time left read again after each wait, hitlag stretching it)
+    const w = /^wait(?:\[f=(\d+)\])?$/.exec(x.a)
+    if (w) {
+      flush()
+      const st = `.${gcsimChar(team.members[x.member].key) ?? team.members[x.member].key.toLowerCase()}.status.dreamdrifter-state`
+      lines.push(w[1] ? `wait(${w[1]});` : `while ${st} > 0 { wait(${st}); }`)
+      continue
+    }
     if (cur.length && cur[0].member !== x.member) flush()
     cur.push(x)
   }
@@ -229,8 +235,7 @@ export function defaultActions(team: TeamCtx): GcsimAction[] {
   // Mizuki: E Q, then Dreamdrifter on the field to its end (KQM: Mizuki E (Q), nothing else; her Normals wait for the
   // state's end in gcsim anyway)
   if (team.members[0].key === 'YumemizukiMizuki') {
-    const f = dreamStay(out, team.members.map((m) => m.key), team.members.map((m) => m.constellation))
-    if (f) out.push({ member: 0, a: `wait[f=${f}]` })
+    if (dreamStay(out, team.members.map((m) => m.key), team.members.map((m) => m.constellation))) out.push({ member: 0, a: 'wait' })
   }
   return out
 }
