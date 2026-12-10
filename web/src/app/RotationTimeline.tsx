@@ -125,7 +125,8 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
     const forms = formsOf(acts, keys, cons)
     // (the list's own stays on the field, Mizuki in Dreamdrifter, are gcsim's waits: kept then)
     const stays = acts.some((x) => isStay(x.a))
-    const ex = actions.filter((x) => !/^(swap|delay|noop)/.test(x.a) && (stays || !/^wait/.test(x.a)))
+    // (a stay to the state's end may be several waits in a row: one)
+    const ex = actions.filter((x, j) => !/^(swap|delay|noop)/.test(x.a) && (stays || !/^wait/.test(x.a)) && !(/^wait/.test(x.a) && /^wait/.test(actions[j - 1]?.a ?? '')))
     const at: { i: number; k: number }[] = []
     acts.forEach((x, i) => { for (let k = 0; k < countOf(x.a); k++) at.push({ i, k }) })
     // (edits only when the pass is the list as written: gcsim ran every action once)
