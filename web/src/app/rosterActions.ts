@@ -3,7 +3,7 @@
 import { supportCombo, type GcsimAction } from '../core/gcsim/config'
 import { CAPS, gcsimAllows } from './RotationEditor'
 
-const MOVE = new Set(['dash', 'jump', 'walk'])
+const MOVE = new Set(['dash', 'jump', 'walk', 'wait'])
 const kindOf = (a: string) => a.replace(/[:[].*$/, '')
 
 /** one action of the character who left, as the newcomer's action of the same kind; undefined: the newcomer has none
@@ -12,6 +12,8 @@ function swapAct(a: string, to: string): string | undefined {
   const m = /^([a-z_]+)(?:\[[^\]]*\])?(:\d+)?$/.exec(a)
   if (!m) return undefined
   const [, k, n = ''] = m
+  // (a stay on the field is the old kit's: Mizuki in Dreamdrifter)
+  if (k === 'wait') return undefined
   if (k === 'skill' || k === 'burst' || k === 'attack' || MOVE.has(k)) return k + n
   if (k === 'charge' || k === 'aim') {
     const other = k === 'charge' ? 'aim' : 'charge'

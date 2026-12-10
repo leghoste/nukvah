@@ -11,7 +11,7 @@ import { fmtInt } from './i18n'
 import { imgUrl } from './icons'
 import type { GcsimAction } from '../core/gcsim/config'
 import { formsOf } from '../core/gcsim/forms'
-import { baseOf, countOf, dashAfter, dashCancel, hitsOf, variableOf } from '../core/gcsim/estimate'
+import { baseOf, countOf, dashAfter, dashCancel, hitsOf, isStay, variableOf } from '../core/gcsim/estimate'
 import { actLabel } from './RotationEditor'
 
 type BuffInfo = { type?: string; durationS?: number; cooldownS?: number; note?: string; source?: string }
@@ -123,7 +123,9 @@ export function RotationTimeline({ team, rotation, sim, conds, lang, eleColor, w
     if (!actions || !acts) return null
     const keys = team.members.map((m) => m.key), cons = team.members.map((m) => m.constellation)
     const forms = formsOf(acts, keys, cons)
-    const ex = actions.filter((x) => !/^(swap|wait|delay)/.test(x.a))
+    // (the list's own stays on the field, Mizuki in Dreamdrifter, are gcsim's waits: kept then)
+    const stays = acts.some((x) => isStay(x.a))
+    const ex = actions.filter((x) => !/^(swap|delay|noop)/.test(x.a) && (stays || !/^wait/.test(x.a)))
     const at: { i: number; k: number }[] = []
     acts.forEach((x, i) => { for (let k = 0; k < countOf(x.a); k++) at.push({ i, k }) })
     // (edits only when the pass is the list as written: gcsim ran every action once)

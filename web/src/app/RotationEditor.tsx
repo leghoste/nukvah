@@ -13,7 +13,7 @@ import { computeTeamStats } from '../core/engine/aggregate'
 import { atkSpdOf } from '../core/engine/atkSpd'
 import artifactSets from '../data/artifactSets.json'
 import { bowForm, bowOptions, expandForm, formOptions, formsOf, isFormOption } from '../core/gcsim/forms'
-import { baseOf, estimate, fillFor, hitsOf, paramOf, walkSaving, WALK_MIN, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
+import { baseOf, dreamStay, estimate, fillFor, hitsOf, isStay, paramOf, walkSaving, WALK_MIN, withoutParam, withParam, type CutBy, type EstOpts, type Variable } from '../core/gcsim/estimate'
 import gcsimActions from '../data/gcsimActions.json'
 
 export const ACTS: { a: string; en: string; ru: string }[] = [
@@ -26,6 +26,8 @@ export const ACTS: { a: string; en: string; ru: string }[] = [
 /** the action as the list of moves names it: parameters other than a Skill's hold left out (`charge[ticks=3]` is a Charged Attack) */
 const plainOf = (a: string) => { const b = a.replace(/\[[^\]]*\]/, ''); return /^skill\[.*hold=[1-9]/.test(a) ? 'skill[hold=1]' : b }
 export const actLabel = (a: string, lang: Lang, key?: string): string => {
+  // (a stay on the field: Mizuki in Dreamdrifter, Max's «нахождение в навыке»)
+  if (isStay(a)) return key === 'YumemizukiMizuki' ? (lang === 'ru' ? 'в навыке' : 'in Skill') : (lang === 'ru' ? 'на поле' : 'stay')
   // (gcsim's `charge:3` is the move three times, as a preset's script may write it; `attack:3` is the string to N3)
   const rep = /^([a-z_]+):(\d+)$/.exec(a)
   if (rep && rep[1] !== 'attack') return `${actLabel(rep[1], lang, key)} ×${rep[2]}`
@@ -127,7 +129,7 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
           <span>{t('Length', 'Длина')}: <b>{shown}</b>{p.seconds ? '' : ` · ${sec(p.frames(val))} ${t('s', 'с')}`}</span>
           <input type="range" min={p.min} max={p.max} step={p.step} value={val} onChange={(e) => setLen(i, v, +e.target.value)} />
         </label>
-        {cur !== undefined && <button className="ghost" onClick={() => setLen(i, v, null)} title={t('gcsim decides the length as the fight goes', 'длину решает gcsim по ходу боя')}>↺ {t('as gcsim decides', 'как решит gcsim')}</button>}
+        {cur !== undefined && !p.fixed && <button className="ghost" onClick={() => setLen(i, v, null)} title={t('gcsim decides the length as the fight goes', 'длину решает gcsim по ходу боя')}>↺ {t('as gcsim decides', 'как решит gcsim')}</button>}
       </div>
     )
   }
@@ -232,6 +234,14 @@ export function RotationEditor({ ctx, lang, eleColor, narrow, acts, onEdit, runS
       const save = walkSaving(acts, keys, cons, acts.length - 1, opts)
       if (save >= WALK_MIN) out.push({ id: 'walk', label: actLabel('walk', lang), group: 'move', frames: save, save: true,
         title: t(`Walk cancel: a step ends «${actLabel(last.a, lang, k)}» ${sec(save)} s sooner (gcsim's frames)`, `Отмена шагом: шаг обрывает «${actLabel(last.a, lang, k)}» на ${sec(save)} с раньше (по кадрам gcsim)`) })
+    }
+    // Mizuki in Dreamdrifter: the rest of it on the field, nothing else to do (Max, 10 Dec 2026: like Neuvillette's
+    // held Charged Attack, its length set); counted to its end with both A1 extensions when a member applies an element
+    // her drifting can Swirl, else to the 5 s one
+    if (k === 'YumemizukiMizuki') {
+      const f = dreamStay(acts, keys, cons, opts)
+      if (f) out.push({ id: `wait[f=${f}]`, label: actLabel('wait[f=1]', lang, k), group: 'skill', frames: f,
+        title: t(`Stay in Dreamdrifter to its end (${sec(f)} s, the length can be set)`, `Остаться в Страннице снов до её конца (${sec(f)} с, длину можно задать)`) })
     }
     for (const o of formOptions(k)) {
       const adds = expandForm(acts, keys, cons, who, o.id)
