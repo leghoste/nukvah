@@ -13,6 +13,13 @@ gcsim is built with those pull requests applied (`tools/gcsim-patches`, AGPLv3 l
 
 `0005-port-fixes.patch` holds our changes to them.
 
+Upstream status (14 Dec): Vodyanitsa was merged into gcsim main as #3274 (ba56a09). Its frames are the ones we use,
+number for number; the logic matches ours apart from the event rename (OnSpecialReactionContrib) and the Burst bonus
+below, which upstream kept additive. Linnea's pull request got fixes on 12 Dec after our port: two are confirmed by the
+game and are in `0011-linnea-upstream-fixes.patch` (C6 gives the maximum Field Catalog stacks on the Skill too, as on
+Moondrift Harmony; the Burst's healing tables were swapped, 770 x DEF + 1.6 instead of 160% DEF + 770). Not taken: a
+hitlag factor on the charged aimed shot (timing only, no second source). Nefer and Kachina pull requests: nothing new.
+
 ## Frames
 
 The pull requests' own frame counts (their authors measured them; we did not re-measure). The rotation editor's cancel
@@ -23,7 +30,8 @@ table for them comes from the same code. Error bars are the authors'; none are s
 - Vodyanitsa's Burst in Song of Ages Past: the pull request added the "Song of Ages Past DMG Bonus" (81.6% at level 9)
   to the Max HP multiplier. The talent table shows it as a bare percentage, not "% Max HP", and Genshin Optimizer's
   sheet applies it as a multiplier on the hit: we do the same (77.7% Max HP x 1.816 instead of 159.3% Max HP, about
-  -11% on that hit). Not settled by any public test we found; the Burst is a small part of her damage.
+  -11% on that hit). Not settled by any public test we found; the Burst is a small part of her damage. Upstream merged
+  it additive (#3274, 14 Dec): two sources now disagree, kept as is until a test settles it.
 - Kachina's A1 ("After nearby party members trigger a Nightsoul Burst, Kachina's Geo DMG Bonus increases by 20% for
   12s"): the pull request gave it to whoever was on the field. It is hers.
 - Linnea's C2: the loop that gives Hydro and Geo members CRIT DMG stopped at the first member of another element.
