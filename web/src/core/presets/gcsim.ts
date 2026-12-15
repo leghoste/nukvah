@@ -722,7 +722,9 @@ export function rotationFromGcsim(tl: GcsimTimeline): { rotation: Rotation; matc
       // a row on HP, DEF or EM alone, which gcsim logs as flat damage with the row's flat addition in it (Mualani's
       // Burst with her A4 stacks): the addition as a share of that stat, part of the multiplier compared
       const only = typeof sc === 'function' ? [] : Object.keys(sc)
-      const incS = only.length === 1 && only[0] !== 'atk' && ts.total[c][only[0]] ? ((ex?.[`${h.move}_dmgInc`] ?? 0) + (ts.total[c][`${h.move}_dmgInc`] ?? 0)) / ts.total[c][only[0]] : 0
+      const incS = only.length === 1 && only[0] !== 'atk' && ts.total[c][only[0]] ? ((ex?.[`${h.move}_dmgInc`] ?? 0) + (ts.total[c][`${h.move}_dmgInc`] ?? 0)
+        // (and an element's flat addition, Vodyanitsa's Lead Vocal +3500 Hydro DMG on Furina's HP-scaled Salon Members)
+        + (h.element ? (ts.total[c][`${h.element}_dmgInc`] ?? 0) : 0)) / ts.total[c][only[0]] : 0
       const parts = h.parts?.map((p) => at(p) * sp)
       // the flat addition of an ATK row, which gcsim logs beside the talent % (Ayato's Namisen stacks)
       // (a row whose scaling is worked out by a function counts when ATK alone moves it)

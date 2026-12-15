@@ -28,7 +28,12 @@ export const Prune: Kit = extendGeneric(data, {
     ABSORB_COND,
     { id: 'a4', label: t('A4 Rally: party DMG from ATK above 2000 (max 50%)', 'A4: урон отряда от атаки выше 2000 (макс. 50%)'), target: 'others',
       cond: { id: 'a4Rally', label: t('Rally active', 'Сбор активен'), kind: 'toggle', default: true },
-      value: (c) => (rally(c) ? moveDmg(Math.max(0, Math.min(scalar(sp, 'passive2', 2), scalar(sp, 'passive2', 0) * ((c.premod[c.owner].atk ?? 0) - scalar(sp, 'passive2', 3))))) : {}) },
+      // (a rotation gives the bonus gcsim had on the hit, a4Amount: it keeps Prune's ATK of the moment the Rally started)
+      value: (c) => {
+        if (!rally(c)) return {}
+        const told = num(c.cond('a4Amount'))
+        return moveDmg(told > 0 ? told : Math.max(0, Math.min(scalar(sp, 'passive2', 2), scalar(sp, 'passive2', 0) * ((c.premod[c.owner].atk ?? 0) - scalar(sp, 'passive2', 3)))))
+      } },
     // C2 Hunt the Witch: ATK +10% in the Burst's Hunter-Seeker mode, +5% per hit of the Bell or the converted Hammer, up to 40%
     { id: 'c2', label: t('C2 Hunt the Witch: ATK +10% and +5% per hit (max 40%)', 'C2: атака +10% и +5% за попадание (макс. 40%)'), target: 'self', minConst: 2,
       cond: { id: 'c2Hits', label: t('Hits in Hunter-Seeker mode', 'Попаданий в режиме охоты'), kind: 'stacks', max: 6, default: 6 },

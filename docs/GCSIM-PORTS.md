@@ -68,3 +68,13 @@ reactions on one frame swap parts), Nefer C0 and C2 without a second Moonsign me
 
 Lauma's own Skill hits are 8-9% under gcsim at low EM: gcsim's A4 is ten times the game's (see GCSIM-QUIRKS.md), the
 engine follows the game; from 800 EM on both give 32%.
+
+## Venti's Hexerei passive (0012)
+
+Upstream gcsim (cc50429 and main as of 15 Dec 2026) does not count Venti as Hexerei and has no Witch's Eve Rite:
+Temporal Wind's Eulogy. `0012-venti-hexerei.patch` adds both, from the game text: with 2+ Hexerei in the party, while
+the Stormeye is up (first tick to the end of the last, 480 f), for 4 s after the active character's own Swirl that
+character gets DMG +50% (`venti-hexerei`), and the Stormeye's ticks, plain and absorbed, deal 135%
+(`venti-hexerei-stormeye`). `hexerei=0` on Venti turns it off, as on Durin and Varka. It made Venti + Varka teams
++15-18% in gcsim (the site already gave the bonus at all times; in presets it now follows the window). Swirl events only (no
+Stellar Swirl): the text says Swirl.

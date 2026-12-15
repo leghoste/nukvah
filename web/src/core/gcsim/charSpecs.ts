@@ -472,11 +472,16 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
   Dori: { timed: (q, i, _hp, _n, m) => ((m?.constellation ?? 0) >= 6 ? { 'Dori.c6AfterSkill': (q.sinceAction?.(i, /^skill/) ?? 99) <= 3.8 } : {}) },
   // C2: Spiritual Supersense by the Electro DMG gcsim lists on his hit (8% a step; none listed: not up)
   Ororon: { timed: (q, i, _hp, _n, m) => { const v = q.hit?.modStats?.['ororon-c2']?.['electro%']; return (m?.constellation ?? 0) >= 2 && q.hitter === i && q.hit?.mods ? (v ? { 'Ororon.c2Active': true, 'Ororon.c2BurstHitStack': Math.max(0, Math.round(v / 0.08) - 1) } : { 'Ororon.c2Active': false }) : {} } },
+  // Hexerei (our gcsim patch 0012): the +50% sits on the member whose Swirl set it off (read from the hit's mods); the
+  // Stormeye's own ticks at 135% while that window is up
+  Venti: { timed: (q, i) => (q.hit?.mods ? { 'Venti.lockBurstSwirl': q.hitter === i ? q.up('venti-hexerei-stormeye', i) : q.hit.mods.includes('venti-hexerei') } : {}) },
   // Prune C2: ATK% grows per hit during the Burst (read from the hit's own mod); C6: flat ATK on Prune and the active member
   Prune: { timed: (q, i, _hp, _n, m) => {
     const mods = q.hit?.mods; if (!mods) return {}
     const out: Record<string, boolean | number> = {}
     if (q.hitter === i && q.hit && ABSORB_IDX[q.hit.e]) out['Prune.absorbed'] = ABSORB_IDX[q.hit.e]!
+    // A4 Tolling Rally: the bonus gcsim lists on the hit (fixed at the Rally's start from Prune's ATK then)
+    if (q.hitter !== i) { const v = q.hit?.modStats?.['prune-tolling-rally']?.['dmg%']; if (v) out['Prune.a4Amount'] = v }
     if ((m?.constellation ?? 0) >= 6) out['Prune.c6Reaction'] = mods.includes('prune-c6-self-buff') || mods.includes('prune-c6-active-buff')
     if ((m?.constellation ?? 0) >= 2 && q.hitter === i) { const v = q.hit?.modStats?.['prune-c2']?.['atk%']; out['Prune.c2Active'] = !!v; if (v) out['Prune.c2Hits'] = Math.max(0, Math.round((v - 0.1) / 0.05)) }
     return out

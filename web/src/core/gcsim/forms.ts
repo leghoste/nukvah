@@ -74,6 +74,8 @@ const F = {
   tartRanged: f('E: ranged', 'E: дальняя', 'Back to Ranged Stance', 'Возврат в дальнюю стойку'),
   tartMeleeQ: f('Q (melee)', 'Q (ближняя)', 'Melee Stance: Light of Obliteration', 'Ближняя стойка - Свет погибели'),
   tartRangedQ: f('Q (ranged)', 'Q (дальняя)', 'Ranged Stance: Flash of Havoc', 'Дальняя стойка - Вспышка хаоса'),
+  varkaWinds: f('sE: Four Winds', 'sE: Четыре ветра', 'Four Winds’ Ascension (special Skill in Sturm und Drang)', 'Восхождение четырёх ветров (особый навык в «Буре и натиске»)'),
+  varkaAzure: f('C: Azure Devour', 'C: Лазурное поглощение', 'Azure Devour (special Charged Attack in Sturm und Drang)', 'Лазурное поглощение (особая заряженная атака в «Буре и натиске»)'),
   durinPurityE: f('E: Purity', 'E: чистота', 'Transmutation: Confirmation of Purity', 'Трансмутация: Утверждение чистоты'),
   durinDarkE: f('E: Darkness', 'E: тьма', 'Transmutation: Denial of Darkness (Normal Attack in the Skill window)', 'Трансмутация: Отрицание тьмы (обычная атака в окне навыка)'),
   durinPurityQ: f('Q: Purity', 'Q: чистота', 'Principle of Purity: As the Light Shifts', 'Принцип чистоты: Когда меняется свет'),
@@ -209,6 +211,18 @@ const RULES: Record<string, Rule> = {
   },
   // Judgment runs until it ends (no table in gcsim: about 3.5 s in its runs)
   Neuvillette: { init: () => ({}), step: (_s, a) => (a.startsWith('charge') ? w(undefined, { frames: { default: 210 } }) : undefined) },
+  // Sturm und Drang (gcsim varka/skill.go): the Skill again in it is Four Winds' Ascension, the Charged Attack Azure
+  // Devour; both on two charges of their own that the Skill puts on an 11 s cooldown and every Sturm hit shortens (1 s
+  // with 2+ Hexerei), so the KQM combo E 2[N5 sE] never waits on them: no cooldown counted here. Leaving the field ends it
+  Varka: {
+    init: () => ({ on: false }),
+    step: (s, a) => {
+      if (isSkill(a)) { if (s.on) return w(F.varkaWinds, { table: 'specialSkillFrames', cd: null }); s.on = true; return undefined }
+      if (s.on && (a === 'charge' || a.startsWith('charge['))) return w(F.varkaAzure, { table: 'azureDevourFrames', cd: null })
+      return undefined
+    },
+    out: (s) => { s.on = false },
+  },
   Flins: {
     init: () => ({ flame: false, sym: false }),
     step: (s, a, cons) => {
