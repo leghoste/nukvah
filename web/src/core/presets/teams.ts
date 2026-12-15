@@ -321,4 +321,68 @@ export const TEAM_SPECS: TeamSpec[] = [
     script: 'diluc skill, skill, skill; bennett skill, burst; xianyun skill, high_plunge, burst; kaeya skill, burst; '
       + 'diluc (jump, high_plunge) x4, (jump, high_plunge, dash) x3, jump, high_plunge',
   },
+  // Varka (Max, 15 Dec 2026: «несколько разных отрядов Варки и ротации»): one team per PHEC element KQM's Varka guide
+  // lists (his Sturm und Drang hits take the party's Pyro > Hydro > Electro > Cryo), plus a double Pyro without the 6.6 supports
+  {
+    id: 'varka-double-pyro',
+    name: { en: 'Varka / Prune / Nicole / Durin', ru: 'Варка / Прюн / Николь / Дурин' },
+    description: {
+      en: 'Durin E E Q → Prune E Q → Nicole E Q → Varka E 2[N5 sE] N2. Double Anemo + double Pyro: Sturm und Drang hits deal ×2.2 and their elemental half is Pyro. KQM calls it his best double Pyro team. Varka’s basic KQM combo: the special Skill (Four Winds’ Ascension) after each N5; his Burst is left out, as KQM advises. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.2%.',
+      ru: 'Дурин E E Q → Прюн E Q → Николь E Q → Варка E 2[N5 sE] N2. Два анемо + два пиро: удары «Бури и натиска» наносят ×2,2, а их стихийная часть становится пиро. По KQM это его лучший отряд с двумя пиро. Базовое комбо Варки по KQM: особый навык (Восхождение четырёх ветров) после каждой N5; взрыв стихии не используется, как советует KQM. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,2%.',
+    },
+    kinds: ['swirl'],
+    source: { kind: 'kqm', url: `${KQM}varka-quickguide/#Double_Anemo_Double_PyroHydroElectroCryo` },
+    members: () => [mem('Varka'), mem('Prune'), mem('Nicole'), mem('Durin')],
+    script: 'durin skill, skill, burst; prune skill, burst; nicole skill, burst; varka skill, attack:5, skill, attack:5, skill, attack:2',
+  },
+  {
+    id: 'varka-venti-bennett-durin',
+    name: { en: 'Varka / Venti / Bennett / Durin', ru: 'Варка / Венти / Беннет / Дурин' },
+    description: {
+      en: 'Durin E E Q → Bennett E Q → Venti E Q N2 → Varka E 2[N5 sE] N2 → Venti E N1. Double Pyro without the 6.6 supports: Venti’s Burst groups and swirls, Bennett’s field gives ATK. Varka’s basic KQM combo: the special Skill (Four Winds’ Ascension) after each N5; his Burst is left out, as KQM advises. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.2%.',
+      ru: 'Дурин E E Q → Беннет E Q → Венти E Q N2 → Варка E 2[N5 sE] N2 → Венти E N1. Два пиро без поддержки из 6.6: взрыв Венти стягивает врагов и рассеивает, поле Беннета даёт силу атаки. Базовое комбо Варки по KQM: особый навык (Восхождение четырёх ветров) после каждой N5; взрыв стихии не используется, как советует KQM. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,2%.',
+    },
+    kinds: ['swirl'],
+    source: { kind: 'kqm', url: `${KQM}varka-quickguide/#Double_Anemo_Double_PyroHydroElectroCryo` },
+    members: () => [mem('Varka'), mem('Venti'), mem('Bennett'), mem('Durin')],
+    script: 'durin skill, skill, burst; bennett skill, burst; venti skill, burst, attack:2; varka skill, attack:5, skill, attack:5, skill, attack:2; venti skill, attack',
+  },
+  {
+    id: 'varka-double-hydro',
+    name: { en: 'Varka / Prune / Vodyanitsa / Furina', ru: 'Варка / Прюн / Водяница / Фурина' },
+    description: {
+      en: 'Furina E D Q → Prune E Q → Vodyanitsa E → Varka E 2[N5 sE] N2. Double Hydro: the elemental half of Sturm und Drang is Hydro, Furina’s Fanfare adds DMG. KQM: one of his best Hydro teams. Varka’s basic KQM combo: the special Skill (Four Winds’ Ascension) after each N5; his Burst is left out, as KQM advises. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.2%.',
+      ru: 'Фурина E, рывок, Q → Прюн E Q → Водяница E → Варка E 2[N5 sE] N2. Два гидро: стихийная часть «Бури и натиска» становится гидро, торжество Фурины повышает урон. По KQM один из его лучших гидро-отрядов. Базовое комбо Варки по KQM: особый навык (Восхождение четырёх ветров) после каждой N5; взрыв стихии не используется, как советует KQM. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,2%.',
+    },
+    kinds: ['swirl'],
+    source: { kind: 'kqm', url: `${KQM}varka-quickguide/#Double_Anemo_Double_PyroHydroElectroCryo` },
+    members: () => [mem('Varka'), mem('Prune'), mem('Vodyanitsa'), mem('Furina')],
+    script: 'furina skill, dash, burst; prune skill, burst; vodyanitsa skill; varka skill, attack:5, skill, attack:5, skill, attack:2',
+  },
+  {
+    id: 'varka-double-cryo',
+    name: { en: 'Varka / Prune / Escoffier / Shenhe', ru: 'Варка / Прюн / Эскофье / Шэнь Хэ' },
+    description: {
+      en: 'Escoffier Q E → Shenhe hold E → Prune E Q → Varka E 2[N5 sE] N2, then Escoffier E → Shenhe hold E, Q → Prune E Q → the same combo. Two passes: Escoffier’s and Shenhe’s Bursts alternate, as KQM advises. Double Cryo: the elemental half is Cryo, Shenhe’s Icy Quill adds to every Cryo hit and both shred Cryo RES. Varka’s basic KQM combo: the special Skill (Four Winds’ Ascension) after each N5; his Burst is left out, as KQM advises. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.1%.',
+      ru: 'Эскофье Q E → Шэнь Хэ E (удержание) → Прюн E Q → Варка E 2[N5 sE] N2, затем Эскофье E → Шэнь Хэ E (удержание), Q → Прюн E Q → то же комбо. Два прохода: взрывы стихии Эскофье и Шэнь Хэ чередуются, как советует KQM. Два крио: стихийная часть становится крио, перо Шэнь Хэ усиливает каждый крио-удар, обе снижают крио-сопротивление. Базовое комбо Варки по KQM: особый навык (Восхождение четырёх ветров) после каждой N5; взрыв стихии не используется, как советует KQM. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,1%.',
+    },
+    kinds: ['swirl'],
+    source: { kind: 'kqm', url: `${KQM}varka-quickguide/#Double_Anemo_Double_PyroHydroElectroCryo` },
+    members: () => [mem('Varka'), mem('Prune'), mem('Escoffier'), mem('Shenhe')],
+    script: 'escoffier burst, skill; shenhe skill[hold=1]; prune skill, burst; varka skill, attack:5, skill, attack:5, skill, attack:2; escoffier skill; shenhe skill[hold=1], burst; prune skill, burst; varka skill, attack:5, skill, attack:5, skill, attack:2',
+    rotations: 2,
+  },
+  {
+    id: 'varka-double-electro',
+    name: { en: 'Varka / Venti / Iansan / Fischl', ru: 'Варка / Венти / Иансан / Фишль' },
+    description: {
+      en: 'Iansan E C Q → Fischl E → Venti Q E N2 → Varka E 2[N5 sE] N2 → Venti E N1, then Fischl Q → Iansan E C Q → Venti Q E N2 → the same combo → Venti E N1. Two passes: Fischl’s Skill and Burst alternate. Double Electro: KQM keeps it for content that favours Electro, not for general use. Varka’s basic KQM combo: the special Skill (Four Winds’ Ascension) after each N5; his Burst is left out, as KQM advises. Hits and buffs follow a gcsim run with the KQM guides’ gear; the total matches it within 0.4%.',
+      ru: 'Иансан E C Q → Фишль E → Венти Q E N2 → Варка E 2[N5 sE] N2 → Венти E N1, затем Фишль Q → Иансан E C Q → Венти Q E N2 → то же комбо → Венти E N1. Два прохода: навык и взрыв стихии Фишль чередуются. Два электро: по KQM это отряд под контент, где выгоден электро-урон, а не на каждый день. Базовое комбо Варки по KQM: особый навык (Восхождение четырёх ветров) после каждой N5; взрыв стихии не используется, как советует KQM. Удары и баффы взяты из прогона gcsim с экипировкой из гайдов KQM; сумма совпадает с ним до 0,4%.',
+    },
+    kinds: ['swirl'],
+    source: { kind: 'kqm', url: `${KQM}varka-quickguide/#Double_Anemo_Double_PyroHydroElectroCryo` },
+    members: () => [mem('Varka'), mem('Venti'), mem('Iansan'), mem('Fischl')],
+    script: 'iansan skill, charge, burst; fischl skill; venti burst, skill, attack:2; varka skill, attack:5, skill, attack:5, skill, attack:2; venti skill, attack; fischl burst; iansan skill, charge, burst; venti burst, skill, attack:2; varka skill, attack:5, skill, attack:5, skill, attack:2; venti skill, attack',
+    rotations: 2,
+  },
 ]
