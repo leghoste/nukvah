@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 P="$ROOT/tools/gcsim-patches/${1:-0013-anastasya-danica.patch}"
 cd "$ROOT/.cache/gcsim"
-GOTOOLCHAIN=go1.27.0 gofmt -l internal/characters | xargs -r GOTOOLCHAIN=go1.27.0 gofmt -w
+gofmt -l internal/characters | xargs -r gofmt -w
 git add -A
 git diff --cached HEAD > "$P"
 git reset -q

@@ -96,6 +96,13 @@ const F = {
   dilucSlash: (n: number) => f(`E${n}`, `E${n}`, `Searing Onslaught, slash ${n} of 3 (no cooldown)`, `Огненный натиск, ${n}-й удар из 3 (без отката)`),
   lanyanRings: f('E: rings', 'E: кольца', 'Feathermoon Rings (the Skill again after its hit, no cooldown)', 'Кольца лунного пера (навык повторно после попадания, без отката)'),
   xianyunLeap: (n: number) => f(`E: leap ${n}`, `E: прыжок ${n}`, `Skyladder, leap ${n} of one Cloud Transmogrification (no cooldown)`, `Небесная лестница, ${n}-й прыжок одного Превращения облаков (без отката)`),
+  anastasyaTap: f('E: Love', 'E: Любовь', 'Polestar’s Divine Judgment, tap: Blessing of Love (Palestar Crown)', 'Божественный суд Полярной звезды, нажатие: Благословение любви (Венец Бледной звезды)'),
+  anastasyaHold: f('E: Honor', 'E: Честь', 'Polestar’s Divine Judgment, hold: Blessing of Honor (Blessed Spear)', 'Божественный суд Полярной звезды, удержание: Благословение чести (Священное копьё)'),
+  anastasyaNewWorld: f('Q: New World', 'Q: Новый мир', 'To the New World (Love): she Seals herself on leaving the field', 'За новый мир (Любовь): уходя с поля, она запечатывает себя'),
+  anastasyaEvernight: f('Q: Evernight', 'Q: Вечная ночь', 'The Evernight Yields to Dawn (Honor): the other members are Sealed', 'Вечная ночь уступает рассвету (Честь): остальные запечатаны'),
+  anastasyaTriumph: f('E: Triumph', 'E: Триумф', 'Palestar Edict: Triumph (after her Seal ends)', 'Указ Бледной звезды: Триумф (после снятия её Печати)'),
+  anastasyaDoom: (n: number) => f(`E: Doom ${n}`, `E: Рок ${n}`, `Palestar Edict: Doom, attack ${n} of 3 (after the others’ Seal ends)`, `Указ Бледной звезды: Рок, атака ${n} из 3 (после снятия Печати с остальных)`),
+  danicaPurge: f('E: Will to Purge', 'E: Искоренение', 'Will to Purge (full Will to Cleanse, on the field): Maid: Cleaner', 'Стремление искоренять (полное Стремление очищать, на поле): Чистильщица'),
   xianyunWave: (n: number) => f(`Driftcloud Wave (${n})`, `волна (${n})`, `Driftcloud Wave after ${n} leap${n > 1 ? 's' : ''}`, `Волна плывущих облаков после прыжков: ${n}`),
 }
 
@@ -342,6 +349,49 @@ const RULES: Record<string, Rule> = {
       return undefined
     },
     out: (s) => { s.dance = false },
+  },
+  // Blessing by tap (Love) or hold (Honor); the Burst by Blessing; in Honor the Blessed Spear's frames. The Edicts after a
+  // Seal (gcsim patch 0013-anastasya-danica, assumption there: a Seal ends after 5 Stellar Glimmer hits): Doom's three
+  // attacks after five Spear attacks following Evernight; Triumph once she has left the field after To the New World
+  Anastasya: {
+    init: () => ({ bless: 0, sealing: false, hits: 0, doom: 0, newWorld: false, triumph: false }),
+    step: (s, a) => {
+      const b = a.replace(/[:[].*$/, '')
+      if (isSkill(a)) {
+        const hold = /hold=1/.test(a)
+        if (!hold && +s.doom > 0) { const n = 4 - +s.doom; s.doom = +s.doom - 1; return w(F.anastasyaDoom(n), { table: 'doomFrames', cd: null }) }
+        if (!hold && s.triumph) { s.triumph = false; return w(F.anastasyaTriumph, { table: 'triumphFrames', cd: null }) }
+        s.bless = hold ? 2 : 1
+        return w(hold ? F.anastasyaHold : F.anastasyaTap, { table: hold ? 'holdFrames' : 'tapFrames' })
+      }
+      if (isBurst(a)) {
+        if (s.bless === 2) { s.sealing = true; s.hits = 0; return F.anastasyaEvernight }
+        s.newWorld = true
+        return F.anastasyaNewWorld
+      }
+      if (b === 'attack' && s.bless === 2) {
+        if (s.sealing) { s.hits = +s.hits + Math.max(1, +(a.match(/^attack:(\d+)/)?.[1] ?? 1)); if (+s.hits >= 5) { s.sealing = false; s.doom = 3 } }
+        return w(undefined, { table: 'spearFrames' })
+      }
+      if (b === 'aim') return w(undefined, { table: /hold=1|level=/.test(a) ? 'aimedFullFrames' : 'aimedFrames' })
+      return undefined
+    },
+    out: (s) => { if (s.newWorld) { s.newWorld = false; s.triumph = true } },
+  },
+  // the Storm Anchor's Normal Attacks while it is out; her Skill again then is Will to Purge (when Will to Cleanse is
+  // full: gcsim patch 0013, its gains an assumption there)
+  Danica: {
+    init: () => ({ anchor: false }),
+    step: (s, a) => {
+      const b = a.replace(/[:[].*$/, '')
+      if (isSkill(a)) {
+        if (s.anchor) return { ...w(F.danicaPurge, { table: 'purgeFrames', cd: null }), variable: { en: 'waits for a full Will to Cleanse', ru: 'ждёт полного Стремления очищать' } }
+        s.anchor = true
+        return undefined
+      }
+      if (b === 'attack' && s.anchor) return w(undefined, { table: 'anchorFrames' })
+      return undefined
+    },
   },
   // her Burst in Song of Ages Past (her Skill's state) deals more (gcsim vodyanitsa burstBonus)
   Vodyanitsa: {

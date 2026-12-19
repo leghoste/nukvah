@@ -1,9 +1,9 @@
 diff --git a/internal/characters/anastasya/anastasya.go b/internal/characters/anastasya/anastasya.go
 new file mode 100644
-index 00000000..aed166e7
+index 00000000..fce7ef9b
 --- /dev/null
 +++ b/internal/characters/anastasya/anastasya.go
-@@ -0,0 +1,692 @@
+@@ -0,0 +1,738 @@
 +// Package anastasya is Anastasya for nukvah's build of gcsim (not in upstream gcsim). Multipliers are the game's
 +// (data.go). The game text gives the mechanics below; what it does not give (Seal length, how many Edict uses follow
 +// a Seal, energy, gauge) is an assumption, marked so, and listed in nukvah's docs/GCSIM-ANASTASYA-DANICA.md.
@@ -59,6 +59,7 @@ index 00000000..aed166e7
 +	accolades  = 20 * 60
 +	// assumption: an Edict can be used for this long after its Seal ends (the text names no limit)
 +	edictWindow = 15 * 60
++	sealHits    = 5 // assumption: see sealInit
 +
 +	scText = " (Stellar-Conduct)"
 +	ssText = " (Stellar Swirl)"
@@ -74,14 +75,16 @@ index 00000000..aed166e7
 +
 +type char struct {
 +	*tmpl.Character
-+	crownSrc   int
-+	crownLeft  int // frames of the Crown left when its timer was paused
-+	honorLeft  int
-+	edict      edict
-+	edictUntil int
-+	doomNext   int // Doom attack 0..2
-+	selfSeal   bool
-+	sealEnds   int
++	crownSrc     int
++	crownLeft    int // frames of the Crown left when its timer was paused
++	honorLeft    int
++	edict        edict
++	edictUntil   int
++	doomNext     int // Doom attack 0..2
++	selfSeal     bool
++	sealEnds     int
++	sealSrc      int
++	sealHitsLeft int
 +}
 +
 +func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
@@ -92,12 +95,14 @@ index 00000000..aed166e7
 +	c.SkillCon = 5
 +	c.BurstCon = 3
 +	c.crownSrc = -1
++	c.sealSrc = -1
 +	w.Character = &c
 +	return nil
 +}
 +
 +func (c *char) Init() error {
 +	c.stellarInit()
++	c.sealInit()
 +	c.accoladesInit()
 +	c.newWorldInit()
 +	c.c2Init()
@@ -107,6 +112,7 @@ index 00000000..aed166e7
 +		if prev == c.Index() && c.StatusIsActive(newWorldKey) && !c.selfSeal {
 +			// To the New World: she Seals herself when she leaves the field; the Seal ends with the Burst (assumption)
 +			c.selfSeal = true
++			c.sealHitsLeft = sealHits
 +			c.sealEnds = c.StatusExpiry(newWorldKey)
 +			c.AddStatus(selfSealKey, c.sealEnds-c.Core.F, false)
 +			c.Core.Log.NewEvent("anastasya sealed", glog.LogCharacterEvent, c.Index())
@@ -116,12 +122,50 @@ index 00000000..aed166e7
 +	return nil
 +}
 +
++// endOthersSeal: Evernight's Seal on the other members ends (ended by a refresh to this frame, not deleted: the log
++// shows a refresh, a deletion it does not); Doom is ready
++func (c *char) endOthersSeal(why string) {
++	c.sealSrc = -1
++	if c.StatusIsActive(othersSealed) {
++		c.AddStatus(othersSealed, 0, false)
++	}
++	c.edict = edictDoom
++	c.doomNext = 0
++	c.edictUntil = c.Core.F + edictWindow
++	c.Core.Log.NewEvent("anastasya seal ends: Doom ready", glog.LogCharacterEvent, c.Index()).Write("why", why)
++}
++
++// sealHitCB: assumption, a Seal ends after sealHits Stellar Glimmer hits (Evernight: hers; To the New World: the
++// party's while she is Sealed), from the official demo (Burst, five Normal Attacks, three Doom attacks)
++func (c *char) sealInit() {
++	c.Core.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
++		atk := args[1].(*info.AttackEvent)
++		if !isStellar(atk.Info.AttackTag) {
++			return
++		}
++		switch {
++		case c.sealSrc >= 0 && c.StatusIsActive(othersSealed) && atk.Info.ActorIndex == c.Index():
++			c.sealHitsLeft--
++			if c.sealHitsLeft <= 0 {
++				c.endOthersSeal("stellar glimmer hits")
++			}
++		case c.selfSeal:
++			c.sealHitsLeft--
++			if c.sealHitsLeft <= 0 {
++				c.endSelfSeal()
++			}
++		}
++	}, "anastasya-seal-hits")
++}
++
 +func (c *char) endSelfSeal() {
 +	if !c.selfSeal {
 +		return
 +	}
 +	c.selfSeal = false
-+	c.DeleteStatus(selfSealKey)
++	if c.StatusIsActive(selfSealKey) {
++		c.AddStatus(selfSealKey, 0, false)
++	}
 +	c.edict = edictTriumph
 +	c.edictUntil = c.Core.F + edictWindow
 +	c.Core.Log.NewEvent("anastasya seal ends: Triumph ready", glog.LogCharacterEvent, c.Index())
@@ -443,11 +487,13 @@ index 00000000..aed166e7
 +		c.AddStatus(honorKey, evernight+max(c.honorLeft, 0), true)
 +		c.AddStatus(evernightKey, evernight, true)
 +		c.AddStatus(othersSealed, evernight, false)
++		c.sealSrc = c.Core.F
++		c.sealHitsLeft = sealHits
++		src := c.sealSrc
 +		c.QueueCharTask(func() {
-+			c.edict = edictDoom
-+			c.doomNext = 0
-+			c.edictUntil = c.Core.F + edictWindow
-+			c.Core.Log.NewEvent("anastasya seal ends: Doom ready", glog.LogCharacterEvent, c.Index())
++			if c.sealSrc == src {
++				c.endOthersSeal("duration")
++			}
 +		}, evernight)
 +	} else {
 +		ai := info.AttackInfo{
