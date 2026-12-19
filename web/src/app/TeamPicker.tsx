@@ -26,6 +26,7 @@ import type { SavedTeam } from './savedTeams'
 import { tagPass, useArtTags } from './artTags'
 import type { ArtTag } from '../core/library/types'
 import './teamPicker.css'
+import { WipBadge } from './Wip'
 
 export type PickTab = 'recommended' | 'char' | 'mine'
 type Entry = { key: string; name: Record<Lang, string>; element: string; weaponType: string; rarity: number }
@@ -302,7 +303,7 @@ function ByCharacter({ lang, q, ele, current, onPreset, onCustom, narrow }: { la
     <div className="tp-chars" ref={listRef} role="listbox" aria-label={t('Characters', 'Персонажи')}>
       {rows.map(({ c, presets }) => (
         <button key={c.key} role="option" aria-selected={sel === c.key} className={`tp-char ele-${c.element} ${sel === c.key ? 'on' : ''}`} onClick={() => setSel(c.key)}>
-          <span className="tp-face-tile"><Tile src={imgUrl('c', c.key)} rarity={c.rarity} size={40} /><i className="tp-face-ele"><GameElement element={c.element} size={13} /></i></span>
+          <span className="tp-face-tile"><Tile src={imgUrl('c', c.key)} rarity={c.rarity} size={40} /><i className="tp-face-ele"><GameElement element={c.element} size={13} /></i><WipBadge id={c.key} lang={lang} /></span>
           <span className="tp-char-name">{c.name[lang]}</span>
           {presets.length > 0 && <small className="tp-count" title={t('Recommended teams', 'Рекомендуемые отряды')}>{presets.length}</small>}
         </button>
@@ -346,7 +347,7 @@ function CharHead({ c, lang }: { c: Entry; lang: Lang }) {
       <CardBg id={c.key} />
       <span className="tp-face-tile big"><Tile src={imgUrl('c', c.key)} rarity={c.rarity} size={84} /><i className="tp-face-ele"><GameElement element={c.element} size={18} /></i></span>
       <div className="tp-head-text">
-        <h3>{c.name[lang]}</h3>
+        <h3>{c.name[lang]}<WipBadge id={c.key} lang={lang} label /></h3>
         {(ws.length > 0 || ss.length > 0) ? (
           <div className="tp-rec">
             <span className="tp-rec-label">

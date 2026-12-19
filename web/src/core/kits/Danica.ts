@@ -47,6 +47,7 @@ const purgeExtra: HitDef['extra'] = (c) => {
 const NA: [string, string][] = [['1-Hit', 'удар 1'], ['2-Hit', 'удар 2'], ['3-Hit (each of 2)', 'удар 3 (каждый из 2)'], ['4-Hit', 'удар 4']]
 
 export const Danica: Kit = extendGeneric(data, {
+  unverified: true,
   dropTalents: ['skill', 'burst'],
   hits: [
     electro('skill', 'Skill DMG', 'Урон навыка', 'skill', 'skill', S[0]),

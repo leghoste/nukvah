@@ -8,6 +8,7 @@ import { tr } from './i18n'
 import { GameElement, imgUrl } from './icons'
 import { useLibrary } from './useLibrary'
 import { useNarrow } from './narrow'
+import { WipBadge, wipHint } from './Wip'
 import { loadMeta, saveMeta } from '../core/library/store'
 import type { Build, LibChar } from '../core/library/types'
 import { siteKey } from '../core/library/good'
@@ -171,14 +172,14 @@ export function Picker({ lang, taken, onPick, onPickBuild, onPickLibChar, onClos
               className={`${richPick(c.element, c.rarity)} ${KITS[c.key] ? (KITS[c.key].unverified ? 'unverified' : '') : 'nokit'}`}
               disabled={taken.includes(c.key)}
               onClick={() => onPick(c.key)}
-              title={KITS[c.key] ? (KITS[c.key].unverified ? tr(lang, 'unverifiedKit') : undefined) : tr(lang, 'noKit')}
+              title={wipHint(c.key, lang)}
             >
               <span className="pick-art">
                 <img src={imgUrl('c', c.key)} alt="" loading="lazy" decoding="async" draggable={false} />
                 <span className="pick-ele"><GameElement element={c.element} size={20} /></span>
                 <PickExtras weaponType={c.weaponType} rarity={c.rarity} low />
                 <PickTags lang={lang} id={c.key} />
-                {KITS[c.key]?.unverified && <span className="pick-flag">?</span>}
+                <WipBadge id={c.key} lang={lang} />
               </span>
               <span className="pick-name">{c.name[lang]}</span>
               <PickRoles id={c.key} lang={lang} />
