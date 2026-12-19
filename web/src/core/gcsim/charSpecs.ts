@@ -415,6 +415,26 @@ export const CHAR_SPECS: Record<string, CharSpec> = {
     'Lohen.lockBuff': q.up('lohen-hexerei', i),
     'Lohen.c2Blade': q.up('lohen-c2-em', i),
   }) },
+  // Anastasya (our gcsim patch): Blessing, Seals, Accolades and her Burst's window by her statuses (a hold Skill deletes
+  // Love's status: Honor is read first); Radiance in RADIANCE_COND
+  Anastasya: { timed: (q, i) => ({
+    'Anastasya.blessing': q.up('anastasya-honor', i) ? 2 : 1,
+    'Anastasya.sealState': q.up('anastasya-others-sealed', i) ? 2 : q.up('anastasya-sealed', i) ? 1 : 0,
+    'Anastasya.a1Accolades': q.up('anastasya-accolades', i),
+    'Anastasya.burstNewWorld': q.up('anastasya-new-world', i),
+    'Anastasya.c2Honor': q.up('anastasya-honor', i) ? q.up('anastasya-c2-honor', i) : q.up('anastasya-c2-love', i),
+    'Anastasya.c6Edict': q.up('anastasya-c6', i),
+  }) },
+  // Danica (our gcsim patch): her form by its status (a new form deletes the other one's status: the latest added wins),
+  // the Burst's 20s and the Storm Anchor; Radiance in RADIANCE_COND
+  Danica: { timed: (q, i) => {
+    const g = q.up('danica-royal-guard', i) ? q.since('danica-royal-guard', i, true) : undefined
+    const c = q.up('danica-cleaner', i) ? q.since('danica-cleaner', i, true) : undefined
+    const form = g === undefined ? (c === undefined ? 0 : 2) : c === undefined || g < c ? 1 : 2
+    // C2: a Raise a Chorus stack on the hit (our build logs the flat damage it adds as a proc)
+    return { 'Danica.form': form, 'Danica.burstForm': q.up('danica-burst', i), 'Danica.a1Anchor': q.up('danica-storm-anchor', i),
+      ...(q.hit?.mods ? { 'Danica.c2Chorus': q.hit.mods.includes('proc:danica-c2') } : {}) }
+  } },
   // C2: the stacks from the CRIT DMG gcsim lists on a beam (40% + 20% each)
   Sandrone: { retry: { 'Sandrone.a1Tactics': [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'Sandrone.a1Decoding': [true, false] }, timed: (q, i, _hp, _n, m) => ({
     // (C1 in Decoding mode: on a Stellar hit by the reaction bonuses gcsim lists for it)
@@ -554,6 +574,8 @@ const RADIANCE_COND: Record<string, (sc: boolean, ss: boolean) => Conds> = {
   Mitya: (sc) => ({ 'Mitya.a0StellarRadianceSc': sc }),
   Valeriy: (sc) => ({ 'Valeriy.a0StellarRadianceSc': sc }),
   Vesna: (_sc, ss) => ({ 'Vesna.a0StellarRadiance': ss }),
+  Anastasya: (sc, ss) => ({ 'Anastasya.a0StellarRadiance': ss ? 2 : sc ? 1 : 0 }),
+  Danica: (sc) => ({ 'Danica.a0StellarRadianceSc': sc }),
 }
 const teamTimed = (q: Query, keys: string[] = []): Conds => {
   const mods = q.hit?.mods
