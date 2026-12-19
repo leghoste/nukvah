@@ -809,10 +809,10 @@ index 00000000..75a35c23
 +)
 diff --git a/internal/characters/anastasya/frames.go b/internal/characters/anastasya/frames.go
 new file mode 100644
-index 00000000..9f856ca2
+index 00000000..8af4a6f1
 --- /dev/null
 +++ b/internal/characters/anastasya/frames.go
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,76 @@
 +package anastasya
 +
 +import (
@@ -820,20 +820,20 @@ index 00000000..9f856ca2
 +	"github.com/genshinsim/gcsim/pkg/core/action"
 +)
 +
-+// Frames (60 fps game frames). Source per value in nukvah's docs/GCSIM-ANASTASYA-DANICA.md; until measured, the bow
-+// Normal Attacks and the Aimed Shots borrow Ganyu-like bow timings and the rest are estimates.
++// Frames (60 fps game frames). Source per value in nukvah's docs/GCSIM-ANASTASYA-DANICA.md: hold Skill, Spear 1-3,
++// Burst and the unsealing presses measured from gameplay video (19 Dec); tap Skill, bow Normals, Spear 4-5 and aimed are estimates.
 +const (
 +	normalHitNum = 5
 +	travel       = 10
 +
 +	tapHitmark       = 20
-+	holdHitmark      = 38
-+	crownFirst       = 60 // first Crown attack after the Skill's hit
-+	crownGap         = 6  // between a Crown attack's instances
-+	newWorldHitmark  = 100
-+	evernightHitmark = 100
-+	triumphHitmark   = 30
-+	doomHitmark      = 24
++	holdHitmark      = 45  // measured (BowTae gamepad overlay): hit and first action both at 45
++	crownFirst       = 60  // first Crown attack after the Skill's hit
++	crownGap         = 6   // between a Crown attack's instances
++	newWorldHitmark  = 117 // measured: control back at 109-111, hit ~117
++	evernightHitmark = 117
++	triumphHitmark   = 33 // measured: unsealing press hits ~33 after the press
++	doomHitmark      = 33
 +	doomGap          = 4
 +	aimedHitmark     = 15
 +	aimedFullHitmark = 86
@@ -841,7 +841,7 @@ index 00000000..9f856ca2
 +
 +var (
 +	attackHitmarks = [][]int{{14}, {12}, {14, 20}, {16, 20, 24}, {30}}
-+	spearHitmarks  = [][]int{{12}, {10, 20}, {16}, {12, 18, 26}, {16, 24, 36}}
++	spearHitmarks  = [][]int{{12}, {10, 20}, {29}, {12, 18, 26}, {16, 24, 36}} // 3-Hit: delayed ground pillar ~29 (measured)
 +	spearMult      = [][]float64{skill5, skill6, skill7, skill8, skill9}
 +	spearSC        = [][]float64{skill10, skill12, skill14, skill16, skill18}
 +	spearSS        = [][]float64{skill11, skill13, skill15, skill17, skill19}
@@ -863,11 +863,16 @@ index 00000000..9f856ca2
 +		attackFrames[i] = frames.InitNormalCancelSlice(attackHitmarks[i][len(attackHitmarks[i])-1], n)
 +		attackFrames[i][action.ActionAttack] = n - 4
 +	}
++
 +	spearFrames = make([][]int, normalHitNum)
-+	for i, n := range []int{26, 34, 30, 40, 62} {
++	for i, n := range []int{25, 31, 34, 40, 62} {
 +		spearFrames[i] = frames.InitNormalCancelSlice(spearHitmarks[i][len(spearHitmarks[i])-1], n)
 +		spearFrames[i][action.ActionAttack] = n - 4
 +	}
++	// measured: 1>2 21, 2>3 27; the 3-Hit pillar still lands when dashed out of at 20-23 or walked out of at ~10
++	spearFrames[2][action.ActionDash] = 21
++	spearFrames[2][action.ActionJump] = 21
++	spearFrames[2][action.ActionWalk] = 10
 +	aimedFrames = frames.InitAbilSlice(26)
 +	aimedFrames[action.ActionDash] = aimedHitmark
 +	aimedFrames[action.ActionJump] = aimedHitmark
@@ -877,18 +882,12 @@ index 00000000..9f856ca2
 +
 +	tapFrames = frames.InitAbilSlice(40)
 +	tapFrames[action.ActionSwap] = 32
-+	holdFrames = frames.InitAbilSlice(56)
-+	holdFrames[action.ActionAttack] = 50
-+	holdFrames[action.ActionSwap] = 48
++	holdFrames = frames.InitAbilSlice(45)
 +
-+	burstFrames = frames.InitAbilSlice(120)
-+	burstFrames[action.ActionSwap] = 116
++	burstFrames = frames.InitAbilSlice(110)
 +
-+	triumphFrames = frames.InitAbilSlice(50)
-+	triumphFrames[action.ActionSwap] = 44
-+	doomFrames = frames.InitAbilSlice(44)
-+	doomFrames[action.ActionSkill] = 36
-+	doomFrames[action.ActionSwap] = 40
++	triumphFrames = frames.InitAbilSlice(41) // measured: first unsealing press 41, second 48
++	doomFrames = frames.InitAbilSlice(48)
 +}
 diff --git a/internal/characters/danica/danica.go b/internal/characters/danica/danica.go
 new file mode 100644
@@ -1590,10 +1589,10 @@ index 00000000..584de3e3
 +)
 diff --git a/internal/characters/danica/frames.go b/internal/characters/danica/frames.go
 new file mode 100644
-index 00000000..29b18a7d
+index 00000000..40dd76e4
 --- /dev/null
 +++ b/internal/characters/danica/frames.go
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,49 @@
 +package danica
 +
 +import (
@@ -1601,11 +1600,11 @@ index 00000000..29b18a7d
 +	"github.com/genshinsim/gcsim/pkg/core/action"
 +)
 +
-+// Frames (60 fps game frames). Source per value in nukvah's docs/GCSIM-ANASTASYA-DANICA.md; until measured, the
-+// claymore Normal Attacks borrow a generic claymore's timings and the rest are estimates.
++// Frames (60 fps game frames). Source per value in nukvah's docs/GCSIM-ANASTASYA-DANICA.md: Skill hit, Burst and
++// Charged spins measured from gameplay video (19 Dec); Normal Attacks borrow a generic claymore's timings.
 +const (
 +	normalHitNum   = 4
-+	skillHitmark   = 24
++	skillHitmark   = 14 // measured ~14 after the press
 +	protectHitmark = 20
 +	purgeHitmark   = 30
 +	coordDelay     = 10
@@ -1613,8 +1612,8 @@ index 00000000..29b18a7d
 +
 +var (
 +	attackHitmarks = [][]int{{24}, {26}, {22, 34}, {40}}
-+	burstHitmarks  = []int{100, 118, 130, 142, 170}
-+	chargeHitmarks = []int{30, 60}
++	burstHitmarks  = []int{104, 118, 130, 142, 160} // measured: big impacts ~104 and ~160; middle hits estimated
++	chargeHitmarks = []int{27, 54}                  // measured: a spin every 26-27
 +	chargeFrames   []int
 +
 +	attackFrames [][]int
@@ -1641,8 +1640,7 @@ index 00000000..29b18a7d
 +	purgeFrames = frames.InitAbilSlice(56)
 +	purgeFrames[action.ActionAttack] = 48
 +	purgeFrames[action.ActionSwap] = 50
-+	burstFrames = frames.InitAbilSlice(180)
-+	burstFrames[action.ActionSwap] = 176
++	burstFrames = frames.InitAbilSlice(100) // measured: cutscene 98-99
 +}
 diff --git a/internal/services/assets/character.dm.go b/internal/services/assets/character.dm.go
 index 908b7a10..2cec9c0e 100644

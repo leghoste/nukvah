@@ -43,7 +43,9 @@ corrections of GO's data, each confirmed by two other sources; check them agains
 2. `bash tools/build-gcsim.sh` (Go ≥ 1.27) → `web/public/gcsim`; the Pages workflow runs the same script.
 3. Frame data: re-measure the new characters with gcsim's wasm (each action alone, its length, hit offsets and hitlag)
    into `tools/gcsim-frames/data/gcsim-frames-survey.json`, then `python tools/gcsim-frames/build_frames.py` →
-   `web/src/data/frames.json`. Characters gcsim lacks keep a same-weapon stand-in's frames, marked approximate.
+   `web/src/data/frames.json`. Characters gcsim lacks keep a same-weapon stand-in's frames, marked approximate. Characters
+   our own patches add to gcsim (`tools/gcsim-patches`) are measured with `tools/gcsim-frames/survey_patched.py`
+   and merged into `web/src/data/frames.json` one by one (see docs/GCSIM-ANASTASYA-DANICA.md).
 4. Weapons/sets gcsim lacks: `GCSIM_LACKS` in `web/src/core/gcsim/config.ts`.
 5. The presets' gcsim samples with the KQM gear: `cd web && GEN_KQM=1 npx vitest run src/core/gcsim/gcsimRun.test.ts -t "write the KQM"`.
 6. Constellations a preset's rotation covers only in part (the calculator marks them and offers another preset):

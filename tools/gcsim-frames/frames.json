@@ -20761,31 +20761,25 @@
     "Swap": 32
    },
    "holdFrames": {
-    "default": 56,
-    "Attack": 50,
-    "Swap": 48
+    "default": 45
    },
    "burstFrames": {
-    "default": 120,
-    "Swap": 116
+    "default": 110
    },
    "triumphFrames": {
-    "default": 50,
-    "Swap": 44
+    "default": 41
    },
    "doomFrames": {
-    "default": 44,
-    "Skill": 36,
-    "Swap": 40
+    "default": 48
    }
   },
   "hitmarks": {
    "tapHitmark": 20,
-   "holdHitmark": 38,
-   "newWorldHitmark": 100,
-   "evernightHitmark": 100,
-   "triumphHitmark": 30,
-   "doomHitmark": 24,
+   "holdHitmark": 45,
+   "newWorldHitmark": 117,
+   "evernightHitmark": 117,
+   "triumphHitmark": 33,
+   "doomHitmark": 33,
    "aimedHitmark": 15,
    "aimedFullHitmark": 86,
    "attackHitmarks": [
@@ -20817,7 +20811,7 @@
      20
     ],
     [
-     16
+     29
     ],
     [
      12,
@@ -20911,12 +20905,11 @@
     "Swap": 50
    },
    "burstFrames": {
-    "default": 180,
-    "Swap": 176
+    "default": 100
    }
   },
   "hitmarks": {
-   "skillHitmark": 24,
+   "skillHitmark": 14,
    "protectHitmark": 20,
    "purgeHitmark": 30,
    "attackHitmarks": [
@@ -20935,15 +20928,15 @@
     ]
    ],
    "burstHitmarks": [
-    100,
+    104,
     118,
     130,
     142,
-    170
+    160
    ],
    "chargeHitmarks": [
-    30,
-    60
+    27,
+    54
    ]
   },
   "unresolved": [],
