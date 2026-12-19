@@ -37,6 +37,7 @@ import { rowText, type TalentRow as Row } from './talentText'
 import { charLore, charTags } from './charTags'
 import { GlossLink } from './glossary'
 import { MiniBar } from './MiniBar'
+import { WipBadge } from './Wip'
 interface CharFull extends Leveled { key: string; name: Text; talents: Record<string, { name: Text; rows: Row[] } | undefined>; passives: Record<string, { name: Text; description: Text } | undefined> }
 
 const WEAPONS = weaponsSlim as unknown as Record<string, WeaponFull>
@@ -272,6 +273,7 @@ function List({ lang, kind, selected, vs, picking, onOrder }: { lang: Lang; kind
                     <Tile src={x.icon} rarity={x.rarity} size={64} />
                     <i className="l"><GameElement element={x.type} size={16} /></i>
                     {'wt' in x && <i className="r"><img src={imgUrl('ui', x.wt as string)} alt="" width={14} height={14} /></i>}
+                    <WipBadge id={x.key} lang={lang} />
                   </span>
                 ) : <Tile src={x.icon} rarity={x.rarity} size={64} />}
               <span>{kind === 'chars' ? shortName(x.key, x.name, lang) : x.name[lang]}</span>
@@ -528,7 +530,7 @@ function CharCard({ lang, id, lv: lvIn, onLv, levelExtra, titleExtra }: CardProp
   const stats = full ? charBaseStats(full, lv.level, phaseOf(lv)) : null
   return (
     <article className={`acard ele ele-${c.element}`}>
-      <h2 className="acard-title"><span className="acard-title-icon"><GameElement element={c.element} size={28} /></span><span key={id}>{c.name[lang]}</span><ReleaseTag lang={lang} kind="chars" id={id} />{titleExtra}</h2>
+      <h2 className="acard-title"><span className="acard-title-icon"><GameElement element={c.element} size={28} /></span><span key={id}>{c.name[lang]}</span><ReleaseTag lang={lang} kind="chars" id={id} /><WipBadge id={id} lang={lang} label />{titleExtra}</h2>
       <header className="acard-head char card">
         {(CARD_TONE[id] ?? THEME_TONE[id]) && <FadeImg key={`bg-${id}`} className="acard-bg" src={imgUrl('n', id)} />}
         <div className="acard-facts">

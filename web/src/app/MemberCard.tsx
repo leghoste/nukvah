@@ -3,7 +3,6 @@ import type { Lang, MemberInput, Stats, SubKey } from '../core/engine/types'
 import { getCharacter, getKit } from '../core/engine/registry'
 import { KQMS_SUB, liquidCap, SUB_KEYS } from '../core/engine/kqms'
 import { recFor } from '../core/recs'
-import { KITS } from '../core/kits'
 import weaponsJson from '../data/weapons.json'
 import setsJson from '../data/artifactSets.json'
 import { fmtInt, fmtShort, fmtStat, STAT_LABEL, tr } from './i18n'
@@ -12,6 +11,7 @@ import type { CondRow, HitRow } from './calc'
 import { ArtifactIcon, ElementIcon, GameElement, imgUrl, StatIcon, StatusIcon, statusIconFor, TalentIcon, Tile, type TalentCell } from './icons'
 import { IconSelect } from './IconSelect'
 import { Fold } from './Fold'
+import { WipBadge } from './Wip'
 import { useKqmGuide } from './kqmGuide'
 import { KQM_SAYS, kqmTagLine } from './kqmTags'
 import { MinePanel, ModeSwitch, ScreenInputs } from './ScreenStats'
@@ -133,7 +133,7 @@ export function MemberCard({ lang, index, m, party, stats, conds, condValue, onC
           <h3>{c.name[lang]}</h3>
           <div className="member-sub">
             <span className={`stars r${c.rarity}`}>{'★'.repeat(c.rarity)}</span>
-            {!KITS[m.key] && <span className="hint" title={tr(lang, 'noKit')}>?</span>}
+            <WipBadge id={m.key} lang={lang} label />
           </div>
           {share !== null && dmg !== null && (
             <div className="member-share" title={tr(lang, 'shareOfTeam')}>

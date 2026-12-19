@@ -2264,3 +2264,15 @@ button.le-asc.on, button.le-asc.on:hover:not(:disabled) { background: var(--bar)
 .sim-progress.slim .track { flex: 1 1 auto; height: 3px; border-radius: 0; background: rgba(0, 0, 0, .25); }
 .gcsim-result, .results .results-body, .results-head .big, .results-head .big-label { transition: opacity .2s; }
 .gcsim-result.stale, .results.recomputing .results-body, .results.recomputing .results-head .big, .results.recomputing .results-head .big-label { opacity: .45; }
+
+/* characters the site does not handle in full yet (app/Wip.tsx): the wrench sticker, as a corner badge on portraits
+   and with words in card titles */
+.wip { display: inline-flex; align-items: center; cursor: help; flex: none; }
+.wip img { display: block; object-fit: cover; }
+.wip-dot { position: absolute; right: -7px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: #f3e7c9; box-shadow: 0 0 0 1.5px var(--parch, #e9dcc0), 0 1px 3px rgba(20, 14, 40, .45); z-index: 2; }
+.wip-dot img { width: 30px; height: 30px; margin: -2px 0 0 -4px; }
+.wip-label { gap: 5px; margin-left: 8px; padding: 1px 10px 1px 2px; border-radius: 999px; background: rgba(243, 231, 201, .95); color: #4a3a12; font-family: 'Golos Text', sans-serif; font-size: 12.5px; font-weight: 700; line-height: 1; vertical-align: middle; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.wip-label img { width: 24px; height: 24px; border-radius: 50%; }
+.pick-art .wip-dot { right: 4px; bottom: auto; top: 3px; }
+.pick-tags + .wip-dot, .pick-tags ~ .wip-dot { top: 29px; }
+.acard-title > span.wip { flex: none; min-width: auto; margin-left: 0; }

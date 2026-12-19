@@ -72,6 +72,7 @@ const scale = (o: Record<string, number>, f: number) => Object.fromEntries(Objec
 const sealed = (c: BuffCtx) => num(c.cond('sealState'))
 
 export const Anastasya: Kit = extendGeneric(data, {
+  unverified: true,
   dropTalents: ['skill', 'burst'],
   hits: [
     cryo('tap', 'Tap Skill DMG', 'Урон быстрого нажатия', 'skill', 'skill', S[0]),
