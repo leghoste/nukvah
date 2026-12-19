@@ -178,7 +178,9 @@ export function stellarSwirlPart(s: Stats, charLevel: number, enemy: Enemy, mult
   const lvl = REACTION_LVL_MULT[charLevel]
   if (lvl === undefined) throw new Error(`No reaction level multiplier for Lv${charLevel}`)
   const v = 'stellarswirl'
-  const scaled = mult * lvl * (1 + lunarEmBonus(g(s, 'eleMas')) + g(s, `${v}_dmg_`)) * (1 + g(s, `${v}_baseDmg_`))
+  // (Anastasya's A4: the reaction's own multiplier, not the Detonation's, +10%: stellarswirl_reactMult_)
+  const m = resist === 'anemo' ? mult * (1 + g(s, `${v}_reactMult_`)) : mult
+  const scaled = m * lvl * (1 + lunarEmBonus(g(s, 'eleMas')) + g(s, `${v}_dmg_`)) * (1 + g(s, `${v}_baseDmg_`))
   const inc = g(s, `${v}_dmgInc`) + g(s, `${v}_reactionDmgInc`)
   const cr = g(s, 'critRate_') + g(s, `${v}_critRate_`) + g(s, `${resist}_critRate_`)
   const cd = g(s, 'critDMG_') + g(s, `${v}_critDMG_`) + g(s, `${resist}_critDMG_`)

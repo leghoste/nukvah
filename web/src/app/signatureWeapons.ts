@@ -21,6 +21,9 @@ export const SIGNATURE_OWNER: Record<string, string> = {
   WhitelakeFrostfeather: 'Odette',
   BeyondTheChrysalis: 'Vesna',
   StarsealedEdict: 'Mitya',
+  // 7.3 (Icy Veins' 7.3 overview and both characters' banners)
+  Silverdawn: 'Anastasya',
+  TorrentsOfSpring: 'Danica',
   TheDaybreakChronicles: 'Venti',
   SkywardHarp: 'Venti',
   ExaiphanesBlade: 'Traveler',

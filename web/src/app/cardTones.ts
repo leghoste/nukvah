@@ -122,4 +122,6 @@ export const CARD_TONE: Record<string, string> = {
   Vesna: '#57aa9f',
   Alyosha: '#6b8caa',
   Odette: '#3b60aa',
+  Anastasya: '#3f5baa',
+  Danica: '#657aaa',
 }

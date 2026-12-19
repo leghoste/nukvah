@@ -11,6 +11,13 @@ says otherwise. Every data source is read from its own repository or site; nothi
 3. `node tools/import-go.mjs` → `web/src/data` (characters, weapons, sets, curves, en/ru names).
 4. `node tools/audit-roster.mjs` lists what is new or gone.
 
+### Items GO does not have yet
+
+Until GO adds a new version's characters, weapons and sets, `python -X utf8 tools/import-snap.py` writes them from
+Snap.Metadata (game tables and texts, MIT; see the script for the clone command) after `import-go.mjs`, and
+`python -X utf8 tools/build-assets-snap.py` their icons. Their weapon and set effects are written by hand in
+`tools/go-gear/manual.py` (`build.py` keeps them while GO lacks the item). Take the keys out of `ITEMS` once GO has them.
+
 ## 2. Weapon passives and set effects
 
 ```

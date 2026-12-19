@@ -98,8 +98,8 @@ const eleOf = (k: string) => (getCharacter(k) as unknown as { element: string })
 const regionOf = (k: string) => (getCharacter(k) as unknown as { region?: string }).region
 /** characters whose kit turns reactions into Lunar or Stellar Glimmer ones (app/alchemy.ts LUNAR_BY, STELLAR_BY; the
  * Moonsign characters' kits) */
-const STELLAR_SWIRLERS = ['Sandrone', 'Odette', 'TravelerCryo', 'Vesna']
-const STELLAR_ANY = [...STELLAR_SWIRLERS, 'Mitya']
+const STELLAR_SWIRLERS = ['Sandrone', 'Odette', 'TravelerCryo', 'Vesna', 'Anastasya']
+const STELLAR_ANY = [...STELLAR_SWIRLERS, 'Mitya', 'Danica']
 const LUNAR_BLOOMERS = ['Lauma', 'Nefer']
 const isMoonsign = (k: string) => !!getKit(k)?.isMoonsign
 

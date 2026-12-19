@@ -27,6 +27,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Snap.Metadata
+
+Characters, weapons and artifact sets Genshin Optimizer does not have yet (`tools/import-snap.py`; now Anastasya,
+Danica, Silverdawn, Torrents of Spring, Blazing Lionfang, Epochal Advent and Empyrean Sojourn) are read from
+[Snap.Metadata](https://github.com/DGP-Studio/Snap.Metadata), used under the MIT License, Copyright (c) 2022 DGP Studio
+(the same terms as Genshin Optimizer's above). Their icons (`tools/build-assets-snap.py`) are game assets © HoYoverse
+fetched by file name from Enka.Network's copy of the game UI.
+
 ## Game images
 
 Character, weapon, artifact and talent icons in `web/public/img` are game assets © HoYoverse (miHoYo / COGNOSPHERE),

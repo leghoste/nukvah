@@ -39,7 +39,7 @@ export const LUNAR: Record<string, string[]> = {
   Columbina: ['lunar-charged', 'lunar-bloom', 'lunar-crystallize'],
 }
 /** Stellar Jubilee (the passive of Snezhnaya's characters and the Cryo Traveler) */
-export const STELLAR = ['Sandrone', 'Odette', 'Vesna', 'Mitya', 'TravelerCryo']
+export const STELLAR = ['Sandrone', 'Odette', 'Vesna', 'Mitya', 'TravelerCryo', 'Anastasya', 'Danica']
 /** Night Realm's Gift (Natlan) */
 export const NIGHTSOUL = ['Chasca', 'Citlali', 'Iansan', 'Ifa', 'Kachina', 'Kinich', 'Mavuika', 'Mualani', 'Ororon', 'Varesa', 'Xilonen']
 /** Witch's Revelation (Fandom; the kits carry REVELATION_TOGGLE) */
@@ -53,7 +53,7 @@ export const ARKHE: Record<string, ('pneuma' | 'ousia')[]> = {
 /** the Vision-like objects (Fandom: Moon Wheel, Stellar Linchpin): lore, no effect of their own */
 export const LORE = {
   'moon-wheel': { name: { en: 'Moon Wheel', ru: 'Лунное колесо' }, keys: ['Flins', 'Ineffa', 'Lauma', 'Linnea', 'Nefer', 'Zibai'] },
-  'stellar-linchpin': { name: { en: 'Stellar Linchpin', ru: 'Звёздный клин' }, keys: ['Sandrone', 'Odette', 'Vesna', 'Mitya'] },
+  'stellar-linchpin': { name: { en: 'Stellar Linchpin', ru: 'Звёздный клин' }, keys: ['Sandrone', 'Odette', 'Vesna', 'Mitya', 'Anastasya', 'Danica'] },
 } satisfies Record<string, { name: L10n; keys: string[] }>
 
 const META = metaJson as Record<string, { moonsign?: boolean }>

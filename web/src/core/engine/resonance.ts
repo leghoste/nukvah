@@ -6,10 +6,10 @@ const t = (en: string, ru: string) => ({ en, ru })
 // Polestar Field (GO sheets/src/Reaction.tsx; gcsim polestar-field mods): with a Cryo or Electro member, characters in the field
 // get Stellar-Conduct multiplier and Cryo/Electro DMG by field stacks (0..12).
 // The field comes only from Stellar-Conduct, and Superconduct becomes Stellar-Conduct only with a member whose locked
-// passive says so (game text, passive3): Mitya, Odette, Sandrone, the Cryo Traveler. Default (2026-11-29, Max: "check the
+// passive says so (game text, passive3): Mitya, Odette, Sandrone, the Cryo Traveler, Anastasya, Danica. Default (2026-11-29, Max: "check the
 // sources"): 8 stacks with such a member and Cryo + Electro in the party (what gcsim reached in our Odette/Sandrone test
 // rotations), else 0 (gcsim gives no field bonus to Eula / Raiden / Rosaria; GO's condition defaults to off).
-export const STELLAR_CONDUCT_ENABLERS = ['Mitya', 'Odette', 'Sandrone', 'TravelerCryo']
+export const STELLAR_CONDUCT_ENABLERS = ['Mitya', 'Odette', 'Sandrone', 'TravelerCryo', 'Anastasya', 'Danica']
 const POLESTAR_MULT = [0, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1]
 const POLESTAR_DMG = [0.2, 0.29, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.39, 0.4]
 

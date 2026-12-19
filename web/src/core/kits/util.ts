@@ -137,6 +137,8 @@ export function radianceOf(c: BuffCtx): 'sc' | 'ss' | undefined {
   const cryoElectro = (c.tally.element.cryo ?? 0) >= 1 && (c.tally.element.electro ?? 0) >= 1
   if (key === 'Odette' || key === 'Sandrone') { const v = num(c.cond('a0StellarRadiance')); return v === 1 ? 'sc' : v === 2 ? 'ss' : undefined }
   if (key === 'Vesna') return num(c.cond('a0StellarRadiance')) ? 'ss' : undefined
+  if (key === 'Anastasya') { const v = num(c.cond('a0StellarRadiance')); return v === 1 && cryoElectro ? 'sc' : v === 2 ? 'ss' : undefined }
+  if (key === 'Danica') return num(c.cond('a0StellarRadianceSc')) && cryoElectro ? 'sc' : undefined
   if (key === 'Mitya' || key === 'Valeriy' || key === 'Alyosha') return num(c.cond('a0StellarRadianceSc')) && cryoElectro ? 'sc' : undefined
   return undefined
 }
@@ -151,7 +153,7 @@ export const RADIANCE_SC_TOGGLE: _Buff = {
   // a Polestar Field needs Stellar-Conduct, i.e. a party member whose locked passive turns Superconduct into it (game
   // text: Mitya, Odette, Sandrone, Cryo Traveler), so the toggle starts on only with one (see engine/resonance.ts)
   target: 'self', cond: { id: 'lockStellarRadianceSc', label: { en: 'In a Polestar Field', ru: 'В Пределе путеводной звезды' }, kind: 'toggle', default: true,
-    defaultFor: (team) => team.members.some((m) => ['Mitya', 'Odette', 'Sandrone', 'TravelerCryo'].includes(m.key)) }, value: () => ({}),
+    defaultFor: (team) => team.members.some((m) => ['Mitya', 'Odette', 'Sandrone', 'TravelerCryo', 'Anastasya', 'Danica'].includes(m.key)) }, value: () => ({}),
 }
 
 /** A no-op buff that declares the `absorbed` condition read by absorbedElement (0 = first absorbable teammate) */

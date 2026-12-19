@@ -101,11 +101,11 @@ const LUNAR_BY: Record<'lunarcharged' | 'lunarcrystallize', string[]> = {
 const LUNAR_ELEMENTS: Record<'lunarcharged' | 'lunarcrystallize', string[]> = { lunarcharged: ['hydro', 'electro'], lunarcrystallize: ['hydro', 'geo'] }
 
 /** characters whose passive (Stellar Jubilee) turns a reaction into its Stellar Glimmer form: Odette, Sandrone and the
- *  Cryo Traveler both (gcsim internal/characters/<name>/stellar.go), Vesna Cryo Swirl and Mitya Superconduct only (their
+ *  Cryo Traveler both (gcsim internal/characters/<name>/stellar.go), Anastasya both; Vesna Cryo Swirl, Mitya and Danica Superconduct only (their
  *  game texts; glossary stellar-jubilee) */
 const STELLAR_BY: Record<'stellarswirl' | 'stellarconduct', string[]> = {
-  stellarswirl: ['Sandrone', 'Odette', 'TravelerCryo', 'Vesna'],
-  stellarconduct: ['Sandrone', 'Odette', 'TravelerCryo', 'Mitya'],
+  stellarswirl: ['Sandrone', 'Odette', 'TravelerCryo', 'Vesna', 'Anastasya'],
+  stellarconduct: ['Sandrone', 'Odette', 'TravelerCryo', 'Mitya', 'Anastasya', 'Danica'],
 }
 
 type ReactionPick =
