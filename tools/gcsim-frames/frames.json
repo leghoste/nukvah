@@ -20729,5 +20729,254 @@
     "defenseHalt": false
    }
   ]
+ },
+ "anastasya": {
+  "tables": {
+   "attackFrames": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "spearFrames": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "aimedFrames": {
+    "default": 26,
+    "Dash": 15,
+    "Jump": 15
+   },
+   "aimedFullFrames": {
+    "default": 97,
+    "Dash": 86,
+    "Jump": 86
+   },
+   "tapFrames": {
+    "default": 40,
+    "Swap": 32
+   },
+   "holdFrames": {
+    "default": 45
+   },
+   "burstFrames": {
+    "default": 110
+   },
+   "triumphFrames": {
+    "default": 41
+   },
+   "doomFrames": {
+    "default": 48
+   }
+  },
+  "hitmarks": {
+   "tapHitmark": 20,
+   "holdHitmark": 45,
+   "newWorldHitmark": 117,
+   "evernightHitmark": 117,
+   "triumphHitmark": 33,
+   "doomHitmark": 33,
+   "aimedHitmark": 15,
+   "aimedFullHitmark": 86,
+   "attackHitmarks": [
+    [
+     14
+    ],
+    [
+     12
+    ],
+    [
+     14,
+     20
+    ],
+    [
+     16,
+     20,
+     24
+    ],
+    [
+     30
+    ]
+   ],
+   "spearHitmarks": [
+    [
+     12
+    ],
+    [
+     10,
+     20
+    ],
+    [
+     29
+    ],
+    [
+     12,
+     18,
+     26
+    ],
+    [
+     16,
+     24,
+     36
+    ]
+   ]
+  },
+  "unresolved": [],
+  "attacks": [
+   {
+    "file": "anastasya.go",
+    "abil": "normalName",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "Blessed Spear ",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "Aimed Shot",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "Polestar's Divine Judgment (Tap)",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "Palestar Crown",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "The Evernight Yields to Dawn",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": "To the New World",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "anastasya.go",
+    "abil": null,
+    "halt": null,
+    "defenseHalt": false
+   }
+  ]
+ },
+ "danica": {
+  "tables": {
+   "attackFrames": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "anchorFrames": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "chargeFrames": {
+    "default": 80
+   },
+   "skillFrames": {
+    "default": 50,
+    "Attack": 40,
+    "Swap": 44
+   },
+   "purgeFrames": {
+    "default": 56,
+    "Attack": 48,
+    "Swap": 50
+   },
+   "burstFrames": {
+    "default": 100
+   }
+  },
+  "hitmarks": {
+   "skillHitmark": 14,
+   "protectHitmark": 20,
+   "purgeHitmark": 30,
+   "attackHitmarks": [
+    [
+     24
+    ],
+    [
+     26
+    ],
+    [
+     22,
+     34
+    ],
+    [
+     40
+    ]
+   ],
+   "burstHitmarks": [
+    104,
+    118,
+    130,
+    142,
+    160
+   ],
+   "chargeHitmarks": [
+    27,
+    54
+   ]
+  },
+  "unresolved": [],
+  "attacks": [
+   {
+    "file": "danica.go",
+    "abil": "Storm Anchor: Coordinated Attack",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "danica.go",
+    "abil": "Normal ",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "danica.go",
+    "abil": "Charged Attack Spin",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "danica.go",
+    "abil": "Scouring Anchor",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "danica.go",
+    "abil": "abil",
+    "halt": null,
+    "defenseHalt": false
+   },
+   {
+    "file": "danica.go",
+    "abil": "Rite to Cleanse the World ",
+    "halt": null,
+    "defenseHalt": false
+   }
+  ]
  }
 }

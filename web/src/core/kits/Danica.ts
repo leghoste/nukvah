@@ -92,10 +92,10 @@ export const Danica: Kit = extendGeneric(data, {
     { id: 'c2', label: t('C2: Raise a Chorus: Stellar-Conduct hit +80% of her ATK', 'C2: Хор: удар Звёздного проводника +80% её атаки'), target: 'team', minConst: 2,
       cond: { id: 'c2Chorus', label: t('Raise a Chorus stack on the hit', 'Стак «Хора» на удар'), kind: 'toggle', default: true },
       value: (c) => ({ stellarconduct_dmgInc: scalar(sp, 'constellation2', 3) * ownerTotal(c, 'atk') }) },
-    // C6: party Stellar-Conduct elevated 15% while the Storm Anchor is out; Royal Guard: the active member's Stellar-Conduct
+    // C6: party Stellar-Conduct elevated 15% while the Storm Anchor is out (the A1 toggle says it is); Royal Guard: the active member's Stellar-Conduct
     // DMG +10% per 1000 ATK (max 40%); Cleaner's part is on Will to Purge
     { id: 'c6', label: t('C6: party Stellar-Conduct elevated 15%; Royal Guard: active +10% per 1000 ATK', 'C6: Звёздный проводник отряда возвышен на 15%; Королевская стража: активному +10% за 1000 атаки'), target: 'team', minConst: 6,
-      value: (c) => ({ stellarconduct_specialDmg_: scalar(sp, 'constellation6', 0),
+      value: (c) => ({ ...(num(c.cond('a1Anchor')) ? { stellarconduct_specialDmg_: scalar(sp, 'constellation6', 0) } : {}),
         ...(form(c) === 1 && c.team.active === c.target ? { stellarconduct_dmg_: Math.min(scalar(sp, 'constellation6', 2), scalar(sp, 'constellation6', 1) * ownerTotal(c, 'atk') / 1000) } : {}) }) },
   ],
 })
