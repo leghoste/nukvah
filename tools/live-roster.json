@@ -138,6 +138,8 @@
   "Qiqi"
  ],
  "artifactSets": [
+  "Empyrean Sojourn",
+  "Epochal Advent",
   "Heart of the Furnace",
   "Scarlet Proof",
   "Disenchantment in Deep Shadow",
@@ -203,6 +205,9 @@
   "Adventurer"
  ],
  "weapons": [
+  "Blazing Lionfang",
+  "Torrents of Spring",
+  "Silverdawn",
   "Starsealed Edict",
   "Breezeborne Refrain",
   "Winter's Heavy Heart",
@@ -457,9 +462,7 @@
   "Mappa Mare",
   "\"The Catch\""
  ],
- "upcoming": [
-  "Danica",
-  "Anastasya"
- ],
- "upcomingNote": "In HoYoWiki already, but only in the 7.2 beta (gi.gachabase.net/changelog/beta, gi.nanoka.cc 7.2.5x). Excluded until release."
+ "upcoming": [],
+ "upcomingNote": "",
+ "fetchedNote": "7.3 items added 2026-12-19 from Snap.Metadata (live 16 Dec 2026), HoYoWiki not re-read"
 }

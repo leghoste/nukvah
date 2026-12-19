@@ -129,7 +129,9 @@
   "TravelerDendro": "3.0",
   "TravelerHydro": "4.0",
   "TravelerPyro": "5.3",
-  "TravelerCryo": "7.0"
+  "TravelerCryo": "7.0",
+  "Anastasya": "7.3",
+  "Danica": "7.3"
  },
  "weapons": {
   "DullBlade": "1.0",
@@ -384,7 +386,10 @@
   "SilvershowerHeartstrings": "4.7",
   "AstralVulturesCrimsonPlumage": "5.2",
   "TheDaybreakChronicles": "6.2",
-  "GoldenFrostboundOath": "6.5"
+  "GoldenFrostboundOath": "6.5",
+  "Silverdawn": "7.3",
+  "TorrentsOfSpring": "7.3",
+  "BlazingLionfang": "7.3"
  },
  "sets": {
   "ResolutionOfSojourner": "1.0",
@@ -449,7 +454,9 @@
   "CelestialGift": "6.6",
   "DisenchantmentInDeepShadow": "6.6",
   "ScarletProof": "7.0",
-  "HeartOfTheFurnace": "7.0"
+  "HeartOfTheFurnace": "7.0",
+  "EpochalAdvent": "7.3",
+  "EmpyreanSojourn": "7.3"
  },
  "names": {
   "6.0": "Luna I",
@@ -515,7 +522,8 @@
   "6.7": "2026-07-01",
   "7.0": "2026-08-12",
   "7.1": "2026-09-23",
-  "7.2": "2026-11-04"
+  "7.2": "2026-11-04",
+  "7.3": "2026-12-16"
  },
  "charDates": {
   "KamisatoAyaka": "2021-07-20",
@@ -639,6 +647,8 @@
   "Vodyanitsa": "2026-09-21",
   "Vesna": "2026-09-21",
   "Alyosha": "2026-08-10",
-  "Odette": "2026-08-10"
+  "Odette": "2026-08-10",
+  "Anastasya": "2026-12-14",
+  "Danica": "2026-12-14"
  }
 }

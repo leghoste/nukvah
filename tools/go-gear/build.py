@@ -286,6 +286,11 @@ for kind in ('weapons', 'sets'):
         if kind == 'weapons' and key in PROC_ADD: it['procs'] = it.get('procs', []) + PROC_ADD[key]
         if it:
             res[kind][key] = it
+# items GO has no sheet for yet, written by hand (manual.py -> manual.json); GO's own sheet wins once it has one
+manual = json.load(open(os.path.join(HERE, 'manual.json'), encoding='utf-8'))
+for kind in ('weapons', 'sets'):
+    for key, it in manual[kind].items():
+        res[kind].setdefault(key, it)
 json.dump(res, open(os.path.join(HERE, '..', '..', 'web', 'src', 'data', 'gear.json'), 'w', encoding='utf-8', newline='\n'), separators=(',', ':'), ensure_ascii=False)
 print('weapons', len(res['weapons']), 'sets', len(res['sets']), 'conds', sum(len(x.get('conds', [])) for k in ('weapons', 'sets') for x in res[k].values()),
       'unlabelled', sum(1 for k in ('weapons', 'sets') for x in res[k].values() for c in x.get('conds', []) if not c['name']))
