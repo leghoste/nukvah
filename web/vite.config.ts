@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import type { AtRule as PostcssAtRule, Node as PostcssNode, Plugin as PostcssPlugin } from 'postcss'
 import { defineConfig, type Plugin } from 'vite'
+import { seoPages } from './seoPages.ts'
 
 /** Text the page never shows is left out of the bundle (the data files keep it for the tools): characters' passive
  * descriptions and weapons' passive texts, about a third of the data. */
@@ -69,6 +70,6 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(VERSION) },
   css: { postcss: { plugins: [hoverOnlyWithMouse()] } },
   // the licence line at the top of every built script (NOTICE.md)
-  plugins: [slimData(), react(), { name: 'nukvah-banner', apply: 'build', enforce: 'post', generateBundle(_o: unknown, bundle: Record<string, { type: string; code?: string }>) { for (const c of Object.values(bundle)) if (c.type === 'chunk' && c.code !== undefined) c.code = `${BANNER}
+  plugins: [slimData(), react(), seoPages(), { name: 'nukvah-banner', apply: 'build', enforce: 'post', generateBundle(_o: unknown, bundle: Record<string, { type: string; code?: string }>) { for (const c of Object.values(bundle)) if (c.type === 'chunk' && c.code !== undefined) c.code = `${BANNER}
 ${c.code}` } }],
 })

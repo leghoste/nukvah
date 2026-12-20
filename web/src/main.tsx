@@ -1,4 +1,6 @@
-// first: the Traveler's Russian name follows the chosen look (app/travelerName.ts)
+// first: the language a /ru/ or /en/ address asks for (app/langFromPath.ts)
+import './app/langFromPath'
+// then: the Traveler's Russian name follows the chosen look (app/travelerName.ts)
 import './app/travelerName'
 import site from './data/site.json'
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
