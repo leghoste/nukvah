@@ -1,9 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The site's pages live behind "#/" in one document, so search engines see one URL. -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<!-- The site's pages live behind "#/" in one document; /ru/ and /en/ are the same app with the head in that language
+     (seoPages.ts), so search engines get one address per language. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://leghoste.github.io/nukvah/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leghoste.github.io/nukvah/ru/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://leghoste.github.io/nukvah/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leghoste.github.io/nukvah/" />
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://leghoste.github.io/nukvah/ru/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leghoste.github.io/nukvah/ru/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://leghoste.github.io/nukvah/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leghoste.github.io/nukvah/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://leghoste.github.io/nukvah/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leghoste.github.io/nukvah/ru/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://leghoste.github.io/nukvah/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leghoste.github.io/nukvah/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
 </urlset>
