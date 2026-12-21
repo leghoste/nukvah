@@ -78,3 +78,11 @@ character gets DMG +50% (`venti-hexerei`), and the Stormeye's ticks, plain and a
 (`venti-hexerei-stormeye`). `hexerei=0` on Venti turns it off, as on Durin and Varka. It made Venti + Varka teams
 +15-18% in gcsim (the site already gave the bonus at all times; in presets it now follows the window). Swirl events only (no
 Stellar Swirl): the text says Swirl.
+
+Upstream status (21 Dec): Linnea was merged as #2596 (16 Dec) with later frames than our port: Burst 151 frames
+(E after 95, swap 97), Million Ton Crush 124 (jump/dash 70), recast window 0.8 s (marked FIXME upstream), a Normal
+Attack in the window also recasts, the aimed shot disabled ("not implemented"). Not taken yet: moving to upstream main
+would drop patches 0002 (Vodyanitsa/Linnea), 0009, 0011 and needs frames.json redone for Linnea. Taken:
+`0014-breezeborne-party-buff.patch` (#3299): Breezeborne Refrain gave its party Stellar buff only to members in the
+slots before its wielder (added in NewWeapon, before the later slots existed); the game and Genshin Optimizer give it
+to the party. The buff's modifier key is now `breezeborne-stellar` (gearMods maps `breezeborne`).

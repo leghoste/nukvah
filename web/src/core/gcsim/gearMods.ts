@@ -21,7 +21,7 @@ const ALIAS: Record<string, string> = {
   furnace: 'heartofthefurnace', disenchantment: 'disenchantmentindeepshadow',
   // (gcsim's own short names of the newer and some older items: its modifier keys as its weapon/artifact code adds them;
   // '|' where two items use the same key)
-  amos: 'amosbow', thus: 'breezebornerefrain', stirring: 'thedaybreakchronicles', heartstrings: 'silvershowerheartstrings',
+  amos: 'amosbow', thus: 'breezebornerefrain', breezeborne: 'breezebornerefrain', stirring: 'thedaybreakchronicles', heartstrings: 'silvershowerheartstrings',
   rainbow: 'rainbowserpentsrainbow', scion: 'scionoftheblazingsun', twilight: 'fadingtwilight', windblume: 'windblumeode',
   pathfinders: 'angelosheptades', cashflow: 'cashflowsupervision', crane: 'cranesechoingcall', dodoco: 'dodocotales',
   etherlight: 'etherlightspindlelute', jadefall: 'jadefallssplendor', nightweavers: 'nightweaverslookingglass',
